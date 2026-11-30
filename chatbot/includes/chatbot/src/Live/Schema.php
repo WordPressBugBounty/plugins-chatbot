@@ -3,8 +3,11 @@
  * Live chat tables (live chat rebuild LC1, plan 3.1).
  *
  * - conversations: one row per human conversation, linked to the bot transcript by session id;
- * - events: what the visitor, the agent console and the agent channels sync on (messages, typing,
- *   assigned, transferred, closed, notes, rating);
+ * - live events: what the visitor, the agent console and the agent channels sync on (messages, typing,
+ *   assigned, transferred, closed, notes, rating). Version 3 moved them out of
+ *   qcld_wpbot_chat_events, which belongs to the visitor and store events (Visitor\Schema): both
+ *   used the same table name with different columns, and the store events' daily clean-up deleted
+ *   live chat events;
  * - agent links: an agent channel thread (Slack channel and thread, Telegram topic, Teams thread)
  *   for a conversation.
  * Messages themselves stay in the chat messages table (role user, agent or system), next to the
@@ -25,7 +28,7 @@ final class Schema {
 	/**
 	 * Schema version.
 	 */
-	const VERSION = 2;
+	const VERSION = 3;
 
 	/**
 	 * Option holding the installed version.
@@ -43,11 +46,21 @@ final class Schema {
 	}
 
 	/**
-	 * Events table.
+	 * Live chat events table.
 	 *
 	 * @return string
 	 */
 	public static function events() {
+		global $wpdb;
+		return $wpdb->prefix . 'qcld_wpbot_chat_live_events';
+	}
+
+	/**
+	 * The table live chat events lived in before version 3 (now only the visitor and store events).
+	 *
+	 * @return string
+	 */
+	public static function legacy_events() {
 		global $wpdb;
 		return $wpdb->prefix . 'qcld_wpbot_chat_events';
 	}
@@ -68,9 +81,33 @@ final class Schema {
 	 * @return void
 	 */
 	public static function maybe_install() {
-		if ( (int) get_option( self::OPTION, 0 ) < self::VERSION ) {
+		$installed = (int) get_option( self::OPTION, 0 );
+		if ( $installed < self::VERSION ) {
 			self::install();
+			if ( $installed > 0 && $installed < 3 ) {
+				self::move_events();
+			}
 		}
+	}
+
+	/**
+	 * Version 3: move the live chat events out of the shared events table, keeping their ids (the
+	 * conversations' last_event_id and the signal files point at them). Safe to run twice: rows that
+	 * are already there are skipped, and only rows with a conversation are moved.
+	 *
+	 * @return int Rows moved.
+	 */
+	public static function move_events() {
+		global $wpdb;
+		$old = self::legacy_events();
+		$new = self::events();
+		$has = $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM `' . $old . '` LIKE %s', 'conversation_id' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- The module's own table.
+		if ( ! $has ) {
+			return 0;
+		}
+		$moved = (int) $wpdb->query( "INSERT IGNORE INTO `{$new}` (id, conversation_id, type, actor, private, payload, created) SELECT id, conversation_id, type, actor, private, payload, created FROM `{$old}` WHERE conversation_id > 0" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The module's own tables, no input.
+		$wpdb->query( "DELETE FROM `{$old}` WHERE conversation_id > 0" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The module's own table, no input.
+		return $moved;
 	}
 
 	/**

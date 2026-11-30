@@ -88,6 +88,18 @@ final class Ai_Page {
 	}
 
 	/**
+	 * Why connection keys can't be made here (0.20.1: on HTTPS the usual cause is a security plugin).
+	 *
+	 * @return string
+	 */
+	public static function keys_unavailable_reason() {
+		if ( is_ssl() || 'local' === wp_get_environment_type() ) {
+			return __( 'Connection keys (WordPress Application Passwords) are turned off on this site, usually by a security plugin such as Wordfence or Solid Security. Allow Application Passwords in that plugin, then come back.', 'chatbot' );
+		}
+		return __( 'Connection keys (WordPress Application Passwords) need your site on HTTPS. Turn on HTTPS, then come back.', 'chatbot' );
+	}
+
+	/**
 	 * Create a connection key when the form was posted to this page (shown in this response only).
 	 *
 	 * @return void
@@ -333,7 +345,7 @@ final class Ai_Page {
 	private static function section_connect() {
 		self::open( 'hc-ai-connect', __( '1. Connect Claude', 'chatbot' ), __( 'Claude Code (terminal or desktop app) and Claude Desktop connect with a key for your WordPress account. Claude can do what your account may do in the Help Center.', 'chatbot' ) );
 		if ( ! self::keys_available() ) {
-			echo '<p class="wpb-hc-ai__warn">' . esc_html__( 'Connection keys (WordPress Application Passwords) need your site on HTTPS, or are turned off on this site. Turn on HTTPS, then come back.', 'chatbot' ) . '</p>';
+			echo '<p class="wpb-hc-ai__warn">' . esc_html( self::keys_unavailable_reason() ) . '</p>';
 			self::close();
 			return;
 		}

@@ -74,6 +74,15 @@ final class Registry {
 	}
 
 	/**
+	 * The folder add-on paths are relative to ('' when not set).
+	 *
+	 * @return string
+	 */
+	public function base_dir() {
+		return $this->base_dir;
+	}
+
+	/**
 	 * Register a feature.
 	 *
 	 * Arguments: `id` (unique, lowercase letters, digits and dashes), `name` (shown in
@@ -98,6 +107,22 @@ final class Registry {
 			'path'        => $path,
 			'order'       => isset( $args['order'] ) ? (int) $args['order'] : 100,
 		);
+		return true;
+	}
+
+	/**
+	 * Take a feature off the list (a host retires a feature another plugin registered).
+	 * Pair it with retire() so a site that had it on stops loading it.
+	 *
+	 * @param string $id Feature id.
+	 * @return bool Whether it was registered.
+	 */
+	public function unregister( $id ) {
+		$id = (string) $id;
+		if ( ! isset( $this->modules[ $id ] ) ) {
+			return false;
+		}
+		unset( $this->modules[ $id ] );
 		return true;
 	}
 

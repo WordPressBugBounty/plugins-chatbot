@@ -102,7 +102,7 @@ if ( ! is_array( $saved_forms ) ) {
                             <span class="wpwbot-admin-tab-name"><?php esc_html_e('Saved Actions', 'chatbot'); ?></span>
                             <span class="dashicons dashicons-arrow-down-alt2 qcld-ai-saved-toggle"></span>
                         </a>
-                        <ul class="ai-saved-actions-submenu">
+                        <ul class="ai-saved-actions-submenu" style="display:none;">
                             <?php
                             $counter = 1;
                             if ( ! empty( $saved_forms ) ) {

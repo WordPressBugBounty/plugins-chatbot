@@ -20,9 +20,9 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/**
-	 * Schema version.
+	 * Schema version. 2: re-applied after the live chat events left this table (Live\Schema 3).
 	 */
-	const VERSION = 1;
+	const VERSION = 2;
 
 	/**
 	 * Option holding the installed version.

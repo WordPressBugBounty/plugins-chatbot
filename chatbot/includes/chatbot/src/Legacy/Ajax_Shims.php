@@ -100,6 +100,59 @@ final class Ajax_Shims {
 	}
 
 	/**
+	 * The buttons under a FAQ, Simple Text Response or Site Search answer (Context Aware, "every
+	 * answer type"; '' unless it is on).
+	 *
+	 * @param string $answer The answer's HTML.
+	 * @return string
+	 */
+	private static function next_html( $answer ) {
+		return \QuantumCloud\Chatbot\Menu\Menu_Next::html( \QuantumCloud\Chatbot\Menu\Menu_Next::after_other( self::post( 'keyword' ), $answer, self::post( 'language' ) ) );
+	}
+
+	/**
+	 * The buttons under an answer of a legacy handler (STR Pro, Extended Search): its JSON is
+	 * buffered and the buttons are added to a single answer. Nothing changes unless "every answer
+	 * type" is on.
+	 *
+	 * @param string $type str or search.
+	 * @return void
+	 */
+	private static function next_after_legacy( $type ) {
+		if ( ! \QuantumCloud\Chatbot\Menu\Menu_Next::on( 'all_answers' ) ) {
+			return;
+		}
+		ob_start(
+			static function ( $out ) use ( $type ) {
+				return self::add_next( (string) $out, $type );
+			}
+		);
+	}
+
+	/**
+	 * A legacy handler's JSON with the buttons added to a single successful answer.
+	 *
+	 * @param string $out  The handler's output.
+	 * @param string $type str or search.
+	 * @return string
+	 */
+	public static function add_next( $out, $type ) {
+		$json = json_decode( trim( $out ), true );
+		if ( ! is_array( $json ) || 'success' !== ( $json['status'] ?? '' ) ) {
+			return $out;
+		}
+		if ( 'str' === $type && empty( $json['multiple'] ) && isset( $json['data'][0]['response'] ) && is_string( $json['data'][0]['response'] ) ) {
+			$json['data'][0]['response'] .= self::next_html( $json['data'][0]['response'] );
+		} elseif ( 'search' === $type && isset( $json['html'] ) && is_string( $json['html'] ) ) {
+			$json['html'] .= self::next_html( $json['html'] );
+		} else {
+			return $out;
+		}
+		$encoded = wp_json_encode( $json );
+		return false === $encoded ? $out : $encoded;
+	}
+
+	/**
 	 * Simple Text Responses (core path). STR Pro (categories, stop words) keeps its handler.
 	 *
 	 * @return void
@@ -113,12 +166,16 @@ final class Ajax_Shims {
 		 * @param bool $legacy Use the legacy handler.
 		 */
 		if ( apply_filters( 'qcld_wpbot_chat/str_legacy_handler', class_exists( 'Qcld_str_pro' ) ) ) {
+			self::next_after_legacy( 'str' );
 			return;
 		}
 		$step   = new Str_Step();
 		$result = $step->match( self::post( 'keyword' ), self::post( 'language' ), self::post( 'strid' ) );
 		if ( 'success' !== $result['status'] ) {
 			$result['message'] = 'no result found';
+		} elseif ( empty( $result['multiple'] ) && isset( $result['data'][0]['response'] ) ) {
+			// Buttons under the answer (Context Aware, "every answer type").
+			$result['data'][0]['response'] .= self::next_html( (string) $result['data'][0]['response'] );
 		}
 		self::json( $result );
 	}
@@ -136,7 +193,7 @@ final class Ajax_Shims {
 			self::json(
 				array(
 					'status' => $faq['status'],
-					'html'   => $faq['html'],
+					'html'   => $faq['html'] . self::next_html( (string) $faq['html'] ),
 				)
 			);
 		}
@@ -147,6 +204,7 @@ final class Ajax_Shims {
 		 * @param bool $legacy Use the legacy handler.
 		 */
 		if ( apply_filters( 'qcld_wpbot_chat/search_legacy_handler', '1' === (string) Options::get( 'active_advance_query', '' ) && ( function_exists( 'qcpd_wppt_search_fnc' ) || class_exists( 'qc_wpsaas' ) ) ) ) {
+			self::next_after_legacy( 'search' );
 			return;
 		}
 		$step   = new Search_Step();
@@ -158,7 +216,7 @@ final class Ajax_Shims {
 		self::json(
 			array(
 				'status' => $result['status'],
-				'html'   => $result['html'],
+				'html'   => $result['html'] . ( 'success' === $result['status'] ? self::next_html( (string) $result['html'] ) : '' ),
 			)
 		);
 	}

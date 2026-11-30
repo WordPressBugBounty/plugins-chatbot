@@ -50,6 +50,14 @@ final class Target {
 	private $attempt_started;
 
 	/**
+	 * Which API the account uses: "" (the network's default) or "instagram_login"
+	 * (Instagram accounts connected with Instagram Login: graph.instagram.com).
+	 *
+	 * @var string
+	 */
+	private $api;
+
+	/**
 	 * Build a target.
 	 *
 	 * @param string $account_id      Remote account id.
@@ -57,13 +65,24 @@ final class Target {
 	 * @param string $app_secret      App secret or ''.
 	 * @param array  $state           Saved state.
 	 * @param int    $attempt_started Unix time the attempt started.
+	 * @param string $api             "" or "instagram_login".
 	 */
-	public function __construct( $account_id, $token, $app_secret = '', array $state = array(), $attempt_started = 0 ) {
+	public function __construct( $account_id, $token, $app_secret = '', array $state = array(), $attempt_started = 0, $api = '' ) {
 		$this->account_id      = (string) $account_id;
 		$this->token           = (string) $token;
 		$this->app_secret      = (string) $app_secret;
 		$this->state           = $state;
 		$this->attempt_started = (int) $attempt_started;
+		$this->api             = sanitize_key( (string) $api );
+	}
+
+	/**
+	 * Which API the account uses ("" or "instagram_login").
+	 *
+	 * @return string
+	 */
+	public function api() {
+		return $this->api;
 	}
 
 	/**

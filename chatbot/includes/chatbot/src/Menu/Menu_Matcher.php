@@ -81,6 +81,11 @@ final class Menu_Matcher {
 				'max'           => 3,
 				'threshold'     => 'medium',
 				'more'          => true,
+				// Buttons after answers (NB): the AI picks in its answer (A, on), every answer type
+				// (B, off), a separate AI check (C, off).
+				'ai_pick'       => true,
+				'all_answers'   => false,
+				'ai_check'      => false,
 			),
 			is_array( $saved ) ? $saved : array()
 		);
@@ -170,6 +175,14 @@ final class Menu_Matcher {
 		if ( ! self::after_answers_on() ) {
 			return array();
 		}
+		$related = self::related( $question, $answer, $locale );
+		if ( ! $related && '' !== trim( (string) $question ) ) {
+			// The Start Menu report lists these: hints for new items or keywords (SR2).
+			\QuantumCloud\Chatbot\Visitor\Events::emit(
+				'menu_no_match',
+				array( 'data' => array( 'words' => function_exists( 'mb_substr' ) ? mb_substr( trim( (string) $question ), 0, 200 ) : substr( trim( (string) $question ), 0, 200 ) ) )
+			);
+		}
 		return array_map(
 			static function ( $found ) {
 				return array(
@@ -178,7 +191,7 @@ final class Menu_Matcher {
 					'id'    => $found['id'],
 				);
 			},
-			self::related( $question, $answer, $locale )
+			$related
 		);
 	}
 

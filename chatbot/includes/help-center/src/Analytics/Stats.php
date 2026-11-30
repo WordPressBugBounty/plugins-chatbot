@@ -275,14 +275,14 @@ final class Stats {
 		$found = self::search_table();
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Own tables, reports for the analytics screen.
 		$totals   = (array) $wpdb->get_row( $wpdb->prepare( 'SELECT COALESCE(SUM(views),0) AS views, COALESCE(SUM(yes),0) AS yes, COALESCE(SUM(no),0) AS no FROM %i WHERE day >= %s', $daily, $since ), ARRAY_A );
-		$searches = (array) $wpdb->get_row( $wpdb->prepare( 'SELECT COALESCE(SUM(times),0) AS times, COALESCE(SUM(CASE WHEN results = 0 THEN times ELSE 0 END),0) AS empty FROM %i WHERE day >= %s', $found, $since ), ARRAY_A );
+		$searches = (array) $wpdb->get_row( $wpdb->prepare( 'SELECT COALESCE(SUM(times),0) AS times, COALESCE(SUM(CASE WHEN results = 0 THEN times ELSE 0 END),0) AS empty_count FROM %i WHERE day >= %s', $found, $since ), ARRAY_A );
 		$by_day   = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT day, SUM(views) AS views FROM %i WHERE day >= %s GROUP BY day ORDER BY day', $daily, $since ), ARRAY_A );
 		$top      = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT post_id, SUM(views) AS views, SUM(yes) AS yes, SUM(no) AS no FROM %i WHERE day >= %s GROUP BY post_id HAVING views > 0 ORDER BY views DESC LIMIT 10', $daily, $since ), ARRAY_A );
 		$low      = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT post_id, SUM(yes) AS yes, SUM(no) AS no FROM %i WHERE day >= %s GROUP BY post_id HAVING no > 0 AND yes + no >= 3 ORDER BY no / (yes + no) DESC, no DESC LIMIT 10', $daily, $since ), ARRAY_A );
 		$popular  = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT search_key, MAX(search) AS search, SUM(times) AS times, MIN(results) AS results FROM %i WHERE day >= %s GROUP BY search_key ORDER BY times DESC LIMIT 10', $found, $since ), ARRAY_A );
 		$empty    = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT search_key, MAX(search) AS search, SUM(times) AS times FROM %i WHERE day >= %s AND results = 0 GROUP BY search_key ORDER BY times DESC LIMIT 10', $found, $since ), ARRAY_A );
 		$ai_table = self::ai_search_table();
-		$ai_sum   = (array) $wpdb->get_row( $wpdb->prepare( 'SELECT COALESCE(SUM(times),0) AS times, COALESCE(SUM(CASE WHEN results = 0 THEN times ELSE 0 END),0) AS empty FROM %i WHERE day >= %s', $ai_table, $since ), ARRAY_A );
+		$ai_sum   = (array) $wpdb->get_row( $wpdb->prepare( 'SELECT COALESCE(SUM(times),0) AS times, COALESCE(SUM(CASE WHEN results = 0 THEN times ELSE 0 END),0) AS empty_count FROM %i WHERE day >= %s', $ai_table, $since ), ARRAY_A );
 		$ai_reads = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(ai_reads),0) FROM %i WHERE day >= %s', $daily, $since ) );
 		$ai_top   = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT search_key, MAX(search) AS search, SUM(times) AS times, MIN(results) AS results FROM %i WHERE day >= %s GROUP BY search_key ORDER BY times DESC LIMIT 10', $ai_table, $since ), ARRAY_A );
 		$ai_empty = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT search_key, MAX(search) AS search, SUM(times) AS times FROM %i WHERE day >= %s AND results = 0 GROUP BY search_key ORDER BY times DESC LIMIT 10', $ai_table, $since ), ARRAY_A );
@@ -305,8 +305,8 @@ final class Stats {
 				'yes'      => (int) $totals['yes'],
 				'no'       => (int) $totals['no'],
 				'rate'     => self::rate( (int) $totals['yes'], (int) $totals['no'] ),
-				'searches' => (int) $searches['times'],
-				'empty'    => (int) $searches['empty'],
+				'searches' => (int) ( $searches['times'] ?? 0 ),
+				'empty'    => (int) ( $searches['empty_count'] ?? 0 ),
 			),
 			'daily'      => $series,
 			'top'        => $top,
@@ -316,7 +316,7 @@ final class Stats {
 			'gaps'       => $gaps,
 			'ai'         => array(
 				'searches'   => (int) ( $ai_sum['times'] ?? 0 ),
-				'empty'      => (int) ( $ai_sum['empty'] ?? 0 ),
+				'empty'      => (int) ( $ai_sum['empty_count'] ?? 0 ),
 				'reads'      => $ai_reads,
 				'top'        => $ai_top,
 				'no_results' => $ai_empty,

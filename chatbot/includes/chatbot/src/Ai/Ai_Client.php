@@ -51,6 +51,9 @@ final class Ai_Client {
 	 *     @type bool     $raw      An admin task (report, summary): the system text is only `context`, without the
 	 *                              chatbot's prompt, extra instructions, answer scope or longest-answer setting.
 	 *     @type int      $max_tokens With `raw`: the longest answer (default: the provider's own).
+	 *     @type array[]  $images   Pictures or PDFs sent with the question (mime, data: base64), for example a
+	 *                              photo sent on Telegram. Kept only when the model reads them (can_read());
+	 *                              answers with images are never cached.
 	 * }
 	 * @param callable|null $on_text  Called with each piece of text when streaming; null for one reply.
 	 * @return array|WP_Error { text, provider, model, tokens_in, tokens_out, truncated, cost, price_known }
@@ -94,9 +97,9 @@ final class Ai_Client {
 				)
 			);
 		}
-		$request   = self::request( $settings, (string) $question, $args );
+		$request   = self::with_images( self::request( $settings, (string) $question, $args ), $provider, (string) $settings['model'], $args );
 		$client    = '\QuantumCloud\WPBotCore\AI\Provider_Client';
-		$cache_key = self::cache_key( $provider, $settings, $feature, $request, (string) $question, $args );
+		$cache_key = ! empty( $request->images ) ? '' : self::cache_key( $provider, $settings, $feature, $request, (string) $question, $args );
 		if ( '' !== $cache_key ) {
 			$cached = Answer_Cache::get( $cache_key );
 			if ( null !== $cached ) {
@@ -150,7 +153,7 @@ final class Ai_Client {
 			$fallback = '' !== $other ? Provider_Settings::get( $other ) : null;
 			if ( null !== $fallback ) {
 				$failed   = $response;
-				$retry    = self::call( $client, $other, $fallback, self::request( $fallback, (string) $question, $args ), is_callable( $on_text ) && $fallback['stream'] ? $on_text : null );
+				$retry    = self::call( $client, $other, $fallback, self::with_images( self::request( $fallback, (string) $question, $args ), $other, (string) $fallback['model'], $args ), is_callable( $on_text ) && $fallback['stream'] ? $on_text : null );
 				$response = is_wp_error( $retry ) ? $failed : $retry;
 				if ( ! is_wp_error( $retry ) ) {
 					/** This action is documented in src/Conversation/Steps/Ai_Step.php */
@@ -425,6 +428,76 @@ final class Ai_Client {
 	}
 
 	/**
+	 * Add the pictures and documents the model reads to a request.
+	 *
+	 * @param object $request  WPBot Core AI\Request.
+	 * @param string $provider Provider id.
+	 * @param string $model    Model id.
+	 * @param array  $args     See reply().
+	 * @return object
+	 */
+	private static function with_images( $request, $provider, $model, array $args ) {
+		$images = ! empty( $args['images'] ) && is_array( $args['images'] ) ? self::readable( $provider, $model, $args['images'] ) : array();
+		if ( $images && property_exists( $request, 'images' ) ) {
+			$request->images = \QuantumCloud\WPBotCore\AI\Request::clean_images( $images );
+		}
+		return $request;
+	}
+
+	/**
+	 * Whether the model that answers today reads a picture or document of this type (a photo,
+	 * or a PDF where the provider reads PDFs).
+	 *
+	 * @param string $mime Type, for example image/jpeg or application/pdf.
+	 * @return bool
+	 */
+	public static function can_read( $mime ) {
+		$provider = Provider_Settings::answering_provider();
+		$settings = '' !== $provider ? Provider_Settings::get( $provider ) : null;
+		if ( null === $settings ) {
+			return false;
+		}
+		return array() !== self::readable(
+			$provider,
+			(string) $settings['model'],
+			array(
+				array(
+					'mime' => (string) $mime,
+					'data' => 'x',
+				),
+			)
+		);
+	}
+
+	/**
+	 * The pictures and documents a model reads: images when the model reads images, PDFs when the
+	 * provider also reads PDFs; other types are left out.
+	 *
+	 * @param string  $provider Provider id.
+	 * @param string  $model    Model id.
+	 * @param array[] $images   Items: mime, data.
+	 * @return array[]
+	 */
+	public static function readable( $provider, $model, array $images ) {
+		$providers = '\QuantumCloud\WPBotCore\AI\Providers';
+		if ( ! class_exists( $providers ) || ! method_exists( $providers, 'model_info' ) ) {
+			return array();
+		}
+		$info  = (array) $providers::model_info( $provider, $model );
+		$sees  = ! empty( $info['image'] );
+		$pdf   = $sees && method_exists( $providers, 'reads_pdf' ) && $providers::reads_pdf( $provider );
+		$types = array( 'image/png', 'image/jpeg', 'image/webp', 'image/gif' );
+		$keep  = array();
+		foreach ( $images as $image ) {
+			$mime = is_array( $image ) && isset( $image['mime'] ) ? strtolower( (string) $image['mime'] ) : '';
+			if ( ( $sees && in_array( $mime, $types, true ) ) || ( $pdf && 'application/pdf' === $mime ) ) {
+				$keep[] = $image;
+			}
+		}
+		return $keep;
+	}
+
+	/**
 	 * Build the WPBot Core request.
 	 *
 	 * @param array  $settings Provider settings.
@@ -515,7 +588,7 @@ final class Ai_Client {
 		if ( class_exists( $usage ) && method_exists( $usage, 'budget_reached' ) && $usage::budget_reached( 'chatbot' ) ) {
 			return new WP_Error(
 				'qcld_wpbot_core_budget_reached',
-				__( 'This month\'s AI budget for the chatbot is used up.', 'chatbot' ),
+				\QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'ai_budget_used' ),
 				array(
 					'status' => 429,
 					'cause'  => 'budget_reached',

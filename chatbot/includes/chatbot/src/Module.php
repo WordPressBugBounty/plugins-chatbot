@@ -88,12 +88,18 @@ final class Module {
 		Knowledge\Faq::init();
 		Diagnostics\Error_Log_Screen::init();
 		Settings\Options::reset();
+		// Language Center: one-time storage update of the chatbot texts (backed up first).
+		Settings\String_Migration::init();
+		// Saving one language never deletes the others (settings screens post only theirs).
+		Settings\Language_Guard::init();
 		add_action( 'init', array( Sessions\Schema::class, 'maybe_install' ), 5 );
 		// Visitor identity (C-1) and chat events (C-5), shared with the store and live chat.
 		Visitor\Visitor::init();
 		Visitor\Events::init();
 		Visitor\Visitor_Privacy::init();
 		add_action( 'admin_init', array( Visitor\Visitor::class, 'identify_ajax' ), 1 );
+		// Messaging channels (WPBot Pro registers the adapters): channel messages are kept for the owner's period.
+		Channels\Retention::init();
 		Train\Gaps::init();
 		Train\Feedback_Gaps::init();
 		Ai\Routing::init();
@@ -121,6 +127,10 @@ final class Module {
 		Menu\Menu_Items::init();
 		Menu\Menu_Behaviour::init();
 		Menu\Menu_Rules::init();
+		Menu\Menu_Profiles::init();
+		Menu\Menu_Defaults::init();
+		Menu\Menu_Packs::init();
+		Menu\Menu_Questions::init();
 		// Live chat engine (LC1): off unless WPBot Pro switches it on.
 		Live\Live::init();
 		if ( wp_doing_ajax() ) {

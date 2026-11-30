@@ -307,9 +307,10 @@ final class Conversations {
 	 * @param int    $id    Conversation.
 	 * @param string $actor   Event actor (visitor, agent:<id>, system, <channel>:<user>).
 	 * @param string $channel Agent channel the action came from ('' = the dashboard or the visitor).
+	 * @param array  $payload More for the closed event (WPBot Pro: handback, when the bot takes the chat back).
 	 * @return bool
 	 */
-	public static function close( $id, $actor, $channel = '' ) {
+	public static function close( $id, $actor, $channel = '', array $payload = array() ) {
 		$conv = self::get( $id );
 		if ( ! $conv || 'closed' === $conv['status'] ) {
 			return false;
@@ -321,7 +322,10 @@ final class Conversations {
 				'closed_at' => current_time( 'mysql' ),
 			)
 		);
-		Events::add( $id, 'closed', $actor, '' !== $channel ? array( 'channel' => sanitize_key( $channel ) ) : array() );
+		if ( '' !== $channel ) {
+			$payload['channel'] = sanitize_key( $channel );
+		}
+		Events::add( $id, 'closed', $actor, $payload );
 		return true;
 	}
 

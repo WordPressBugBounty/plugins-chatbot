@@ -150,6 +150,17 @@ final class Agents {
 	}
 
 	/**
+	 * When an agent's console last checked in (0 when never or not for a day).
+	 *
+	 * @param int $user_id Agent.
+	 * @return int Unix time.
+	 */
+	public static function last_seen( $user_id ) {
+		$map = self::map();
+		return isset( $map[ (int) $user_id ]['t'] ) ? (int) $map[ (int) $user_id ]['t'] : 0;
+	}
+
+	/**
 	 * Agents online now (optionally in a department).
 	 *
 	 * @param string $department Department ('' = any).

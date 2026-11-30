@@ -40,15 +40,22 @@ final class Own_App_Auth implements Auth_Provider {
 		return (array) apply_filters(
 			'qcld_wpbot_core/social_oauth_endpoints',
 			array(
-				'meta'    => array(
+				'meta'      => array(
 					'authorize' => 'https://www.facebook.com/' . Meta::VERSION . '/dialog/oauth',
 					'token'     => Meta::HOST . '/' . Meta::VERSION . '/oauth/access_token',
 					'separator' => ',',
 					'pkce'      => false,
 				),
-				'threads' => array(
+				'threads'   => array(
 					'authorize' => 'https://threads.net/oauth/authorize',
 					'token'     => Threads::HOST . '/oauth/access_token',
+					'separator' => ',',
+					'pkce'      => false,
+				),
+				// Instagram API with Instagram Login (Business Login for Instagram).
+				'instagram' => array(
+					'authorize' => Instagram_Login::AUTHORIZE,
+					'token'     => Instagram_Login::TOKEN,
 					'separator' => ',',
 					'pkce'      => false,
 				),
@@ -147,6 +154,10 @@ final class Own_App_Auth implements Auth_Provider {
 		if ( is_wp_error( $data ) ) {
 			return $data;
 		}
+		if ( Instagram_Login::APP === $app ) {
+			// Business Login for Instagram wraps the answer in data[] (access_token, user_id, permissions).
+			$data = Instagram_Login::unwrap( $data );
+		}
 		if ( empty( $data['access_token'] ) ) {
 			return new WP_Error( 'qcld_wpbot_core_social_no_token', __( 'The network did not return an access token.', 'chatbot' ) );
 		}
@@ -154,7 +165,7 @@ final class Own_App_Auth implements Auth_Provider {
 	}
 
 	/**
-	 * Extend or refresh a token (Meta: long-lived exchange; Threads: refresh).
+	 * Extend or refresh a token (Meta: long-lived exchange; Threads and Instagram Login: refresh).
 	 *
 	 * @param string $app    App id.
 	 * @param array  $tokens Tokens.
@@ -166,6 +177,9 @@ final class Own_App_Auth implements Auth_Provider {
 		}
 		if ( 'threads' === $app ) {
 			return Threads::refresh( $tokens );
+		}
+		if ( Instagram_Login::APP === $app ) {
+			return Instagram_Login::refresh( $tokens );
 		}
 		/**
 		 * Refresh tokens for apps added by modules.

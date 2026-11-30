@@ -4443,7 +4443,8 @@ function qcldStreamOpenAI(dataObj) {
  * (single, double, triple, streaming, history) is covered; the icon comes back when the reply's text
  * replaces the loader.
  */
-var qcldMsgButtonSelector = '[class*="qcld-chatbot-"], .qcld_back_to_start';
+// .qcld-chat-more: the "More options" chip (button script, or the chat window in WPBot Free).
+var qcldMsgButtonSelector = '[class*="qcld-chatbot-"], .qcld_back_to_start, .qcld-chat-more';
 function qcldTagChatMessages(container) {
     $(container).children('li.wp-chatbot-msg').each(function () {
         var $li = $(this);

@@ -656,6 +656,7 @@ final class Heatmap_Repository {
 			'raw_clicks'   => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->t['c']}" ),
 			'pending'      => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->t['c']} WHERE id > %d", $this->watermark() ) ),
 			'heatmap_bins' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->t['hb']}" ),
+			'days'         => self::raw_days(),
 		);
 	}
 }

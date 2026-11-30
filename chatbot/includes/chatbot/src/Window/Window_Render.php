@@ -94,7 +94,9 @@ final class Window_Render {
 		if ( $theme['customFonts'] ) {
 			$classes[] = 'qcw-custom-fonts';
 		}
-		if ( '1' === (string) get_option( 'enable_wp_chatbot_rtl', '' ) ) {
+		$locale = \QuantumCloud\Chatbot\Settings\Options::locale();
+		$rtl    = '1' === (string) get_option( 'enable_wp_chatbot_rtl', '' ) || \QuantumCloud\Chatbot\Settings\Locale::is_rtl( $locale );
+		if ( $rtl ) {
 			$classes[] = 'wp-chatbot-rtl';
 		}
 		$avatar = self::avatar_location();
@@ -107,6 +109,8 @@ final class Window_Render {
 			'theme'       => $theme,
 			'classes'     => $classes,
 			'mode'        => $theme['mode'],
+			'lang'        => self::lang_attribute( $locale ),
+			'dir'         => $rtl ? 'rtl' : 'ltr',
 			'name'        => self::text( 'qlcd_wp_chatbot_agent', 'Carrie' ),
 			'agent'       => self::agent_image(),
 			'placeholder' => self::text( 'qlcd_wp_chatbot_send_a_msg', __( 'Send a message', 'chatbot' ) ),
@@ -116,7 +120,36 @@ final class Window_Render {
 			'bottom_menu' => '1' === (string) get_option( 'qcld_enable_the_bottom_start_menu', '' ) && $theme['guide']['bottom'],
 			'menu'        => $theme['menu'],
 			'guide'       => Window_Guidance::data( $theme ),
+			'links'       => self::links( $context ),
 		);
+	}
+
+	/**
+	 * Links in the three-dot menu ("Continue on WhatsApp" and the like).
+	 *
+	 * @param string $context floating, embedded or full.
+	 * @return array[] { label, url } with http(s) addresses only; at most 4.
+	 */
+	public static function links( $context ) {
+		/**
+		 * Links shown in the window's three-dot menu. They open in a new tab.
+		 *
+		 * @param array[] $links   { label: string, url: string }.
+		 * @param string  $context floating, embedded or full.
+		 */
+		$links = (array) apply_filters( 'qcld_wpbot_chat/window_links', array(), $context );
+		$out   = array();
+		foreach ( $links as $link ) {
+			$label = is_array( $link ) && isset( $link['label'] ) ? sanitize_text_field( (string) $link['label'] ) : '';
+			$url   = is_array( $link ) && isset( $link['url'] ) ? esc_url_raw( (string) $link['url'], array( 'http', 'https' ) ) : '';
+			if ( '' !== $label && '' !== $url ) {
+				$out[] = array(
+					'label' => $label,
+					'url'   => $url,
+				);
+			}
+		}
+		return array_slice( $out, 0, 4 );
 	}
 
 	/**
@@ -153,6 +186,20 @@ final class Window_Render {
 	}
 
 	/**
+	 * A locale as an HTML lang value: fr_FR → fr-FR, de_CH_informal → de-CH, ca_valencia → ca-valencia.
+	 *
+	 * @param string $locale Locale.
+	 * @return string
+	 */
+	public static function lang_attribute( $locale ) {
+		$parts = array_values( array_filter( explode( '_', (string) $locale ), 'strlen' ) );
+		if ( count( $parts ) > 2 && 2 === strlen( $parts[1] ) ) {
+			$parts = array_slice( $parts, 0, 2 );
+		}
+		return implode( '-', $parts );
+	}
+
+	/**
 	 * A text option the hosts store as a string, a serialized list or a list per language.
 	 *
 	 * @param string $name     Option name.
@@ -160,15 +207,9 @@ final class Window_Render {
 	 * @return string
 	 */
 	public static function text( $name, $fallback ) {
-		$value = maybe_unserialize( get_option( $name, '' ) );
-		if ( is_array( $value ) ) {
-			$locale = function_exists( 'get_locale' ) ? get_locale() : '';
-			if ( isset( $value[ $locale ] ) ) {
-				$value = $value[ $locale ];
-			}
-			while ( is_array( $value ) ) {
-				$value = $value ? reset( $value ) : '';
-			}
+		$value = \QuantumCloud\Chatbot\Settings\Strings::get( $name, '', '' === (string) $fallback );
+		while ( is_array( $value ) ) {
+			$value = $value ? reset( $value ) : '';
 		}
 		$value = trim( wp_strip_all_tags( (string) $value ) );
 		return '' !== $value ? $value : $fallback;

@@ -74,6 +74,9 @@ final class Mailer {
 		$content = (string) apply_filters( 'qcld_wpbot_marketing/email_html', (string) $email['content_html'], $contact, $email );
 		$subject = Personalizer::apply( (string) $email['subject'], $contact, $site, false );
 		$body    = Personalizer::apply( $content, $contact, $site, true );
+		if ( ! empty( $email['utm'] ) && is_array( $email['utm'] ) ) {
+			$body = self::add_utm( $body, $email['utm'], (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) );
+		}
 		if ( $message_id && ! empty( $settings['track_clicks'] ) ) {
 			$body = self::track_links( $body, (int) $message_id );
 		}
@@ -138,6 +141,42 @@ final class Mailer {
 			return true;
 		}
 		return $error instanceof WP_Error ? $error : new WP_Error( 'qcld_mk_send', __( 'WordPress could not send the email.', 'chatbot' ) );
+	}
+
+	/**
+	 * Add UTM tags to links to this site (pure; unit tested). Links to other sites, links
+	 * that already carry UTM tags, unsubscribe and confirm links are left alone.
+	 *
+	 * @param string $html Body HTML.
+	 * @param array  $tags utm_source, utm_medium, utm_campaign.
+	 * @param string $host This site's host.
+	 * @return string
+	 */
+	public static function add_utm( $html, array $tags, $host ) {
+		$host = strtolower( preg_replace( '/^www\./i', '', (string) $host ) );
+		$tags = array_filter( array_map( 'strval', $tags ), 'strlen' );
+		if ( '' === $host || ! $tags ) {
+			return (string) $html;
+		}
+		return (string) preg_replace_callback(
+			'/(<a\b[^>]*\bhref=)(["\'])(https?:\/\/[^"\']+)\2/i',
+			static function ( $m ) use ( $tags, $host ) {
+				$url  = html_entity_decode( $m[3], ENT_QUOTES );
+				$link = strtolower( preg_replace( '/^www\./i', '', (string) wp_parse_url( $url, PHP_URL_HOST ) ) );
+				if ( $link !== $host || preg_match( '/[?&]utm_[a-z]+=/i', $url ) || preg_match( '/[?&](wpbot_mk|wpbot_crm)=/', $url ) ) {
+					return $m[0];
+				}
+				$hash = '';
+				$cut  = strpos( $url, '#' );
+				if ( false !== $cut ) {
+					$hash = substr( $url, $cut );
+					$url  = substr( $url, 0, $cut );
+				}
+				$url .= ( false === strpos( $url, '?' ) ? '?' : '&' ) . http_build_query( $tags, '', '&', PHP_QUERY_RFC3986 ) . $hash;
+				return $m[1] . $m[2] . esc_url( $url ) . $m[2];
+			},
+			(string) $html
+		);
 	}
 
 	/**

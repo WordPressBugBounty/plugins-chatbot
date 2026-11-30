@@ -159,17 +159,71 @@ final class Queue {
 		$messages  = Schema::table( 'messages' );
 		$campaigns = Schema::table( 'campaigns' );
 		$token     = wp_generate_password( 32, false, false );
+		$limit     = max( 1, (int) $limit );
 		// While automation is paused (kill switch), journey emails wait in the queue.
 		$journeys = self::automation_paused() ? '' : ' OR ( campaign_id IS NULL AND journey_id IS NOT NULL )';
+		// Campaigns with a send throttle are claimed on their own below, up to what is left this minute.
+		$throttled = self::throttles();
+		$skip      = $throttled ? ' AND campaign_id NOT IN (' . implode( ',', array_map( 'intval', array_keys( $throttled ) ) ) . ')' : '';
 		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Own tables; atomic claim.
 			$wpdb->prepare(
-				"UPDATE `{$messages}` SET status = 'sending', claim = %s, claimed_at = %s, attempts = attempts + 1 WHERE status = 'queued' AND claim IS NULL AND ( campaign_id IN ( SELECT id FROM `{$campaigns}` WHERE status = 'sending' ){$journeys} ) ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table names; fixed SQL fragment.
+				"UPDATE `{$messages}` SET status = 'sending', claim = %s, claimed_at = %s, attempts = attempts + 1 WHERE status = 'queued' AND claim IS NULL AND ( ( campaign_id IN ( SELECT id FROM `{$campaigns}` WHERE status = 'sending' ){$skip} ){$journeys} ) ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table names; fixed SQL fragments of integers.
 				$token,
 				current_time( 'mysql', true ),
-				max( 1, (int) $limit )
+				$limit
 			)
 		);
+		$claimed = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$messages}` WHERE claim = %s", $token ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
+		foreach ( $throttled as $campaign_id => $left ) {
+			$take = min( (int) $left, $limit - $claimed );
+			if ( $take <= 0 ) {
+				continue;
+			}
+			$claimed += (int) $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Own tables; atomic claim.
+				$wpdb->prepare(
+					"UPDATE `{$messages}` SET status = 'sending', claim = %s, claimed_at = %s, attempts = attempts + 1 WHERE status = 'queued' AND claim IS NULL AND campaign_id = %d AND campaign_id IN ( SELECT id FROM `{$campaigns}` WHERE status = 'sending' ) ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table names.
+					$token,
+					current_time( 'mysql', true ),
+					(int) $campaign_id,
+					$take
+				)
+			);
+		}
 		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$messages}` WHERE claim = %s ORDER BY id ASC", $token ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
+	}
+
+	/**
+	 * Sending campaigns with a send throttle, and how many emails each may still claim in
+	 * the last minute.
+	 *
+	 * @return array<int,int> Campaign id => emails left this minute.
+	 */
+	public static function throttles() {
+		global $wpdb;
+		$messages  = Schema::table( 'messages' );
+		$campaigns = Schema::table( 'campaigns' );
+		$out       = array();
+		foreach ( (array) $wpdb->get_results( "SELECT id, settings FROM `{$campaigns}` WHERE status = 'sending'", ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
+			$settings = json_decode( (string) $row['settings'], true );
+			$per_min  = Campaigns::delivery( is_array( $settings ) ? $settings : array() )['throttle'];
+			if ( $per_min <= 0 ) {
+				continue;
+			}
+			$used                    = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$messages}` WHERE campaign_id = %d AND status <> 'queued' AND claimed_at >= %s", (int) $row['id'], gmdate( 'Y-m-d H:i:s', time() - MINUTE_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
+			$out[ (int) $row['id'] ] = self::throttle_left( $per_min, $used );
+		}
+		return $out;
+	}
+
+	/**
+	 * Emails a throttled campaign may still claim (pure; unit tested).
+	 *
+	 * @param int $per_minute Emails per minute.
+	 * @param int $used       Claimed in the last minute.
+	 * @return int
+	 */
+	public static function throttle_left( $per_minute, $used ) {
+		return max( 0, (int) $per_minute - (int) $used );
 	}
 
 	/**

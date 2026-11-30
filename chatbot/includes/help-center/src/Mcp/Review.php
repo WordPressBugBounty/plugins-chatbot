@@ -213,10 +213,14 @@ final class Review {
 			'excerpt' => (string) $post->post_excerpt,
 			'time'    => time(),
 			'after'   => Tools::hash( (string) $input['title'], (string) $input['blocks'] ),
+			'extras'  => isset( $input['extras'] ) && is_array( $input['extras'] ) ? Tools::current_extras( (int) $post->ID, $input['extras'] ) : null,
 		);
 		$result = Tools::write_version( (int) $post->ID, (string) $input['title'], (string) $input['blocks'], isset( $input['excerpt'] ) ? $input['excerpt'] : null, isset( $input['source'] ) ? $input['source'] : null, isset( $input['type'] ) ? (string) $input['type'] : '' );
 		if ( is_wp_error( $result ) ) {
 			return $result;
+		}
+		if ( isset( $input['extras'] ) && is_array( $input['extras'] ) ) {
+			Tools::apply_extras( (int) $post->ID, $input['extras'] );
 		}
 		Change_Log::add( ! empty( $input['auto'] ) ? 'auto_updated' : 'applied', 'article', $post->post_name, $post->ID, (string) $input['title'] );
 		return array(
@@ -242,6 +246,9 @@ final class Review {
 		$result = Tools::write_version( (int) $post->ID, (string) $undo['title'], (string) $undo['content'], (string) $undo['excerpt'], null, '' );
 		if ( is_wp_error( $result ) ) {
 			return $result;
+		}
+		if ( isset( $undo['extras'] ) && is_array( $undo['extras'] ) ) {
+			Tools::apply_extras( (int) $post->ID, $undo['extras'] );
 		}
 		Change_Log::add( 'undone', 'article', $post->post_name, $post->ID, __( 'Change undone', 'chatbot' ) );
 		return true;
@@ -400,6 +407,7 @@ final class Review {
 						'content'  => self::preview( (string) $proposal['content'] ),
 						'excerpt'  => isset( $proposal['excerpt'] ) ? $proposal['excerpt'] : null,
 						'source'   => isset( $proposal['source'] ) ? $proposal['source'] : null,
+						'extras'   => isset( $proposal['extras'] ) && is_array( $proposal['extras'] ) ? $proposal['extras'] : null,
 						'migrated' => true,
 					),
 					/* translators: %s: article title. */

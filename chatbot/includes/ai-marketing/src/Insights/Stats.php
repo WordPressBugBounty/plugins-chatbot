@@ -268,6 +268,86 @@ final class Stats {
 	}
 
 	/**
+	 * Campaign report: every campaign that has sent, newest first, with its numbers.
+	 * An unsubscribe counts for the campaign whose email the contact got last before it.
+	 *
+	 * @param int $page     Page, from 1.
+	 * @param int $per_page Rows per page.
+	 * @return array{items:array[],total:int,page:int,pages:int}
+	 */
+	public static function campaigns( $page = 1, $per_page = 20 ) {
+		global $wpdb;
+		$campaigns = Schema::table( 'campaigns' );
+		$messages  = Schema::table( 'messages' );
+		$events    = Schema::table( 'events' );
+		$per_page  = max( 1, min( 100, (int) $per_page ) );
+		$page      = max( 1, (int) $page );
+		$total     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$campaigns}` WHERE status IN ('sending','sent') OR ( status IN ('paused','cancelled') AND started_at IS NOT NULL )" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table names.
+		$rows = (array) $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Own tables.
+			$wpdb->prepare(
+				"SELECT c.id, c.name, c.subject, c.status, c.started_at, c.finished_at,
+					(SELECT COUNT(*) FROM `{$messages}` m WHERE m.campaign_id = c.id AND m.status IN ('sent','unknown')) AS sent,
+					(SELECT COUNT(*) FROM `{$messages}` m WHERE m.campaign_id = c.id AND m.status IN ('failed','bounced')) AS failed,
+					(SELECT COUNT(*) FROM `{$messages}` m WHERE m.campaign_id = c.id AND m.opens > 0) AS opened,
+					(SELECT COUNT(*) FROM `{$messages}` m WHERE m.campaign_id = c.id AND m.clicks > 0) AS clicked,
+					(SELECT COUNT(DISTINCT e.contact_id) FROM `{$events}` e JOIN `{$messages}` m ON m.id = e.message_id WHERE e.type = 'unsubscribe' AND m.campaign_id = c.id) AS unsubscribed
+				FROM `{$campaigns}` c
+				WHERE c.status IN ('sending','sent') OR ( c.status IN ('paused','cancelled') AND c.started_at IS NOT NULL )
+				ORDER BY COALESCE( c.started_at, c.created_at ) DESC, c.id DESC
+				LIMIT %d OFFSET %d",
+				$per_page,
+				( $page - 1 ) * $per_page
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return array(
+			'items' => array_map( array( __CLASS__, 'campaign_row' ), $rows ),
+			'total' => $total,
+			'page'  => $page,
+			'pages' => (int) max( 1, ceil( $total / $per_page ) ),
+		);
+	}
+
+	/**
+	 * One campaign report row: counts as integers, rates of the emails sent (pure; unit tested).
+	 *
+	 * @param array $row Database row.
+	 * @return array
+	 */
+	public static function campaign_row( array $row ) {
+		$out = array(
+			'id'          => (int) $row['id'],
+			'name'        => (string) $row['name'],
+			'subject'     => isset( $row['subject'] ) ? (string) $row['subject'] : '',
+			'status'      => (string) $row['status'],
+			'started_at'  => isset( $row['started_at'] ) ? (string) $row['started_at'] : '',
+			'finished_at' => isset( $row['finished_at'] ) ? (string) $row['finished_at'] : '',
+		);
+		foreach ( array( 'sent', 'failed', 'opened', 'clicked', 'unsubscribed' ) as $key ) {
+			$out[ $key ] = isset( $row[ $key ] ) ? (int) $row[ $key ] : 0;
+		}
+		$out['open_rate']        = self::rate( $out['opened'], $out['sent'] );
+		$out['click_rate']       = self::rate( $out['clicked'], $out['sent'] );
+		$out['unsubscribe_rate'] = self::rate( $out['unsubscribed'], $out['sent'] );
+		return $out;
+	}
+
+	/**
+	 * The email a contact got last in the 30 days before now, to credit an unsubscribe to.
+	 *
+	 * @param int $contact_id Contact.
+	 * @return int|null Message id.
+	 */
+	public static function last_message( $contact_id ) {
+		global $wpdb;
+		$messages = Schema::table( 'messages' );
+		$id       = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM `{$messages}` WHERE contact_id = %d AND status IN ('sent','unknown') AND sent_at >= %s ORDER BY sent_at DESC, id DESC LIMIT 1", (int) $contact_id, gmdate( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
+		return $id ? (int) $id : null;
+	}
+
+	/**
 	 * Rate in percent with one decimal (pure; unit tested).
 	 *
 	 * @param int $part  Part.

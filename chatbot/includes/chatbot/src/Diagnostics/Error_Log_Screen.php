@@ -19,6 +19,7 @@ namespace QuantumCloud\Chatbot\Diagnostics;
 
 use QuantumCloud\Chatbot\Admin\Ai_Settings_Page;
 use QuantumCloud\Chatbot\Ai\Provider_Settings;
+use QuantumCloud\Chatbot\Ai\Site_Search_Rule;
 use QuantumCloud\Chatbot\Knowledge\Faq;
 use QuantumCloud\Chatbot\Settings\Options;
 
@@ -431,7 +432,7 @@ final class Error_Log_Screen {
 			'Model'                  => $settings && isset( $settings['model'] ) ? (string) $settings['model'] : '',
 			'AI providers on'        => $on ? implode( ', ', $on ) : 'none',
 			'Knowledge base answers' => $settings && ! empty( $settings['knowledge_base'] ) ? 'on' : 'off',
-			'Site search'            => '' === (string) Options::get( 'disable_sitesearch', '' ) ? 'on' : 'off',
+			'Site search'            => '' === (string) Options::get( Site_Search_Rule::OPTION, '' ) ? 'on' : 'off',
 			'Simple Text Responses'  => Options::on( 'qc_bot_enable_str' ) ? 'on' : 'off',
 			'FAQ questions'          => (string) count( Faq::entries() ),
 			'Chatbot module'         => defined( 'QCLD_WPBOT_CHAT_VERSION' ) ? QCLD_WPBOT_CHAT_VERSION : '',

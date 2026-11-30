@@ -333,7 +333,8 @@ final class Links {
 				),
 				array( 'id' => (int) $contact['id'] )
 			);
-			self::event( (int) $contact['id'], null, 'unsubscribe', array( 'source' => $source ) );
+			// Credited to the email the contact got last (campaign reports).
+			self::event( (int) $contact['id'], \QuantumCloud\AiMarketing\Insights\Stats::last_message( (int) $contact['id'] ), 'unsubscribe', array( 'source' => $source ) );
 		}
 		$host = Module::instance()->host();
 		$lead = $host ? $host->get_lead_source() : null;

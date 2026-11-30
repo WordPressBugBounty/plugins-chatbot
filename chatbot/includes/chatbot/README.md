@@ -46,6 +46,13 @@ Never edit the synced copy inside a host. Change this repository, then run the h
 | `qcld_wpbot_chat/provider_settings_fields` | action | Host prints it on each AI provider's settings page (`$provider` id); the module adds the missing common options. |
 | `qcld_wpbot_chat/kb_settings_panel` | action | Host prints it on its knowledge base settings page; the module adds the status panel. |
 | `qcld_wpbot_chat/register_modules` | action | Register switchable features: `$registry->register( array( 'id', 'name', 'description', 'default', 'path', 'order' ) )`; retire a stored path with `$registry->retire( $path )`. |
+| `qcld_wpbot_chat/channels` | filter | Messaging channel adapters (`Channels\Customer_Channel`); WPBot Pro registers Telegram. |
+| `qcld_wpbot_chat/channel_parts` | filter | A bot reply as channel parts (`$parts`, `Reply`). |
+| `qcld_wpbot_chat/channel_pipeline_steps` | filter | Conversation steps on messaging channels (the default steps without Dialogflow). |
+| `qcld_wpbot_chat/channel_menu_items` | filter | Start menu items on a channel (`$items`, `$locale`). |
+| `qcld_wpbot_chat/channel_person_has_it` | filter | Whether a person has a channel conversation, so the bot stays quiet (`$has`, `$session_id`). |
+| `qcld_wpbot_chat/channel_handoff`, `channel_handoff_available` | filter | "Talk to a person" on channels (connected in CH4). |
+| `qcld_wpbot_chat/window_links` | filter | Links `{ label, url }` in the chat window's three-dot menu (http(s), at most 4), e.g. "Continue on WhatsApp". |
 | `qcld_wpbot_chat/ai_failed` | action | The AI provider failed (`WP_Error`, `Message`): visitors get the friendly message; hosts keep the real error for the site admin. |
 | `qcld_wpbot_chat/knowledge_gap` | action | A question the bot could not answer (`$question`, `$reason`: no_answer, not_sure, thumbs_down, handoff, `$message`); recorded on Train. Fired by the engine (not sure, no answer), by the legacy widget's unanswered-question request (`wpbo_failed_response`, `$message` null), by a thumbs-down on an answer (`thumbs_down`: the widget sends `question` with `wpbot_save_feedback` or the `feedback` REST route) and when a visitor asks for a person (`handoff`: the question before it). |
 | `qcld_wpbot_chat/person_request_pattern` | filter | Regular expression (lower-case text) that finds a visitor asking for a person, for the `handoff` gap. |

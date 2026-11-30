@@ -100,30 +100,17 @@ final class Options {
 	}
 
 	/**
-	 * A visitor-facing text option. These are stored serialized, as a list of
-	 * variants, or per language (locale => text or list). One variant is picked.
+	 * A visitor-facing text option, stored as a string, a list of variants, or per language
+	 * (locale => text or list). One variant is picked. Reads go through Strings (one
+	 * normalizing path with the fallback chain).
 	 *
 	 * @param string $name     Option.
-	 * @param string $language Locale, e.g. en_US; '' for the site's.
+	 * @param string $language Locale, e.g. en_US; '' for this request's.
 	 * @param string $fallback Text when the option is empty.
 	 * @return string
 	 */
 	public static function text( $name, $language = '', $fallback = '' ) {
-		$value = maybe_unserialize( get_option( $name, '' ) );
-		if ( is_array( $value ) ) {
-			$locale = '' !== $language ? $language : self::locale();
-			if ( isset( $value[ $locale ] ) ) {
-				$value = $value[ $locale ];
-			} elseif ( ! self::is_list( $value ) ) {
-				$value = reset( $value );
-			}
-		}
-		if ( is_array( $value ) ) {
-			$value = array_values( array_filter( array_map( 'strval', $value ), 'strlen' ) );
-			$value = $value ? $value[ array_rand( $value ) ] : '';
-		}
-		$value = (string) $value;
-		return '' !== trim( $value ) ? $value : $fallback;
+		return Strings::text( $name, $language, $fallback );
 	}
 
 	/**
@@ -142,12 +129,21 @@ final class Options {
 	}
 
 	/**
-	 * Site locale.
+	 * The chatbot's language on this request (WPML, Polylang, Weglot, then WordPress).
 	 *
 	 * @return string
 	 */
 	public static function locale() {
-		return function_exists( 'get_locale' ) ? get_locale() : 'en_US';
+		return Locale::resolve();
+	}
+
+	/**
+	 * The site's default language, which single-language stored texts belong to.
+	 *
+	 * @return string
+	 */
+	public static function default_locale() {
+		return Locale::site_default();
 	}
 
 	/**

@@ -10,6 +10,7 @@ namespace QuantumCloud\Social\Accounts;
 
 use QuantumCloud\Social\Settings;
 use QuantumCloud\Social\Support\Log;
+use QuantumCloud\WPBotCore\Connections\Instagram_Logins;
 use QuantumCloud\WPBotCore\Connections\Connection_Status;
 use QuantumCloud\WPBotCore\Connections\Meta;
 use QuantumCloud\WPBotCore\Connections\Social_Auth;
@@ -38,6 +39,8 @@ final class Health {
 	 */
 	public static function hook() {
 		add_action( self::EVENT, array( __CLASS__, 'run' ) );
+		// WPBot Core refreshes Instagram Login tokens and reports problems here.
+		add_action( 'qcld_wpbot_core/connection_status_changed', array( __CLASS__, 'core_status' ), 10, 4 );
 		if ( ! wp_next_scheduled( self::EVENT ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::EVENT );
 		}
@@ -82,6 +85,9 @@ final class Health {
 	 * @return string|null ok, expired, error; null when the login is not checkable.
 	 */
 	public static function check_login( $login ) {
+		if ( 0 === strpos( $login, Connector::IG_LOGIN ) ) {
+			return self::instagram_login_state( $login );
+		}
 		if ( 'unreadable' === Token_Vault::status( $login ) ) {
 			// QA #42: the saved login no longer decrypts (salts changed).
 			self::apply( 0 === strpos( $login, 'threads:' ) ? 'threads' : 'meta', $login, 'expired', __( 'WPBot can no longer read the saved login (the site\'s security keys changed, for example after a move). Reconnect to resume posting.', 'chatbot' ) );
@@ -110,6 +116,52 @@ final class Health {
 			return $state;
 		}
 		return null;
+	}
+
+	/**
+	 * Instagram Login accounts: WPBot Core owns and refreshes the token; Social
+	 * mirrors Core's status on its accounts.
+	 *
+	 * @param string $login Login key (iglogin:{login_id}).
+	 * @return string ok, expired or error.
+	 */
+	public static function instagram_login_state( $login ) {
+		$id     = substr( (string) $login, strlen( Connector::IG_LOGIN ) );
+		$record = Connector::instagram_login_available() ? Instagram_Logins::get( $id ) : null;
+		$status = $record ? Connection_Status::get( 'instagram', $id ) : array(
+			'status' => 'expired',
+			'cause'  => '',
+		);
+		$state  = in_array( $status['status'], array( 'expired', 'revoked' ), true ) ? 'expired' : ( 'error' === $status['status'] ? 'error' : 'ok' );
+		if ( 'expired' === $state ) {
+			$message = __( 'The Instagram connection (Instagram Login) expired or was removed. Connect it again to resume posting.', 'chatbot' );
+			Account_Store::set_status( $login, 'expired', $message );
+			Log::add( 'paused', 'token_expired', $message );
+		} elseif ( 'ok' === $state ) {
+			Account_Store::set_status( $login, 'ok' );
+		}
+		return $state;
+	}
+
+	/**
+	 * WPBot Core changed a connection's status (qcld_wpbot_core/connection_status_changed).
+	 * For Instagram Login records Social pauses or resumes the matching accounts at once.
+	 *
+	 * @param string $connection Connection id.
+	 * @param string $account    Account id within the connection (the login id).
+	 * @param string $status     New status.
+	 * @param string $cause      Cause.
+	 * @return void
+	 */
+	public static function core_status( $connection, $account, $status, $cause = '' ) {
+		unset( $status, $cause );
+		if ( 'instagram' !== $connection ) {
+			return;
+		}
+		$login = Connector::IG_LOGIN . preg_replace( '/[^0-9]/', '', (string) $account );
+		if ( array() !== Account_Store::by_login( $login ) ) {
+			self::instagram_login_state( $login );
+		}
 	}
 
 	/**

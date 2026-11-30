@@ -108,6 +108,8 @@ final class Ai_Step implements Step {
 				'feature'       => 'web' === $message->channel ? 'chat' : 'chat_' . $message->channel,
 				// The answer cache leaves the name out of its key and never saves an answer that mentions it.
 				'visitor_name'  => $message->name,
+				// A photo or PDF sent on a messaging channel (the AI reads it when its model can).
+				'images'        => $message->images,
 			),
 			$tool_mode ? $tools : array()
 		);
@@ -117,12 +119,20 @@ final class Ai_Step implements Step {
 		if ( null !== $on_text ) {
 			list( $on_text, $safe_flush ) = Safe_Answer::stream_guard( $on_text );
 		}
+		$next_flush = null;
+		if ( null !== $on_text ) {
+			// The AI's [[next: …]] line (buttons after the answer) never reaches the visitor.
+			list( $on_text, $next_flush ) = \QuantumCloud\Chatbot\Menu\Menu_Next::stream_guard( $on_text );
+		}
 		if ( null !== $on_text && ! empty( $settings['ai_forms'] ) && ! $tool_mode ) {
 			list( $on_text, $flush ) = Ai_Forms::stream_guard( $on_text );
 		}
 		$reply = Ai_Client::reply( $message->text, $args, $on_text );
 		if ( null !== $flush ) {
 			$flush();
+		}
+		if ( null !== $next_flush ) {
+			$next_flush();
 		}
 		if ( null !== $safe_flush ) {
 			$safe_flush();
@@ -149,6 +159,9 @@ final class Ai_Step implements Step {
 			'text' => $reply['text'],
 			'form' => null,
 		);
+		// The buttons the AI named for after its answer (Menu_Next, A).
+		$next         = \QuantumCloud\Chatbot\Menu\Menu_Next::strip( $form['text'] );
+		$form['text'] = $next['text'];
 		// Safe-answer mode: the AI marks replies it is not sure about.
 		$safe         = Safe_Answer::strip( $form['text'] );
 		$form['text'] = $safe['text'];
@@ -184,8 +197,9 @@ final class Ai_Step implements Step {
 			do_action( 'qcld_wpbot_chat/knowledge_gap', $message->text, 'not_sure', $message );
 		}//end if
 		if ( ! $safe['not_sure'] && null === $form['form'] && ! $outcomes ) {
-			// Context Aware Start Menu: related start menu items after an answered question (no AI call).
-			$related = \QuantumCloud\Chatbot\Menu\Menu_Matcher::next_steps( $message->text, $safe['text'], (string) $message->language );
+			// Context Aware Start Menu: buttons after an answered question (the separate check, the AI's
+			// own pick, or the keyword match).
+			$related = \QuantumCloud\Chatbot\Menu\Menu_Next::choose( $message->text, $safe['text'], (string) $message->language, $next['ids'] );
 			if ( $related ) {
 				$data['next_steps'] = $related;
 			}
@@ -295,6 +309,10 @@ final class Ai_Step implements Step {
 			}
 		}
 		$parts[] = Safe_Answer::rule();
+		if ( '' === trim( $message->extra( 'ai_action' ) ) ) {
+			// The start menu items the AI may name for after its answer (A); not while a form is filled in.
+			$parts[] = \QuantumCloud\Chatbot\Menu\Menu_Next::rule( (string) $message->language );
+		}
 		/**
 		 * Extra system text sent to the AI with a visitor's question.
 		 *
@@ -316,6 +334,6 @@ final class Ai_Step implements Step {
 		 *
 		 * @param string $text Text.
 		 */
-		return (string) apply_filters( 'qcld_wpbot_chat/rate_limit_text', __( 'You have reached the limit of AI answers for today. Please try again tomorrow.', 'chatbot' ) );
+		return (string) apply_filters( 'qcld_wpbot_chat/rate_limit_text', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'ai_daily_limit' ) );
 	}
 }

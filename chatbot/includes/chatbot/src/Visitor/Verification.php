@@ -41,10 +41,10 @@ final class Verification {
 		$email = sanitize_email( (string) $email );
 		$key   = Visitor::key( true );
 		if ( ! is_email( $email ) || '' === $key ) {
-			return self::answer( false, __( 'Please enter a valid email address.', 'chatbot' ) );
+			return self::answer( false, \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'email_invalid' ) );
 		}
 		if ( ! Limiter::hit( 'verify', 'v:' . $key ) ) {
-			return self::answer( false, __( 'Too many codes were requested. Please try again later.', 'chatbot' ) );
+			return self::answer( false, \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'codes_limit' ) );
 		}
 		$code = (string) random_int( 100000, 999999 );
 		set_transient(
@@ -58,7 +58,7 @@ final class Verification {
 		$site    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$subject = sprintf(
 			/* translators: %s: site name. */
-			__( 'Your verification code for %s', 'chatbot' ),
+			\QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'code_subject' ),
 			$site
 		);
 		$body = sprintf(
@@ -78,7 +78,7 @@ final class Verification {
 			wp_mail( $email, $subject, $body );
 		}
 		// Same answer whether or not the email belongs to a customer.
-		return self::answer( true, __( 'If this email is ours, a code is on its way. Please type it here.', 'chatbot' ) );
+		return self::answer( true, \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'code_sent' ) );
 	}
 
 	/**
@@ -93,22 +93,22 @@ final class Verification {
 		$key   = Visitor::key();
 		$code  = preg_replace( '/\D/', '', (string) $code );
 		if ( '' === $key || ! is_email( $email ) || 6 !== strlen( $code ) ) {
-			return self::answer( false, __( 'That code is not right. Please check it and try again.', 'chatbot' ) );
+			return self::answer( false, \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'code_wrong' ) );
 		}
 		$name  = self::transient( $key, $email );
 		$saved = get_transient( $name );
 		if ( ! is_array( $saved ) || (int) $saved['tries'] >= self::TRIES ) {
 			delete_transient( $name );
-			return self::answer( false, __( 'This code has expired. Please ask for a new one.', 'chatbot' ) );
+			return self::answer( false, \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'code_expired' ) );
 		}
 		if ( ! wp_check_password( $code, (string) $saved['hash'] ) ) {
 			++$saved['tries'];
 			set_transient( $name, $saved, self::TTL );
-			return self::answer( false, __( 'That code is not right. Please check it and try again.', 'chatbot' ) );
+			return self::answer( false, \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'code_wrong' ) );
 		}
 		delete_transient( $name );
 		Visitor::mark_verified( $key, $email );
-		return self::answer( true, __( 'Thanks, you are verified.', 'chatbot' ) );
+		return self::answer( true, \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'verified' ) );
 	}
 
 	/**

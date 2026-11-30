@@ -1,5 +1,167 @@
 # Changelog
 
+## 0.65.0 (Photos and PDFs on messaging channels reach the AI)
+Asked by the owner (26 and 29 November 2026: "Telegram photos").
+- `Answer::respond()` takes `images` (mime + base64 data), which channels pass for a photo or PDF the person sent. The message carries them (`Message::$images`, set by channels only; the website chat's request never fills it). The answer comes from the AI step only, because Simple Text Responses, the knowledge base and intents can't see a picture (`Answer::image_steps()`, filter `qcld_wpbot_chat/channel_image_steps`). A photo without a caption is asked about as "What can you tell me about this?".
+- `Ai_Client::reply()` takes `images` and keeps only what the answering model reads: images when the model reads images, and PDFs when its provider also reads PDFs (`Ai_Client::readable()`, `Ai_Client::can_read( $mime )`). The backup provider gets them too. Answers with images are never cached.
+- Tests: `AiClientImagesTest`, `ChannelAnswerTest::test_a_photo_goes_to_the_ai_with_the_picture`.
+## 0.64.0 (Buttons after answers read the question and the answer)
+Owner, 29 November 2026: "review user and AI response to determine action start buttons to show". Plan: https://github.com/qcld/botmaster/pull/721 (NB1–NB3). Everything needs Context Aware with "Related buttons" on; saved menus and items are unchanged.
+- **A, the AI picks (on by default, WPBot Pro with an AI provider):** the AI request lists up to 20 start menu items (id: label; contact items are left out), and the AI may end its answer with `[[next: id, id]]`. The line is taken out before the visitor sees it, also while streaming (`Menu_Next::stream_guard`). Unknown ids are dropped; with none left, the keyword match runs as before.
+- **B, every answer type (off by default):** the buttons also show after FAQ, Simple Text Response and Site Search answers (legacy AJAX answers and the pipeline's `next_steps`). Answers of legacy handlers (STR Pro, Extended Search) get them too: their JSON is buffered and the buttons are added to a single answer (`Ajax_Shims::add_next`).
+- **C, a separate AI check (off by default, WPBot Pro):** one small AI request (JSON, 80 tokens, 4-second limit, no second try) reads the question, the answer and the items, and its pick comes first. On an error or a timeout, A and then the keywords are used.
+- The switches are saved from the Context Aware screen only while it is on (`next_shown`, `next_ai_shown`). Editions offer A and C with `qcld_wpbot_chat/menu_next_available`.
+- Related buttons carry `data-qcld-by` (check, ai or keywords), and their clicks store it in the `menu_click` event (`by`) for the Start Menu report.
+- Tests: `MenuNextTest`, `WindowGuidanceTest` (the source), `MenuMatcherTest`.
+
+## 0.63.5 (Chat opens on the first click under "Delay JavaScript execution")
+Bug report from the WPBOT.PRO website session, 27 November 2026: the chat window did not open on sites using WP Rocket's "Delay JavaScript execution" (and LiteSpeed, Perfmatters, FlyingPress, Autoptimize delay). Delay-JS holds scripts until the first interaction, which is often the first click on the chat icon — so the launcher only started then and its click handler was not bound yet, losing the click.
+- The launcher's inline scripts now carry `nowprocket` / `data-no-optimize` / `data-no-defer` / `data-no-minify` / `data-cfasync="false"` / `data-wpmeteor-nooptimize`, and the widget is added to WP Rocket's `rocket_delay_js_exclusions`, so the optimizers leave the launcher running. It binds the icon's first click (its load-then-open replay was already there), so the window opens on the first click. The widget's own files still load on demand, lazily, as before.
+- Tests: `LazyLoaderTest` (the skip markers and the exclusions). A host baseline spec drives it under a stand-in delay-JS optimizer.
+
+## 0.63.4 (Live chat watch: clean bot transcripts)
+- The typing loader ("Carrie is typing...") is no longer saved as a bot message from the legacy widget's transcript. The bubble is skipped until the reply replaces the loader, so the reply itself is saved (it was lost before, because the loader had taken its place in the count).
+- A bubble of buttons only (the start menu, a button row) is saved with source `menu` and its labels joined by " · ", so Live now and the Inbox show it as buttons, not as something the bot said.
+- Tests: `ServicesTest` covers the loader, button bubbles and a sentence with buttons.
+
+## 0.63.3 (Language Center: clearer field labels)
+Found while documenting the new Language Center (wpbot.pro help): three field labels were option-name shorthand.
+- "Asking msg" → "After the visitor's email address"; "Ai invalid answer" → "AI: answer that doesn't fit the question"; "File upload succ" → "File uploaded". Labels only: option keys, defaults and stored texts are unchanged.
+
+## 0.63.2 (Start Menu relevance follow-ups: Typed instead once per chat; the Blog pack finds Site Search in old menus)
+Found while the WPBOT.PRO website session documented Start Menu relevance (28 November 2026).
+- **Typed instead is counted once per chat:** one per visitor in 30 minutes (`Window_Guidance::record()`, a transient per visitor key), as well as the widget's once per browser session. A local report showed "13 chats (118% of chats)".
+- **The Blog page rule pack finds Site Search in menus saved by WPBot Free before SR1** (`data-wildcart="site_search"`, key `action:site_search`). A pack rule can name several keys; the first one the site has wins.
+- Tests: `WindowGuidanceTest::test_typed_instead_once_per_visitor_in_half_an_hour`, `MenuDefaultsTest::test_the_blog_pack_finds_site_search_saved_by_old_menus`.
+
+## 0.63.1 (Messaging channels: greeting and help word in the conversation's language)
+- The channel greeting (/start, the start menu) reads the start message in the conversation's language. With the Language Center's per-language storage it printed "Array".
+- The help keyword counts as a start word in any language it is stored in (it was compared as "Array").
+- Test: `ChannelFormsTest` covers both.
+
+## 0.63.0 (Messaging channels CH1b: start menu forms, FAQ and escalation on channels; the conversation's language)
+- **Start menu forms on channels** (`Channels\Forms`): the website's built-in items now work on Telegram, WhatsApp, Messenger, Instagram and SMS, one question at a time, with the website's own texts in the conversation's language.
+  - "Send us an email" (name, email, message) and "Leave a feedback" (email, message) email the chat admin address.
+  - "Call me" (name, phone) emails the admin and saves a lead.
+  - "Email subscription" adds the subscriber.
+  - "Site search" asks what to search for and answers through the pipeline.
+  - "Ask a question" invites the question.
+  - "FAQ" shows the questions as buttons; a tap shows the answer.
+  - "cancel", a start word or any button leaves a form. Forms are kept 30 minutes.
+  - Filters `qcld_wpbot_chat/channel_forms` and `channel_form_submit`, action `channel_form_sent`.
+- **AI forms** in the start menu reach the AI on channels. Conversational Forms items stay on the website unless a module returns them through `qcld_wpbot_chat/channel_menu_form`.
+- **Escalation:** when the bot has no answer (fallback) and Live Chat takes channel conversations, the answer offers "Talk to a person".
+- **Language:** channels use the Language Center's `Locale::resolve()`: the person's app language when the channel sends one, else the site's.
+- Tests: `ChannelFormsTest`.
+
+## 0.62.1 (Core pieces for "Watch and take over")
+WPBot Pro (Master) lets admins and Live chat agents watch bot chats as they happen and take them over (owner, 24 November 2026). Core gets only generic, read-only helpers and hooks. They do nothing until Pro uses them.
+- `Session_Store::active_sessions( $since, $limit, $channel )`: sessions with a message since a time, most recent first, with their totals, last visitor message and last role. Three or four indexed queries.
+- `Session_Store::messages_after( $session, $after_id, $limit )`: a transcript that grows while it is watched.
+- Action `qcld_wpbot_chat/live_escalation_count` ( $session, $counts, $reason, $what ) whenever a bot answer or a thumbs down changes a session's escalation counts; `Escalation::reset( $session )`.
+- `Conversations::close()` takes a payload for the closed event. Filter `qcld_wpbot_chat/live_visitor_event` changes an event as the visitor's chat window gets it.
+- Filter `qcld_wpbot_chat/live_push_plan`: who is notified about a live chat event.
+- `Agents::last_seen( $user_id )`: when an agent's console last checked in.
+
+## 0.62.0 (Messaging channels: live chat events table, the channel engine's core, window menu links)
+
+### Links in the window's three-dot menu; the modules registry's folder
+- **`qcld_wpbot_chat/window_links`:** links in the chat window's three-dot menu, each `{ label, url }`. Only http(s) addresses, at most four; they open in a new tab. `Window_Render::links()`. WPBot Pro uses it for "Continue on WhatsApp" (and Telegram, Messenger, Instagram).
+- **`Modules\Registry::base_dir()`:** the folder add-on paths are relative to, so WPBot Pro can leave out Module Manager entries whose add-on is not in the package (the messaging channel add-ons, release R1).
+- Tests: `WindowRenderTest`.
+
+### Live chat events table; the channel engine's core (CH0, CH1a, CH4)
+Owner's go, 24 November 2026, on the build plan in botmaster `docs/channels/build-plan.md` (PR #620). WPBot Pro's chatbot-pro builds on this.
+- **Live chat events have their own table** (CH0). `qcld_wpbot_chat_events` was defined by two schemas with different columns (`Live\Schema`, `Visitor\Schema`): the visitor and store events' daily clean-up deleted live chat events, and live chat inserts had no `created_at`. `Live\Schema` 3 creates `qcld_wpbot_chat_live_events` and moves the live rows across with their ids (`move_events()`, safe to run twice); `Visitor\Schema` 2 re-applies its columns.
+- **`Channels\Customer_Channel`:** the interface for messaging channel adapters (verify, read, render, send, health), registered on `qcld_wpbot_chat/channels` (`Channels\Registry`). Not the same as `Live\Channel` (agent channels).
+- **`Channels\Parts`:** a bot reply as channel-neutral parts: text (HTML and Markdown to plain text, links as "label (url)"), choices, links, cards, handoff. Button values are at most 60 bytes; longer ones become tokens kept 7 days. Filter `qcld_wpbot_chat/channel_parts`.
+- **`Channels\Answer`:** a channel message runs through the whole pipeline (Simple Text Responses, site search, knowledge, AI with AI Actions, fallback) without Dialogflow (owner D11). Session `{channel}-{thread}`, as the old add-ons. Channel turns are always stored (owner Q5). The bot is quiet while a person has the conversation (filter `qcld_wpbot_chat/channel_person_has_it`). Start words show the greeting and the start menu items a channel can answer today (Simple Text Responses, intents, text, links; forms follow in CH1b). Filters `qcld_wpbot_chat/channel_pipeline_steps`, `channel_menu_items`, `channel_handoff`, `channel_handoff_available`.
+- **`qcld_wpbot_chat/channel_handoff`** gets the conversation as a third argument (`channel`, `session_id`, `thread_id`, `sender_name`, `account_remote_id`), so WPBot Pro can open a live chat for it (CH4).
+- **`Channels\Retention`:** channel messages are deleted after 90 days (option `qcld_wpbot_chat_channel_keep_days`, 0 keeps them).
+- Tests: `LiveEventsTableTest`, `ChannelPartsTest`, `ChannelAnswerTest`.
+
+## 0.61.1 (Start Menu relevance: old installs keep their start menu as it is)
+Owner, 24 November 2026: "the old installs should keep their start menu settings as is".
+- **Item keywords written by AI on save** (`ai_profiles`) are on by default only for new sites (default menu in use, or set up as a new site). Old installs keep their keywords until the owner ticks the switch or uses Write with AI.
+- **Suggested questions:** no weekly AI round before the owner used Suggest questions with AI once.
+- **Shop pack** names the store buttons by their keys (`action:product`, `action:order`): WPBot Pro no longer turns them into built-in items, so saved menus keep their labels and ids.
+- Unchanged for old installs, as before: their saved menu, Context Aware settings (off, C5), page rules and keywords. The notice only offers the recommended menu; nothing changes until "Use it", with undo.
+- Tests: `MenuProfilesTest::test_writing_on_save_is_on_for_new_sites_and_off_for_old_installs`, `MenuQuestionsTest::test_no_weekly_round_before_the_owner_asked_once`.
+
+## 0.61.0 (Start Menu relevance SR4: suggested questions from the knowledge base)
+Owner, 24 November 2026 (plan SR4; R4: they never take a start menu place).
+- **New `Menu\Menu_Questions`.** One AI request (`menu_questions` usage feature) turns the knowledge base's topics (titles of the pages it reads, then FAQ questions; filter `qcld_wpbot_chat/menu_question_topics`) into 6–10 short questions. They wait for the owner: only **approved** questions show. A new round keeps approved and the owner's own questions and replaces the other suggestions.
+- **Where they show:** "Try asking" (after this page's menu suggestions) and after **"Ask a question"**: the 3 approved questions that share the most words with the page title (`Menu_Questions::for_page()`, the owner's order otherwise; root attribute `data-qcw-ask`). Approved questions are reason enough to show the Try asking button. Without any, "Ask a question" shows FAQ questions as before. The suggestions list is now always in the window (it was only there with Try asking or suggestions while typing on).
+- **When:** **Suggest questions with AI** (`wp_ajax_qcld_wpbot_menu_questions_write`) and a weekly round while suggestions aren't waiting for review. Saved with the host's settings form (`qcld_wpbot_menu_questions_form`): text, show, remove, the owner's own questions.
+- Available when an edition says so (`qcld_wpbot_chat/menu_questions_available`, WPBot Pro) and AI answers; approved questions show in every edition.
+- Tests: `MenuQuestionsTest`.
+
+## 0.60.0 (Start Menu relevance SR1: one default start menu for Free and Pro, page rule packs, a notice for existing sites)
+Owner, 24 November 2026 (plan SR1; answers R1 to R5). The hosts no longer seed their own HTML menus (Pro seeded FAQ, Send Us Email, Leave a Feedback; Free seeded Site Search, Send us Email, Leave your number).
+- **New `Menu\Menu_Defaults`.** A site that never saved a start menu (`qc_wpbot_menu_order` was never stored; filter `default_option_qc_wpbot_menu_order`) gets a menu worked out from the site each time, until the owner saves one:
+  - starters: **Ask a question** when AI answers (new built-in item `ask`, class `qcld-chatbot-ask`, shown only while AI answers), otherwise **Site Search** and **FAQ** (when it has entries); items an edition adds (`qcld_wpbot_chat/menu_default_items`; WPBot Pro: Products, Order status on store sites); **WhatsApp** or **Messenger** only when connected. "Chat with our team" still comes from the escalation rules in "Always available";
+  - behind **More options** (`data-qcld-more`, owner R2: Bot first, never a starter): Send us email, Leave your number, Leave a Feedback. A page rule that shows one of them first brings it out.
+- **"Ask a question"** puts the cursor in the message box and opens up to 3 example questions (the chat window's suggestions list; approved suggested questions in SR4, FAQ questions until then).
+- **"More options" in WPBot Free:** the chat window hides `data-qcld-more` items behind a "More options" chip when the host has no button script (WPBot Pro's script does it there).
+- **New Pro sites** (owner R1): `qcld_wpbot_chat/context_aware_new_sites` (WPBot Pro: true) switches Context Aware on once, with related buttons, page-aware order and the page rule pack that fits (Shop with a store, otherwise Blog), only while the site has no saved menu and no Context Aware settings. Existing sites stay as they are (C5).
+- **Existing sites:** a notice in the Notices bell, "A recommended start menu is ready for your site", with the items, **Use it** and **Keep mine**. Use it keeps the old menu for 30 days with **Undo**. Shown once, only when the saved menu differs.
+- **New `Menu\Menu_Packs`:** Shop, Blog and Services page rule packs (`qcld_wpbot_chat/menu_packs`), only for items the site has (the rest is listed as skipped); `wp_ajax_qcld_wpbot_menu_pack` for the Context Aware screen.
+- `data-qcld-rule` is never stored by the builder. `Menu_Items::using_defaults()`, `raw_value()`, `reading_raw()`.
+- Tests: `MenuDefaultsTest`.
+
+## 0.59.0 (Start Menu relevance SR3: item keywords written by AI, decision C4)
+Owner, 24 November 2026: "include 3 for keyword" (plan SR3 in botmaster `docs/chatbot-features/start-menu-relevance-plan.md`).
+- **New `Menu\Menu_Profiles`.** When the start menu is saved (`update_option_qcld_wpbot_menu_items`, and the Context Aware form), a cron event 15 seconds later sends **one AI request per site language** (`Ai_Client::reply`, `raw` + `json`, usage feature `menu_profiles`) that writes a one-sentence description and 8–12 keywords for each item **without a profile, or whose label changed since**. Handoff items are skipped (they come from the escalation rules).
+- **The owner's own words are never overwritten.** Profiles carry `source: ai` and the label they were written for; anything the owner edits on the Context Aware screen is marked `edited` (only when it really changed), and keywords typed before this version count as the owner's too. **Reset** clears an item's profile so it is written again.
+- **Write with AI** (`wp_ajax_qcld_wpbot_menu_profiles_write`) rewrites every AI profile at once; **Reset** is `wp_ajax_qcld_wpbot_menu_profiles_reset`. `Menu_Profiles::estimate()` gives the cost before writing (WPBot Core's `Usage::estimate`).
+- **Switch:** Context Aware setting `ai_profiles` (on by default; saved only where the screen shows it). The form also saves a description per item (`qcld_wpbot_menu_descriptions`).
+- **Available only when an edition says so** (`qcld_wpbot_chat/menu_profiles_available`, WPBot Pro) and an AI provider answers; otherwise nothing is scheduled or called, and matching uses the label and built-in words as before. Nothing runs per visitor message.
+- The site's languages: the site locale and every locale an item has a label in (at most 6).
+- Tests: `MenuProfilesTest` (which items need writing, reading the AI answer, owner edits kept, Reset, related buttons that match "Where is my parcel?" with written keywords, nothing without an edition and a provider, the estimate).
+
+## 0.58.0 (Start Menu relevance SR2: where each click came from, Typed instead, questions with no matching item)
+Owner, 24 November 2026: plan `docs/chatbot-features/start-menu-relevance-plan.md` in botmaster (SR2).
+- **Click places.** The chat window reports each start menu click with where it was shown: `start` (the menu, also when shown again), `rule` (moved first by a page rule: those items now carry `data-qcld-rule`), `related` (after an answer), `offer` (an escalation or handoff offer; "Chat with our team" counts as `live-chat`), plus `bar`, `page`, `try`, `typing`, `nudge`. Before, the first menu and the related buttons were both `chat`. "No thanks" is not counted.
+- **Typed instead** (`typed_instead`, object: the page) is now saved: once per chat, when the visitor sends a typed message while the last message still shows unused start menu or related buttons. Same route (`POST /window/click`, place `typed`); `label` is no longer required.
+- **Questions with no matching item** (new event `menu_no_match`, the first 200 characters): an answered question that got no related button, while "Buttons after answers" is on.
+- New `Window_Guidance::record()` and `PLACES`.
+- Tests: `WindowGuidanceTest::test_clicks_are_recorded_with_their_place`, `MenuRulesTest::test_items_moved_first_are_marked_for_the_report`, `MenuMatcherTest::test_an_answered_question_without_a_related_item_is_recorded`.
+
+## 0.57.0 (Language Center: chat requests speak the page's language)
+Customer case via support, 26 November 2026: a WPML site (/fr/ and /en/) answered chat requests in the default language.
+- **`Locale::from_request()`**: in AJAX and REST requests, `Locale::resolve()` uses the page language the chat window sends (header `X-WPBot-Lang`, or field `wpbot_lang`) before asking WPML, Polylang or Weglot. admin-ajax.php has no language in its address, so WPML answers in the default language unless its "Language filtering for AJAX operations" is on; texts built during the chat (shop and order messages, AI notices, live chat) now follow the page. Only one of the site's languages is accepted (`Locale::languages()`); an explicit language (REST `language`, a channel's) still wins, and page views ignore it (the URL decides, so page caches stay correct).
+- Merged dev2 (0.53.4 – 0.56.1). Version 0.57.0 follows dev2's 0.56.0; the Language Center entries 0.51.0 – 0.55.1 below are part of this release.
+- Tests: LocaleTest (WPML without AJAX filtering, unknown languages ignored, page views and explicit languages unaffected).
+
+## 0.55.1
+- Merged dev2 (0.53.1, 0.53.2, 0.53.3). The suggestions' screen-reader name and close button from 0.53.2 are Language Center texts too (`suggested_questions`, `close_suggestions`).
+- Translated defaults are cached only once translation files are loaded (after `init`), so a text read earlier never sticks in English for the rest of the request.
+
+## 0.55.0 (Language Center: everything visitors read can be translated)
+Owner, 25 November 2026: "We need to make sure everything in the front end is translatable, from the WPBot dashboard when it makes sense." Translations are saved in the plugin's translation files; nothing is translated by AI while visitors chat.
+- **`Settings\Ui_Texts`**: 58 interface texts the module printed as fixed English (window menu and buttons, hints, live chat messages, notices and limits, email verification, transcript and notification titles) are now registered texts (`qcld_wpbot_chat_txt_{slug}`), so the Language Center edits them per language and AI fill translates them. `Ui_Texts::get( $slug, ...$args )` replaces 68 call sites; `labels()` and `group_labels()` give the editor's labels.
+- **Stock texts follow the visitor's language**: a text still at WPBot's English default (stored or not) shows the translation files' version when WordPress speaks the page's language, so a French site's chatbot speaks French out of the box. The owner's own texts always win. `Core_Strings::translated_defaults()`; hosts add theirs with `qcld_wpbot_chat/translated_default`.
+- Tests: TranslatedDefaultsTest; StringRegistryTest counts the interface texts.
+
+## 0.54.0 (Language Center: every WordPress language, and every field translated correctly)
+Owner, 25 November 2026: "check all the fields in the language center are correctly translated to the site language. previously I noticed some were not. support all the languages supported by WordPress."
+- **Every WordPress language**: `Settings\Wp_Locales` bundles the 136 WordPress.org core translations plus en_US (names in English and in the language), so the chatbot knows them without asking WordPress.org. Right-to-left: Balochi, Saraiki and Sindhi added to Arabic, Persian, Hebrew, Urdu, Sorani, Uyghur… Locales such as `ca_valencia`, `de_CH_informal` and `pt_PT_ao90` work everywhere (language guard, widget `lang` attribute: `de-CH`).
+- **AI translation checked field by field**, tested live on 28 languages (gpt-4o-mini; Latin, Cyrillic, Greek, Arabic, Hebrew, Devanagari, Bengali, Thai, Chinese, Japanese, Korean scripts; formal and informal variants), every translatable field translated in every one:
+  - the instructions name the language ("Kurdish (Sorani) [ckb]"), its script and the polite form of address (vous, Sie, usted, Lei, u, Вы…; informal locales stay informal);
+  - an answer that comes back unchanged (two words or more) is refused, and every refused text is asked again, first a few at a time and then on its own, naming the tags, placeholders and commands it must keep;
+  - **commands visitors type are never translated** (start, faq, reset, livechat, unsubscribe and the shop commands), and texts that name them in bold (the help message) must keep them exactly, so the help text never tells visitors a word the bot does not know;
+  - the goodbye keywords keep the original words and add the translated ones;
+  - names and addresses are not sent (website and agent name, cart and checkout addresses: registry flag `translate`), nor values without words (a stored "0").
+  - **texts copied from another language count as untranslated**: WPBot Pro before 16.x copied every English text into a new language (and into the new Site Language when it changed), so those fields looked translated and never were. A text identical to its source (two words or more) is translated now, and the default language is translated from the owner's own English text when there is one.
+- **Translatable labels**: `Core_Strings::labels()` and `group_labels()` give the field labels and group titles through gettext, for admin screens.
+- Tests: WpLocalesTest; StringTranslatorTest (commands, retries, unchanged answers, keyword lists, politeness, names, wordless values); StringRegistryTest (labels).
+
+## 0.56.1 (Site Search follows the AI again; the uninstall note matches what is deleted)
+Bug report from the WPBOT.PRO website session, 27 November 2026.
+- **Site Search now switches off while the AI answers.** `Search_Step::enabled()` and the diagnostics screen read `disable_sitesearch`, a name nothing writes, so the search step still ran when `Site_Search_Rule` had set `disable_wp_chatbot_site_search` to "1". They now read `disable_wp_chatbot_site_search` (via `Site_Search_Rule::OPTION`), so an AI reply no longer comes with a site-search result.
+- **Uninstall note corrected.** "Delete chatbot data" said the AI keys and knowledge base "are not deleted here", but when this is the last WPBot plugin the opt-in removes WPBot Core's data too. The note now says they are removed in that case.
+- Tests: `SearchStepEnabledTest`.
+
 ## 0.56.0 (AI Actions: "Write with AI" in the Live AI Playground; an answer that is not one of the examples counts)
 Owner, 25 November 2026: "I will also need AI to write a prompt for AI actions for the admins. Could be in the preview window already present" (yes to "Improve this action" and to using Business Context).
 - **Write with AI** (`Actions\Writer`, admin-ajax `qcld_wpbot_chat_ai_action_write`, administrators only): the admin describes the action and the site's AI drafts the title, the AI Prompt (when to use it, then numbered questions with short example answers in brackets, the format the engine follows best) and Reply when done. **Improve this action** sends the open action's fields (and optional notes) and returns a better version. WPBot Core's Business Context is added when it has a summary; the AI is told never to invent prices, plans or features. Nothing is saved until the admin saves the action. Usage feature `ai_action_writer`. The writer's instructions carry a short example and ask for reply instructions written as commands, never a fixed answer with sample values (staging, gpt-4o-mini, had written "I recommend ordering a cake for 20 people"). The hosts' AI Actions screen shows it as a tab in the playground (WPBot Pro and WPBot Free, same round).
@@ -48,6 +210,31 @@ Owner, 25 November 2026: "The popup will open from under the chatbot window so i
 - **Look:** a see-through window header (Holo, Desk, Receipt, Notebook) now gives a see-through band; before, the panel fell back to the header token colour (the purple band in the owner's screenshot). New `--qcw-pp-accent` marks the chosen option and the focus ring: the send button's fill, the first colour of its gradient, or its text colour when it is outlined.
 - **Layout** for the host's new markup (botmaster): header band with "View product page", gallery beside the details, price and stock, a three-line description with Read more, option buttons, a quantity stepper, and a footer that keeps Add to cart (and the "Added to your cart" message) in view.
 - Fixed while building it: removing an absent class with `classList.remove()` rewrote the class attribute and woke the panel's observer again, which froze the page on phones.
+
+## 0.53.0 (Language Center: one place for every language; the site's language is the default)
+Owner, 25 November 2026: "why not port the [editors] now? Also, the Language Center should automatically set the language to the site's default/main language set in WP settings." WPBot Pro moves the multi-language add-on's editors into the Language Center and retires the add-on.
+- **`Settings\Language_Guard`**: a settings screen that saves one language (fields `key[locale]`) no longer deletes the other languages. On update of a registered text or a per-language option (notifications and their intents, FAQ questions and answers, start menu, intents on open, DialogFlow agents; filter `qcld_wpbot_chat/per_language_options`), languages the old value had and the new one lacks are carried over, in the form the screen saved. The string store's own writes and backup restores skip it (removing a translation there is deliberate).
+- **Start menu labels per language**: `Menu_Items::own_labels()` and `Menu_Items::set_labels( $locale, $labels )`; when the settings screen saves the default language's menu, the other languages' labels are kept.
+- **`Modules\Registry::unregister( $id )`**: a host can take a feature another plugin registered off Module Manager (with `retire()` so it stops loading).
+- **The site's language is the default**: `String_Translator::pending()` for the default language lists the texts still in WPBot's English defaults on a site whose language is not English (`pending_default()`, translated from en_US), so WPBot Pro can offer one click to put the chatbot in the site's language.
+- Backups also hold the URL rules, the start menu items and the intents on open.
+- Tests: LanguageGuardTest, MenuItemsTest (labels kept), RegistryTest (unregister), StringTranslatorTest (French site). The test stub of update_option now runs pre_update_option, like WordPress.
+
+## 0.52.0 (Language Center: AI fill as a reviewable draft)
+Language Center track, LC5: "Translate empty texts with AI" in WPBot Pro's Language Center.
+- **`Settings\String_Translator`**: `pending( $locale, $overwrite )` lists the texts a language is missing (or all, with overwrite); `run()` asks the chatbot's AI provider in chunks of 25 (feature `language_translate`, so usage and spend are recorded) and stores the result as a **draft** (`qcld_wpbot_chat_lang_draft_{locale}`). Nothing is written to the texts until an admin saves them. Placeholders (`%%username%%`, `#name`, `#result`, `#keyword`) and HTML tags must survive, or that text is left out of the draft. Unknown keys in the answer are ignored.
+- Tests: StringTranslatorTest (sample answer in a code fence, lost placeholders, unknown keys, AI error).
+
+## 0.51.0 (Language Center: one language per page, from the server)
+Owner, 24 November 2026 (Language Center & Pro multilanguage track, LC1–LC2): server-side, single language per render; multi-language sites carry the language in the URL so page caches stay correct; storage normalized with an automatic, backed-up, reversible update.
+- **`Settings\Locale`** decides the chatbot's language for each request: an explicit language from the request or a messaging channel, then WPML, Polylang, Weglot, then `get_locale()` (TranslatePress and similar plugins switch it). No cookies, no browser sniffing. `site_default()`, `languages()`, `normalize()` (fr-fr → fr_FR, fr → the offered fr_* locale), `base()`, `is_rtl()`. Filters: `qcld_wpbot_chat/locale` ($locale, $context), `qcld_wpbot_chat/default_locale`, `qcld_wpbot_chat/languages`, `qcld_wpbot_chat/locale_is_rtl`. **Messaging channels:** call `Locale::resolve( array( 'language' => $user_language_code, 'channel' => 'telegram' ) )` and pass the result as the message language.
+- **`Settings\String_Registry`** lists the translatable visitor texts: the 82 Language Center keys (`Settings\Core_Strings`, types and English defaults taken from WPBot Pro 16.0's save handler and installer). Pro and add-ons add theirs on the action `qcld_wpbot_chat/register_strings`.
+- **`Settings\String_Store`** reads every stored shape (string, serialized list, locale => string, serialized locale => list, double serialized) the same way and writes the shapes WPBot 15.x reads, so going back to an older version keeps working. Filter `qcld_wpbot_chat/strings_per_language`.
+- **`Settings\Strings::get( $key, $locale )`**: exact locale → same base language → the site's default language → any stored language → the registered default; filter `qcld_wpbot_chat/string` ($value, $key, $locale, $matched) for translation bridges. A caller's (gettext) fallback still wins over the English default. `Options::text()` and `Options::locale()` go through it; the chat window and the FAQ no longer read `get_locale()` directly.
+- **`Settings\String_Migration`**: runs once per site after the upgrade (option `qcld_wpbot_chat_lang_schema_v`), backing up every language option first (`qcld_wpbot_chat_lang_backup_*`, newest two kept). Values already stored per language stay per language. Restore, JSON export and import (registered keys and valid locales only) for WPBot Pro's editor.
+- The chat window carries `lang` and `dir`; right-to-left languages (Arabic, Hebrew, Persian, Urdu…) get `dir="rtl"` and the existing RTL class automatically.
+- gettext strings (`__()` in code) are unchanged: they stay in .po/.mo files.
+- Tests: LocaleTest, StringRegistryTest, StringStoreTest, StringsFallbackTest, StringMigrationTest, WindowLanguageTest.
 
 ## 0.53.0 (AI Actions: "Reply when done")
 Owner, 25 November 2026: an AI Action for wpbot.pro visitors asks whether WPBot is right for them (pain point, what to automate, number of sites, …), then describes how WPBot helps and which license suits them. Until now a finished Action told the AI "Done: the details were sent. Tell the user, in one short sentence", so no full answer could follow.

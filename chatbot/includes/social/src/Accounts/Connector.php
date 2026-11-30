@@ -22,6 +22,8 @@ use QuantumCloud\WPBotCore\Connections\Social_Auth;
 use QuantumCloud\WPBotCore\Connections\Social_Http;
 use QuantumCloud\WPBotCore\Connections\Threads;
 use WP_Error;
+use QuantumCloud\WPBotCore\Connections\Instagram_Login;
+use QuantumCloud\WPBotCore\Connections\Instagram_Logins;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -78,6 +80,9 @@ final class Connector {
 		if ( null === $provider ) {
 			return new WP_Error( 'qcld_wpbot_social_app', __( 'This network cannot be connected yet.', 'chatbot' ), array( 'status' => 400 ) );
 		}
+		if ( 'instagram' === $app ) {
+			return self::start_instagram( $choices, $return_url );
+		}
 		if ( 'meta' === $app ) {
 			$wanted = Meta_Scopes::permissions( $choices );
 			add_filter(
@@ -112,7 +117,96 @@ final class Connector {
 		if ( 'threads' === $app ) {
 			return self::threads_authorized( $tokens );
 		}
+		if ( 'instagram' === $app ) {
+			return self::instagram_authorized( $tokens );
+		}
 		return $handled;
+	}
+
+	/**
+	 * Login prefix of accounts connected with Instagram Login. The rest of the key
+	 * is WPBot Core's login id (the professional account id); the token stays in
+	 * Core's shared record (Instagram_Logins), not in Social's Token_Vault.
+	 */
+	const IG_LOGIN = 'iglogin:';
+
+	/**
+	 * Whether WPBot Core has the shared Instagram Login connection.
+	 *
+	 * @return bool
+	 */
+	public static function instagram_login_available() {
+		return class_exists( Instagram_Logins::class ) && class_exists( Instagram_Login::class );
+	}
+
+	/**
+	 * Consent URL for a Meta app set up with Instagram Login.
+	 *
+	 * @param string[] $choices    Choice ids (Meta_Scopes::instagram_login_options()).
+	 * @param string   $return_url Where to come back.
+	 * @return string|WP_Error
+	 */
+	private static function start_instagram( array $choices, $return_url ) {
+		if ( ! self::instagram_login_available() ) {
+			return new WP_Error( 'qcld_wpbot_social_ig_login', __( 'Update WPBot to connect Instagram with Instagram Login.', 'chatbot' ), array( 'status' => 400 ) );
+		}
+		$wanted = Meta_Scopes::instagram_login_permissions( $choices );
+		add_filter(
+			'qcld_wpbot_core/instagram_permissions',
+			static function ( $scopes ) use ( $wanted ) {
+				return array_merge( (array) $scopes, $wanted );
+			}
+		);
+		return Instagram_Logins::auth_url( self::OWNER, $return_url, self::CAP );
+	}
+
+	/**
+	 * Instagram Login finished: WPBot Core saved the shared record; Social attaches
+	 * to it and adds the account.
+	 *
+	 * @param array $tokens login_id, setup, expires_at, scopes (never the token).
+	 * @return true|WP_Error
+	 */
+	private static function instagram_authorized( array $tokens ) {
+		$login_id = isset( $tokens['login_id'] ) ? preg_replace( '/[^0-9]/', '', (string) $tokens['login_id'] ) : '';
+		$record   = '' !== $login_id && self::instagram_login_available() ? Instagram_Logins::get( $login_id ) : null;
+		if ( ! $record ) {
+			return new WP_Error( 'qcld_wpbot_social_ig_me', __( 'Instagram did not say who signed in. Try again.', 'chatbot' ) );
+		}
+		Instagram_Logins::attach( $login_id, self::OWNER );
+		$handle = '' !== $record['username'] ? '@' . $record['username'] : '';
+		$id     = Account_Store::upsert(
+			array(
+				'network'   => 'instagram',
+				'kind'      => 'professional',
+				'remote_id' => $login_id,
+				'name'      => '' !== $record['name'] ? $record['name'] : $handle,
+				'handle'    => $handle,
+				'login'     => self::IG_LOGIN . $login_id,
+			)
+		);
+		Account_Store::set_status( self::IG_LOGIN . $login_id, 'ok' );
+		Log::add( 'ok', 'account_connected', sprintf( 'Instagram %s connected with Instagram Login', '' !== $handle ? $handle : $login_id ) );
+		return $id ? true : new WP_Error( 'qcld_wpbot_social_store', __( 'The account could not be saved.', 'chatbot' ) );
+	}
+
+	/**
+	 * Social stops using an Instagram Login record (the last Social account of that
+	 * login was removed). WPBot Core keeps it while another module uses it and never
+	 * revokes the token.
+	 *
+	 * @param string $login Account login key.
+	 * @return void
+	 */
+	public static function release_login( $login ) {
+		$login = (string) $login;
+		if ( 0 === strpos( $login, self::IG_LOGIN ) ) {
+			if ( self::instagram_login_available() ) {
+				Instagram_Logins::detach( substr( $login, strlen( self::IG_LOGIN ) ), self::OWNER );
+			}
+			return;
+		}
+		Token_Vault::forget( $login );
 	}
 
 	/**
@@ -456,6 +550,17 @@ final class Connector {
 	 * @return string
 	 */
 	public static function chatbot_telegram_token() {
+		/**
+		 * The ChatBot Telegram bot's token, from the module that keeps it (ChatBot › Channels keeps
+		 * bots in its own encrypted accounts). Server side only; never shown or logged.
+		 *
+		 * @param string $token Token ('' when there is none).
+		 */
+		$token = (string) apply_filters( 'qcld_wpbot_chat/telegram_bot_token', '' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- The ChatBot module's filter.
+		if ( '' !== $token ) {
+			return $token;
+		}
+		// Older ChatBot: the add-on's option.
 		if ( function_exists( 'qcld_wpbot_channel_secret' ) ) {
 			return (string) qcld_wpbot_channel_secret( 'tg_access_token' );
 		}
@@ -655,7 +760,7 @@ final class Connector {
 			}
 		}
 		foreach ( array_keys( $logins ) as $login ) {
-			Token_Vault::forget( $login );
+			self::release_login( (string) $login );
 			if ( 0 === strpos( $login, 'meta:' ) ) {
 				Connection_Status::forget( 'meta', $login );
 			}

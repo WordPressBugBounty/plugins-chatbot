@@ -18,6 +18,7 @@ namespace QuantumCloud\Chatbot\Window;
 use QuantumCloud\Chatbot\Knowledge\Faq;
 use QuantumCloud\Chatbot\Menu\Menu_Items;
 use QuantumCloud\Chatbot\Menu\Menu_Matcher;
+use QuantumCloud\Chatbot\Menu\Menu_Questions;
 use QuantumCloud\Chatbot\Menu\Menu_Rules;
 use QuantumCloud\Chatbot\RateLimit\Limiter;
 use QuantumCloud\Chatbot\Rest\Routes;
@@ -55,6 +56,14 @@ final class Window_Guidance {
 	const PHRASES = 60;
 
 	/**
+	 * Where a start menu click can come from (Start Menu report, SR2): start (the menu, also when
+	 * shown again), rule (moved first by a page rule), related (after an answer), offer (an escalation
+	 * or handoff offer), bar (the bottom bar), page (Popular on this page), try (Try asking), typing
+	 * (suggestions while typing), nudge; chat for anything else. "typed" records Typed instead.
+	 */
+	const PLACES = array( 'start', 'rule', 'related', 'offer', 'bar', 'page', 'try', 'typing', 'nudge', 'chat' );
+
+	/**
 	 * Hook.
 	 *
 	 * @return void
@@ -77,12 +86,10 @@ final class Window_Guidance {
 				'callback'            => array( __CLASS__, 'click' ),
 				'permission_callback' => array( __CLASS__, 'click_allowed' ),
 				'args'                => array(
-					'label' => array(
-						'type'     => 'string',
-						'required' => true,
-					),
+					'label' => array( 'type' => 'string' ),
 					'page'  => array( 'type' => 'integer' ),
 					'place' => array( 'type' => 'string' ),
+					'by'    => array( 'type' => 'string' ),
 				),
 			)
 		);
@@ -97,7 +104,7 @@ final class Window_Guidance {
 		if ( Limiter::hit( 'window_click' ) ) {
 			return true;
 		}
-		return new \WP_Error( 'qcld_wpbot_chat_rate_limited', __( 'Too many requests. Please wait a little and try again.', 'chatbot' ), array( 'status' => 429 ) );
+		return new \WP_Error( 'qcld_wpbot_chat_rate_limited', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'too_many_requests' ), array( 'status' => 429 ) );
 	}
 
 	/**
@@ -107,23 +114,64 @@ final class Window_Guidance {
 	 * @return \WP_REST_Response|array
 	 */
 	public static function click( $request ) {
-		$id = self::item_for_label( (string) $request->get_param( 'label' ) );
-		if ( '' === $id ) {
-			return array( 'recorded' => false );
+		return array( 'recorded' => self::record( (string) $request->get_param( 'label' ), (int) $request->get_param( 'page' ), sanitize_key( (string) $request->get_param( 'place' ) ), sanitize_key( (string) $request->get_param( 'by' ) ) ) );
+	}
+
+	/**
+	 * Record a start menu click, or Typed instead (place "typed").
+	 *
+	 * @param string $label Label as shown.
+	 * @param int    $page  Post id of the page (0: none).
+	 * @param string $place One of PLACES, or "typed".
+	 * @param string $by    What chose a related button: check, ai or keywords ('' for others).
+	 * @return bool Whether an event was recorded.
+	 */
+	public static function record( $label, $page, $place, $by = '' ) {
+		$page = max( 0, (int) $page );
+		if ( 'typed' === $place ) {
+			// Once per chat (the widget asks once per browser session; this also covers a cleared
+			// session): one Typed instead per visitor in 30 minutes.
+			$visitor = \QuantumCloud\Chatbot\Visitor\Visitor::key();
+			$seen    = 'qcld_wpbot_typed_' . md5( '' !== (string) $visitor ? (string) $visitor : 'anon' );
+			if ( '' !== (string) $visitor && get_transient( $seen ) ) {
+				return false;
+			}
+			if ( '' !== (string) $visitor ) {
+				set_transient( $seen, 1, 30 * MINUTE_IN_SECONDS );
+			}
+			Events::emit(
+				'typed_instead',
+				array(
+					'object_type' => 'page',
+					'object_id'   => $page,
+				)
+			);
+			return true;
 		}
-		$place = sanitize_key( (string) $request->get_param( 'place' ) );
+		$place = in_array( $place, self::PLACES, true ) ? $place : 'chat';
+		$id    = self::item_for_label( $label );
+		if ( '' === $id && in_array( $place, array( 'offer', 'start' ), true ) && strtolower( trim( wp_strip_all_tags( $label ) ) ) === strtolower( __( 'Chat with our team', 'chatbot' ) ) ) {
+			// The live chat button of an escalation offer or of "Always available" is no stored item.
+			$id = 'live-chat';
+		}
+		if ( '' === $id ) {
+			return false;
+		}
 		Events::emit(
 			'menu_click',
 			array(
 				'object_type' => 'page',
-				'object_id'   => max( 0, (int) $request->get_param( 'page' ) ),
-				'data'        => array(
-					'item'  => $id,
-					'place' => in_array( $place, array( 'chat', 'bar', 'page', 'try', 'typing', 'nudge' ), true ) ? $place : 'chat',
+				'object_id'   => $page,
+				'data'        => array_filter(
+					array(
+						'item'  => $id,
+						'place' => $place,
+						'by'    => 'related' === $place && in_array( $by, array( 'check', 'ai', 'keywords' ), true ) ? $by : '',
+					)
 				),
 			)
 		);
-		return array( 'recorded' => true );
+		return true;
 	}
 
 	/**
@@ -290,7 +338,7 @@ final class Window_Guidance {
 	 * What the window template and script need, for the window's guidance settings.
 	 *
 	 * @param array $theme Effective theme.
-	 * @return array { candidates: array[], buttons: string HTML, phrases: array[], page: bool, tryask: bool, composer: bool, ghost: bool, nudge: bool }
+	 * @return array { candidates: array[], buttons: string HTML, phrases: array[], page: bool, tryask: bool, composer: bool, ghost: bool, nudge: bool, asks: string[] }
 	 */
 	public static function data( array $theme ) {
 		$guide = isset( $theme['guide'] ) ? (array) $theme['guide'] : array();
@@ -306,12 +354,17 @@ final class Window_Guidance {
 			'composer'   => $on( 'composer' ),
 			'ghost'      => $on( 'ghost' ),
 			'nudge'      => false,
+			'asks'       => array(),
 		);
+		if ( class_exists( Menu_Questions::class ) ) {
+			// Approved suggested questions for this page (SR4): Try asking and "Ask a question".
+			$out['asks'] = Menu_Questions::for_page( Menu_Rules::context() );
+		}
 		if ( $on( 'page' ) || $on( 'tryask' ) || $on( 'nudge' ) ) {
 			$out['candidates'] = self::candidates();
 			$has               = (bool) $out['candidates'];
 			$out['page']       = $has && $on( 'page' );
-			$out['tryask']     = $has && $on( 'tryask' );
+			$out['tryask']     = ( $has || $out['asks'] ) && $on( 'tryask' );
 			$out['nudge']      = $has && $on( 'nudge' );
 			if ( $has ) {
 				$out['buttons'] = Menu_Items::render_ids( wp_list_pluck( $out['candidates'], 'id' ) );

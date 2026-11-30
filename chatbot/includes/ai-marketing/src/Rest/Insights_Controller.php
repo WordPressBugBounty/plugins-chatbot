@@ -31,6 +31,7 @@ final class Insights_Controller {
 		$view = Rest_Controller::can( 'wpbot_marketing_view' );
 		foreach ( array(
 			array( '/stats', WP_REST_Server::READABLE, 'stats' ),
+			array( '/reports/campaigns', WP_REST_Server::READABLE, 'campaign_report' ),
 			array( '/checks/domain', WP_REST_Server::READABLE, 'domain' ),
 			array( '/checks/pre-send', WP_REST_Server::CREATABLE, 'pre_send' ),
 		) as $route ) {
@@ -53,6 +54,19 @@ final class Insights_Controller {
 	 */
 	public static function stats() {
 		return Stats::overview();
+	}
+
+	/**
+	 * GET /reports/campaigns?page=: every campaign that has sent, with opens, clicks and unsubscribes.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array
+	 */
+	public static function campaign_report( WP_REST_Request $request ) {
+		$out              = Stats::campaigns( max( 1, (int) $request->get_param( 'page' ) ), 20 );
+		$out['totals_30'] = Stats::period( time() - 30 * DAY_IN_SECONDS, time() );
+		$out['links_30']  = Stats::top_links( 30, 10 );
+		return $out;
 	}
 
 	/**

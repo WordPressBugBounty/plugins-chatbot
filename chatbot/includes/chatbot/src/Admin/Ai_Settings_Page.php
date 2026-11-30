@@ -1247,7 +1247,7 @@ JS
 		}
 		echo '</tbody></table></div></div>';
 		echo '<div class="qcwp-card"><h2>' . esc_html__( 'When the plugin is deleted', 'chatbot' ) . '</h2>';
-		echo '<label class="qcwp-check"><input type="checkbox" name="delete_on_uninstall" value="1"' . checked( self::delete_on_uninstall(), true, false ) . '><span><strong>' . esc_html__( 'Delete chatbot data when the plugin is deleted', 'chatbot' ) . '</strong><small>' . esc_html__( 'Deletes the data above and the chatbot\'s AI Settings. This happens only when no other WPBot plugin is installed: WPBot Free and WPBot Pro share this data, so it stays while either one is still on the site. Your AI keys and the knowledge base belong to WPBot Core and are not deleted here. Off by default.', 'chatbot' ) . '</small></span></label>';
+		echo '<label class="qcwp-check"><input type="checkbox" name="delete_on_uninstall" value="1"' . checked( self::delete_on_uninstall(), true, false ) . '><span><strong>' . esc_html__( 'Delete chatbot data when the plugin is deleted', 'chatbot' ) . '</strong><small>' . esc_html__( 'Deletes the data above and the chatbot\'s AI Settings. This happens only when no other WPBot plugin is installed: WPBot Free and WPBot Pro share this data, so it stays while either one is still on the site. Your AI keys and the knowledge base belong to WPBot Core; when this is the last WPBot plugin they are removed too. Off by default.', 'chatbot' ) . '</small></span></label>';
 		echo '</div>';
 		self::form_close();
 	}

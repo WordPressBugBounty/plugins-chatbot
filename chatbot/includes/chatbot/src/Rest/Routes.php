@@ -134,7 +134,7 @@ final class Routes {
 		if ( Visitor_Token::valid( (string) $token ) ) {
 			return true;
 		}
-		return new WP_Error( 'qcld_wpbot_chat_token', __( 'The chat session expired. Please reload the page.', 'chatbot' ), array( 'status' => 403 ) );
+		return new WP_Error( 'qcld_wpbot_chat_token', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'session_expired' ), array( 'status' => 403 ) );
 	}
 
 	/**
@@ -161,7 +161,7 @@ final class Routes {
 			)
 		);
 		if ( '' === $message->text && '' === $message->extra( 'strid' ) && '' === $message->extra( 'intent' ) ) {
-			return new WP_Error( 'qcld_wpbot_chat_empty', __( 'Please type a message.', 'chatbot' ), array( 'status' => 400 ) );
+			return new WP_Error( 'qcld_wpbot_chat_empty', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'type_a_message' ), array( 'status' => 400 ) );
 		}
 		$visitor = array( 'user_agent' => (string) $request->get_header( 'user_agent' ) );
 
@@ -280,6 +280,6 @@ final class Routes {
 	 * @return WP_Error
 	 */
 	private static function limited() {
-		return new WP_Error( 'qcld_wpbot_chat_rate_limited', __( 'Too many requests. Please wait a little and try again.', 'chatbot' ), array( 'status' => 429 ) );
+		return new WP_Error( 'qcld_wpbot_chat_rate_limited', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'too_many_requests' ), array( 'status' => 429 ) );
 	}
 }

@@ -82,6 +82,41 @@ final class Lazy_Loader {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'take' ), PHP_INT_MAX );
 		add_action( 'wp_head', array( __CLASS__, 'print_head' ), 1 );
 		add_action( 'wp_print_footer_scripts', array( __CLASS__, 'print_launcher' ), 1 );
+		// "Delay JavaScript execution" (WP Rocket and the like) must not hold back the launcher:
+		// the visitor's first click on the icon is often the interaction that starts the delayed
+		// scripts, so the click would be lost before the launcher bound it. Keep them running.
+		add_filter( 'rocket_delay_js_exclusions', array( __CLASS__, 'rocket_exclusions' ) );
+	}
+
+	/**
+	 * Attributes that keep an inline script out of the common "delay JavaScript" optimizers (WP Rocket
+	 * `nowprocket`, Autoptimize/LiteSpeed `data-no-optimize`, defer plugins `data-no-defer`, Cloudflare
+	 * Rocket Loader `data-cfasync`, WP Meteor), so the launcher binds the icon's first click.
+	 *
+	 * @return string Leading-space attribute string.
+	 */
+	public static function skip_attrs() {
+		return ' nowprocket data-no-optimize="1" data-no-defer="1" data-no-minify="1" data-cfasync="false" data-wpmeteor-nooptimize="true"';
+	}
+
+	/**
+	 * Add the launcher (by the markers in its inline code) and the widget's own files (by path) to
+	 * WP Rocket's "Delay JavaScript execution" exclusions, so the chat still opens on the first click
+	 * with delay-JS on.
+	 *
+	 * @param array $exclusions Existing exclusions.
+	 * @return array
+	 */
+	public static function rocket_exclusions( $exclusions ) {
+		$exclusions = is_array( $exclusions ) ? $exclusions : array();
+		$add        = array( 'qcld-wpbot-lazy', 'qcld-wpbot-launcher-config', 'qcldWpbotChatLoad' );
+		if ( ! empty( self::$assets['url'] ) ) {
+			$path = (string) wp_parse_url( self::$assets['url'], PHP_URL_PATH );
+			if ( '' !== $path ) {
+				$add[] = $path;
+			}
+		}
+		return array_values( array_unique( array_merge( $exclusions, $add ) ) );
 	}
 
 	/**
@@ -168,7 +203,7 @@ final class Lazy_Loader {
 		}
 		$delay = self::icon_delay();
 		echo '<style id="qcld-wpbot-launcher-css">' . self::css() . ( $delay ? self::icon_wait_css() : '' ) . '</style>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from numbers and fixed text.
-		echo '<script>document.documentElement.classList.add("qcld-wpbot-lazy");' . ( $delay ? self::icon_wait_script( $delay ) : '' ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed text and an integer.
+		echo '<script' . self::skip_attrs() . '>document.documentElement.classList.add("qcld-wpbot-lazy");' . ( $delay ? self::icon_wait_script( $delay ) : '' ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed text and an integer.
 	}
 
 	/**
@@ -243,8 +278,8 @@ final class Lazy_Loader {
 		 */
 		$config = (array) apply_filters( 'qcld_wpbot_chat/launcher_config', $config );
 
-		echo '<script type="application/json" id="qcld-wpbot-launcher-config">' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON with < and & escaped.
-		echo '<script id="qcld-wpbot-launcher-js">' . self::script() . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the module's own file.
+		echo '<script type="application/json" id="qcld-wpbot-launcher-config"' . self::skip_attrs() . '>' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON with < and & escaped.
+		echo '<script id="qcld-wpbot-launcher-js"' . self::skip_attrs() . '>' . self::script() . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the module's own file.
 	}
 
 	/**

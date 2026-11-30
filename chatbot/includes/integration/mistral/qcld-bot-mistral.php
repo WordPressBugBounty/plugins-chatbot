@@ -117,6 +117,8 @@ if ( ! class_exists( 'qcld_wpmistral_addons' ) ) {
 					'mistral_enabled'              => get_option( 'qcld_mistral_enabled' ),
 					'qcld_mistral_append_content'  => get_option( 'qcld_mistral_append_content' ),
 					'qcld_mistral_prepend_content' => get_option( 'qcld_mistral_prepend_content' ),
+					// Whether a key is already saved. The key itself never reaches the browser.
+					'has_key'                      => ( '' !== trim( (string) get_option( 'qcld_mistral_api_key', '' ) ) ),
 				)
 			);
 

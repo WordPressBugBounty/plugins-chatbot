@@ -57,6 +57,13 @@ final class Str_Step implements Step {
 			return null;
 		}
 		$first = $result['data'][0];
+		if ( ! $result['multiple'] ) {
+			// Buttons after this answer too (Context Aware, "every answer type").
+			$next = \QuantumCloud\Chatbot\Menu\Menu_Next::after_other( $message->text, (string) $first['response'], (string) $message->language );
+			if ( $next ) {
+				$result['next_steps'] = $next;
+			}
+		}
 		return Reply::make(
 			'str',
 			array(

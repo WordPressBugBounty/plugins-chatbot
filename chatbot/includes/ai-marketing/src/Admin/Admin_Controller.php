@@ -126,6 +126,7 @@ final class Admin_Controller {
 			'woocommerce'   => class_exists( 'WooCommerce' ),
 			'pending'       => $module->master() ? \QuantumCloud\AiMarketing\Autopilot\Suggestions::pending_count() : 0,
 			'features'      => array_keys( (array) $module->pro_features() ),
+			'ai'            => \QuantumCloud\AiMarketing\Content\Email_Writer::readiness(),
 			'can'           => array(
 				'use'      => current_user_can( 'wpbot_marketing_use' ),
 				'publish'  => current_user_can( 'wpbot_marketing_publish' ),

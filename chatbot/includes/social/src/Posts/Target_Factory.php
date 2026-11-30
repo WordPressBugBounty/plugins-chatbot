@@ -12,6 +12,7 @@ use QuantumCloud\Social\Accounts\Account_Store;
 use QuantumCloud\Social\Accounts\Connector;
 use QuantumCloud\Social\Accounts\Token_Vault;
 use QuantumCloud\Social\Networks\Target;
+use QuantumCloud\WPBotCore\Connections\Instagram_Logins;
 use QuantumCloud\WPBotCore\Connections\Google;
 use QuantumCloud\WPBotCore\Connections\Social_Apps;
 
@@ -44,6 +45,12 @@ final class Target_Factory {
 				'retryable' => ! empty( $custom['retryable'] ),
 			);
 		}
+		if ( 0 === strpos( (string) $account['login'], Connector::IG_LOGIN ) ) {
+			return array(
+				'code'    => 'reconnect',
+				'message' => __( 'This Instagram account needs to be connected again (Social › Accounts › Connect › Instagram Login).', 'chatbot' ),
+			);
+		}
 		$key = in_array( $account['network'], array( 'facebook', 'instagram' ), true ) ? Account_Store::key( $account ) : (string) $account['login'];
 		if ( '' !== $key && 'unreadable' === Token_Vault::status( $key ) ) {
 			return array(
@@ -67,10 +74,20 @@ final class Target_Factory {
 	public static function make( array $account, array $row ) {
 		$token  = '';
 		$secret = '';
+		$api    = '';
 		$remote = $account['remote_id'];
 		switch ( $account['network'] ) {
-			case 'facebook':
 			case 'instagram':
+				if ( 0 === strpos( (string) $account['login'], Connector::IG_LOGIN ) ) {
+					// Instagram Login: the token lives in WPBot Core's shared record.
+					$api   = 'instagram_login';
+					$token = Connector::instagram_login_available() ? Instagram_Logins::token( substr( (string) $account['login'], strlen( Connector::IG_LOGIN ) ) ) : '';
+					break;
+				}
+				$token  = Token_Vault::get( Account_Store::key( $account ) );
+				$secret = Social_Apps::client_secret( 'meta' );
+				break;
+			case 'facebook':
 				$token  = Token_Vault::get( Account_Store::key( $account ) );
 				$secret = Social_Apps::client_secret( 'meta' );
 				break;
@@ -100,6 +117,6 @@ final class Target_Factory {
 			return null;
 		}
 		$started = ! empty( $row['attempt_started_at'] ) ? (int) strtotime( $row['attempt_started_at'] . ' UTC' ) : time();
-		return new Target( $remote, $token, $secret, isset( $row['step_state'] ) ? (array) $row['step_state'] : array(), $started );
+		return new Target( $remote, $token, $secret, isset( $row['step_state'] ) ? (array) $row['step_state'] : array(), $started, $api );
 	}
 }

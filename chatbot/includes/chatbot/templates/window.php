@@ -25,6 +25,7 @@ $qcw_items  = array_filter(
 		'text'     => $qcw_menu['text'],
 		'lang'     => $qcw_menu['lang'],
 		'person'   => $qcw_menu['person'],
+		'links'    => ! empty( $data['links'] ),
 	)
 );
 $qcw_guide  = $data['guide'];
@@ -42,7 +43,7 @@ if ( 'embedded' === $data['context'] ) {
 	}
 }
 ?>
-<div id="wp-chatbot-ball-container" role="region" aria-label="<?php echo esc_attr__( 'Chat', 'chatbot' ); ?>" class="wp-chatbot-template-01 <?php echo esc_attr( implode( ' ', $data['classes'] ) ); ?>" data-qcw-mode="<?php echo esc_attr( $data['mode'] ); ?>" data-qcw-design="<?php echo esc_attr( $data['theme']['design'] ); ?>" data-qcw-side="<?php echo esc_attr( $data['theme']['side'] ); ?>" data-qcw-open="<?php echo esc_attr( $data['theme']['motion']['open'] ); ?>" data-qcw-send="<?php echo esc_attr( $data['theme']['motion']['send'] ); ?>" data-qcw-tip="<?php echo $data['theme']['guide']['tip'] ? '1' : '0'; ?>" data-qcw-guide="<?php echo esc_attr( implode( ',', $qcw_flags ) ); ?>"<?php echo $qcw_guide['phrases'] ? ' data-qcw-phrases="' . esc_attr( wp_json_encode( $qcw_guide['phrases'] ) ) . '"' : ''; ?>>
+<div id="wp-chatbot-ball-container" role="region" aria-label="<?php echo esc_attr__( 'Chat', 'chatbot' ); ?>"<?php echo ! empty( $data['lang'] ) ? ' lang="' . esc_attr( $data['lang'] ) . '" dir="' . esc_attr( isset( $data['dir'] ) ? $data['dir'] : 'ltr' ) . '"' : ''; ?> class="wp-chatbot-template-01 <?php echo esc_attr( implode( ' ', $data['classes'] ) ); ?>" data-qcw-mode="<?php echo esc_attr( $data['mode'] ); ?>" data-qcw-design="<?php echo esc_attr( $data['theme']['design'] ); ?>" data-qcw-side="<?php echo esc_attr( $data['theme']['side'] ); ?>" data-qcw-open="<?php echo esc_attr( $data['theme']['motion']['open'] ); ?>" data-qcw-send="<?php echo esc_attr( $data['theme']['motion']['send'] ); ?>" data-qcw-tip="<?php echo $data['theme']['guide']['tip'] ? '1' : '0'; ?>" data-qcw-guide="<?php echo esc_attr( implode( ',', $qcw_flags ) ); ?>"<?php echo $qcw_guide['phrases'] ? ' data-qcw-phrases="' . esc_attr( wp_json_encode( $qcw_guide['phrases'] ) ) . '"' : ''; ?><?php echo ! empty( $qcw_guide['asks'] ) ? ' data-qcw-ask="' . esc_attr( wp_json_encode( array_values( $qcw_guide['asks'] ) ) ) . '"' : ''; ?>>
 
 	<?php do_action( 'render_start_menu' ); ?>
 	<div class="wpbot-saas-live-chat"></div>
@@ -60,7 +61,7 @@ if ( 'embedded' === $data['context'] ) {
 				<?php do_action( 'render_back_to_menu_button' ); ?>
 				<span class="qcw-btns">
 					<?php if ( $qcw_items ) : ?>
-						<button type="button" class="qcw-ib qcw-more" aria-label="<?php echo esc_attr__( 'More options', 'chatbot' ); ?>" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+						<button type="button" class="qcw-ib qcw-more" aria-label="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'more_options' ) ); ?>" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
 					<?php endif; ?>
 					<?php if ( $data['floating'] ) : ?>
 						<button type="button" id="wp-chatbot-desktop-close" class="qcw-ib qcw-close" aria-label="<?php echo esc_attr( $data['close'] ); ?>" title="<?php echo esc_attr( $data['close'] ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -84,7 +85,7 @@ if ( 'embedded' === $data['context'] ) {
 				?>
 			</div>
 			<?php if ( $qcw_items ) : ?>
-				<div class="qcw-menu" role="menu" aria-label="<?php echo esc_attr__( 'Chat options', 'chatbot' ); ?>" hidden data-items="<?php echo esc_attr( implode( ',', array_keys( $qcw_items ) ) ); ?>"></div>
+				<div class="qcw-menu" role="menu" aria-label="<?php echo esc_attr__( 'Chat options', 'chatbot' ); ?>" hidden data-items="<?php echo esc_attr( implode( ',', array_keys( $qcw_items ) ) ); ?>"<?php echo ! empty( $data['links'] ) ? ' data-links="' . esc_attr( wp_json_encode( $data['links'] ) ) . '"' : ''; ?>></div>
 			<?php endif; ?>
 			<div class="qcw-toast" role="status" hidden></div>
 
@@ -105,19 +106,17 @@ if ( 'embedded' === $data['context'] ) {
 			</div>
 
 			<div class="wp-chatbot-footer qcw-dock">
-				<?php if ( $qcw_guide['tryask'] || $qcw_guide['composer'] ) : ?>
-					<div class="qcw-pop" role="listbox" aria-label="<?php echo esc_attr__( 'Suggested questions', 'chatbot' ); ?>" data-close="<?php echo esc_attr__( 'Close suggestions', 'chatbot' ); ?>" hidden></div>
-				<?php endif; ?>
+				<div class="qcw-pop" role="listbox" aria-label="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'suggested_questions' ) ); ?>" data-close="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'close_suggestions' ) ); ?>" hidden></div>
 				<?php if ( '' !== $qcw_guide['buttons'] ) : ?>
 					<?php
 					// This page's suggestions, as the conversation script's own buttons (the window shows copies).
 					?>
-					<div class="qcw-suggest" hidden data-page-title="<?php echo esc_attr__( 'Popular on this page', 'chatbot' ); ?>" data-try-title="<?php echo esc_attr__( 'Try asking', 'chatbot' ); ?>" data-nudge="<?php echo esc_attr__( 'Not sure where to start? People on this page often ask:', 'chatbot' ); ?>"><?php echo wp_kses_post( $qcw_guide['buttons'] ); ?></div>
+					<div class="qcw-suggest" hidden data-page-title="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'popular_here' ) ); ?>" data-try-title="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'try_asking' ) ); ?>" data-nudge="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'first_tip' ) ); ?>"><?php echo wp_kses_post( $qcw_guide['buttons'] ); ?></div>
 				<?php endif; ?>
 				<?php if ( $qcw_guide['phrases'] && class_exists( '\QuantumCloud\Chatbot\Menu\Menu_Items' ) ) : ?>
 					<div class="qcw-allitems" hidden><?php echo wp_kses_post( \QuantumCloud\Chatbot\Menu\Menu_Items::render() ); ?></div>
 				<?php endif; ?>
-				<div class="qcw-tip" hidden><span><?php echo esc_html__( 'Type a question, or tap one of the suggestions.', 'chatbot' ); ?></span><button type="button" class="qcw-tip-ok"><?php echo esc_html__( 'Got it', 'chatbot' ); ?></button></div>
+				<div class="qcw-tip" hidden><span><?php echo esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'input_hint' ) ); ?></span><button type="button" class="qcw-tip-ok"><?php echo esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'got_it' ) ); ?></button></div>
 				<?php if ( '' !== $qcw_bottom ) : ?>
 					<div class="qcld-horizontal-scroll qcw-chipbar">
 						<button type="button" class="qcw-cb qcw-cb-l" aria-label="<?php echo esc_attr__( 'Scroll the menu left', 'chatbot' ); ?>" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -134,7 +133,7 @@ if ( 'embedded' === $data['context'] ) {
 						<div class="qcw-ghost" aria-hidden="true"></div>
 					<?php endif; ?>
 					<?php if ( $qcw_guide['tryask'] ) : ?>
-						<button type="button" class="qcw-ib qcw-try" aria-label="<?php echo esc_attr__( 'Try asking', 'chatbot' ); ?>" title="<?php echo esc_attr__( 'Try asking', 'chatbot' ); ?>" aria-haspopup="listbox" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+						<button type="button" class="qcw-ib qcw-try" aria-label="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'try_asking' ) ); ?>" title="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'try_asking' ) ); ?>" aria-haspopup="listbox" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
 					<?php endif; ?>
 					<?php do_action( 'wpbot_voice_icon' ); ?>
 					<button type="button" id="wp-chatbot-send-message" class="wp-chatbot-button qcw-send" aria-label="<?php echo esc_attr__( 'Send', 'chatbot' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>

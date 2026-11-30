@@ -198,7 +198,41 @@ final class Escalation {
 			$c['asked']    = 0;
 		}
 		set_transient( self::key( $session ), $c, DAY_IN_SECONDS );
+		self::counted( $session, $c, $reason, $not_sure ? 'not_sure' : 'answer' );
 		return $reason;
+	}
+
+	/**
+	 * Announce new counts of a chat session.
+	 *
+	 * @param string $session Session.
+	 * @param array  $counts  answers, not_sure, asked, offered.
+	 * @param string $reason  Offer made now ('' for none).
+	 * @param string $what    answer, not_sure or thumbs_down.
+	 * @return void
+	 */
+	private static function counted( $session, array $counts, $reason, $what ) {
+		/**
+		 * The escalation counts of a chat session changed (WPBot Pro: "Needs help" in Live now).
+		 *
+		 * @param string $session Session.
+		 * @param array  $counts  answers, not_sure, asked, offered (after the reset when an offer was made).
+		 * @param string $reason  Offer made now ('' for none).
+		 * @param string $what    What happened: answer, not_sure or thumbs_down.
+		 */
+		do_action( 'qcld_wpbot_chat/live_escalation_count', (string) $session, $counts, (string) $reason, (string) $what );
+	}
+
+	/**
+	 * Start the counts of a chat session again (after a person handed the chat back to the bot).
+	 *
+	 * @param string $session Session.
+	 * @return void
+	 */
+	public static function reset( $session ) {
+		if ( '' !== (string) $session ) {
+			delete_transient( self::key( $session ) );
+		}
 	}
 
 	/**
@@ -225,6 +259,7 @@ final class Escalation {
 			$c['asked']    = 0;
 		}
 		set_transient( self::key( $session ), $c, DAY_IN_SECONDS );
+		self::counted( $session, $c, $reason, 'thumbs_down' );
 		return $reason;
 	}
 
@@ -254,12 +289,12 @@ final class Escalation {
 	 */
 	public static function offer_html( $reason, $department = '' ) {
 		if ( ! Routing::available( $department ) ) {
-			return '<div class="qcld-wpbot-live-offer qcld-wpbot-live-offline"><p class="qcld-wpbot-live-offer-title">' . esc_html__( 'Our team is away right now. Leave a message and we will reply by email.', 'chatbot' ) . '</p>'
-				. '<span class="qcld-chatbot-suggest-email">' . esc_html__( 'Leave a message', 'chatbot' ) . '</span></div>';
+			return '<div class="qcld-wpbot-live-offer qcld-wpbot-live-offline"><p class="qcld-wpbot-live-offer-title">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_away' ) ) . '</p>'
+				. '<span class="qcld-chatbot-suggest-email">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'leave_message' ) ) . '</span></div>';
 		}
-		return '<div class="qcld-wpbot-live-offer"><p class="qcld-wpbot-live-offer-title">' . esc_html__( 'Would you like to chat with a person?', 'chatbot' ) . '</p>'
-			. '<span class="qcld-chatbot-live" data-live="start" data-reason="' . esc_attr( $reason ) . '">' . esc_html__( 'Chat with our team', 'chatbot' ) . '</span>'
-			. '<span class="qcld-chatbot-live" data-live="no">' . esc_html__( 'No thanks', 'chatbot' ) . '</span></div>';
+		return '<div class="qcld-wpbot-live-offer"><p class="qcld-wpbot-live-offer-title">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_offer' ) ) . '</p>'
+			. '<span class="qcld-chatbot-live" data-live="start" data-reason="' . esc_attr( $reason ) . '">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_offer_yes' ) ) . '</span>'
+			. '<span class="qcld-chatbot-live" data-live="no">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_offer_no' ) ) . '</span></div>';
 	}
 
 	/**
@@ -310,7 +345,7 @@ final class Escalation {
 				return $items;
 			}
 		}
-		$label = __( 'Chat with our team', 'chatbot' );
+		$label = \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_offer_yes' );
 		// First: the start menu shows four top-level buttons and puts the rest under "More options".
 		array_unshift(
 			$items,

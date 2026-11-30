@@ -12,6 +12,7 @@ use QuantumCloud\Social\Accounts\Account_Store;
 use QuantumCloud\Social\Admin\Admin_Controller;
 use QuantumCloud\Social\Admin\Google_Card;
 use QuantumCloud\Social\Accounts\Connector;
+use QuantumCloud\Social\Accounts\Meta_Scopes;
 use QuantumCloud\Social\Accounts\Health;
 use QuantumCloud\Social\Accounts\Token_Vault;
 use QuantumCloud\Social\Settings;
@@ -171,7 +172,7 @@ final class Rest_Controller {
 		}
 		Account_Store::delete( $account['id'] );
 		if ( array() === Account_Store::by_login( $account['login'] ) ) {
-			Token_Vault::forget( $account['login'] );
+			Connector::release_login( (string) $account['login'] );
 		}
 		Log::add( 'info', 'account_removed', $account['name'] . ' disconnected from this site' );
 		return array( 'deleted' => true );
@@ -223,6 +224,11 @@ final class Rest_Controller {
 		$choices = array_map( 'sanitize_key', (array) $request->get_param( 'scopes' ) );
 		if ( 'meta' === $app ) {
 			Settings::update( array( 'scopes' => $choices ) );
+		}
+		if ( 'instagram' === $app ) {
+			// Same choice ids as Facebook Login; keep the Page choice as it was.
+			$kept = array_diff( (array) Settings::get( 'scopes' ), array_keys( Meta_Scopes::instagram_login_options() ) );
+			Settings::update( array( 'scopes' => array_values( array_merge( $kept, array_intersect( $choices, array_keys( Meta_Scopes::instagram_login_options() ) ) ) ) ) );
 		}
 		$return = admin_url( 'admin.php?page=wpbot-social&view=' . ( 'meta' === $app ? 'pages' : 'accounts' ) );
 		$url    = Connector::start( $app, Settings::get( 'scopes' ), $return );

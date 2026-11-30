@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased (Inbox channel filters)
+Owner (29 November 2026): the Inbox shows messages by channel, with a Connect prompt for channels that are not connected. Additive; adopter: the channels track (WPBot › Inbox).
+- `Inbox::query()` takes `channel`.
+- New `Inbox::channel_counts( $tab, $statuses = null, $user_id = null )`: channel => count on one tab, one grouped query with the same visibility as the list.
+
+## Unreleased (Instagram Login: scopes per module)
+Reported by the WPBOT.PRO website session: Social's Instagram sign-in also asked for Channels' `instagram_business_manage_messages` and `_manage_comments`. That gave "Invalid Scopes" when the Meta app lacked them, and contradicted Social's screen ("asks only for what you turn on"). Additive.
+- `Instagram_Login::permissions( $module = '' )` passes the signing-in module to `qcld_wpbot_core/instagram_permissions` as a second argument.
+- `Instagram_Logins::scopes_for_login( $login_id = '', $module = '' )` and `auth_url()` pass the module on.
+- Filters that don't check the module behave as before. Modules should add scopes only when the module is their own.
+- Tests: `test_each_module_asks_only_for_its_own_scopes`.
+
+## Unreleased (Global Inbox item list)
+Owner decision D4 (24 November 2026): one WPBot › Inbox with a Conversations tab and a Comments & reviews tab, built on the Live Chat Inbox. Agreed with the Live Chat and Social tracks on 27 November 2026. Additive: a new table on its own migration track; nothing existing changes. Adopters: Live Chat (conversations), the channels track (the screen and channel threads), Social (comments, mentions, reviews).
+- New `Inbox\Inbox`: `register_source()`, `upsert()`, `remove_by_owner()`, `remove_source()`, `query()`, `counts()`, `url()`, `tabs()`, `reconcile()`.
+- Visibility is checked in SQL, source by source: everything, items in the viewer's scopes (optionally only unassigned ones), and items assigned to them. Counts use the same rule in one grouped query, so the badge matches the list.
+- A source that is not registered or not available (for example Master only) is hidden; its rows are kept.
+- Daily reconcile `qcld_wpbot_core_inbox_reconcile`: each source's `exists` callback drops items whose record is gone. Modules still call `remove_by_owner()` on delete, retention and privacy erasure.
+- New table `qcld_wpbot_core_inbox_items`, migration option `qcld_wpbot_core_inbox_db_version`. New filter `qcld_wpbot_core/inbox_tabs`.
+- Two writes for one record at once (Social's poller, listener and replier): when the unique key refuses the second insert, it updates the existing row (Social review).
+- Privacy: the owner module calls `remove_by_owner()` from its privacy eraser; Core keeps no other copy of the title, excerpt and contact.
+- Tests: `InboxTest` (7 tests) on an in-memory SQLite database; test stubs gain `user_can()` and `wp_list_pluck()`.
+
+## Unreleased (Instagram Login, shared connection)
+Owner, 26–27 November 2026 (Social plan IGL; support case: an app made with "API setup with Instagram Login" refused Facebook Login's `instagram_basic`). Additive; no version bump, no migration (options only). Adopters: WPBot Social and the channels track (CH3).
+- New `Connections\Instagram_Login`: OAuth at `www.instagram.com`, code exchange at `api.instagram.com`, then `ig_exchange_token`, `ig_refresh_token`, `request()` with status, code, subcode and headers, `me()` and `hint()`. Pinned to v27.0. Checked against Meta's docs on 27 November 2026.
+- New `Connections\Instagram_Logins`: the shared login records (`qcld_wpbot_core_instagram_logins`, autoload off, tokens encrypted).
+  - API: `attach()`, `detach()`, `find_by_remote_id()`, `has_scope()`, `token()`, `scopes_for_login()`, `auth_url()`.
+  - `import_token( $token, $scopes, $module )` for tokens carried over from an older add-on (channels CH3 review). `save_from_tokens()` takes an optional `$module`, attached in the same write.
+  - A daily refresher, `qcld_wpbot_core_instagram_refresh`.
+- New filter `qcld_wpbot_core/instagram_permissions`. New app `instagram` in `Social_Apps` and `Own_App_Auth::endpoints()`.
+- The social login callback handles `instagram`: long-lived token, then the record, then `login_id` to the module (no token).
+- `Social_Http`:
+  - Errors in the `api.instagram.com` shape (`error_message`, `code`) keep their text and code.
+  - `scrub()` also removes Instagram tokens (`IGAA…`, `IGQV…`).
+- Uninstall (Core's own opt-in) also removes `qcld_wpbot_core_instagram_logins` and the refresh event.
+- Tests: `InstagramLoginTest` (13 tests). The test stubs gain `wp_remote_retrieve_headers`, `wp_next_scheduled` and `wp_schedule_event`.
+
 ## Unreleased (Admin design: hidden More button, readable "Shortcut added")
 Owner, 24 November 2026 (Free staging).
 - **More menu:** `body.wpbot-design .qcwpbot-shell__menu li` (a flex item) beat `.wpb-more[hidden]`, so on a tab row that fits (AI Marketing in WPBot Free) an empty More button showed and opened an empty menu. `.wpb-more[hidden]` and `.wpb-more__menu[hidden]` are now `display: none !important`.

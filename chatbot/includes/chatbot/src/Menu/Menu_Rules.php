@@ -189,7 +189,12 @@ final class Menu_Rules {
 		$front = array();
 		foreach ( $first as $id ) {
 			if ( isset( $kept[ $id ] ) ) {
-				$front[] = $kept[ $id ];
+				// data-qcld-rule: the widget reports a click on it as "rule" (Start Menu report, SR2).
+				$item          = $kept[ $id ];
+				$item['attrs'] = array_merge( isset( $item['attrs'] ) ? (array) $item['attrs'] : array(), array( 'data-qcld-rule' => '1' ) );
+				// A page rule that shows an item first beats "always behind More options" (SR1 defaults).
+				unset( $item['attrs']['data-qcld-more'] );
+				$front[] = $item;
 				unset( $kept[ $id ] );
 			}
 		}
@@ -293,8 +298,10 @@ final class Menu_Rules {
 		$form  = isset( $_POST['qcld_wpbot_context_menu'] ) && is_array( $_POST['qcld_wpbot_context_menu'] ) ? wp_unslash( $_POST['qcld_wpbot_context_menu'] ) : array();
 		$rules = isset( $_POST['qcld_wpbot_menu_page_rules'] ) ? json_decode( wp_unslash( $_POST['qcld_wpbot_menu_page_rules'] ), true ) : array();
 		$words = isset( $_POST['qcld_wpbot_menu_keywords'] ) && is_array( $_POST['qcld_wpbot_menu_keywords'] ) ? wp_unslash( $_POST['qcld_wpbot_menu_keywords'] ) : array();
+		$descs = isset( $_POST['qcld_wpbot_menu_descriptions'] ) && is_array( $_POST['qcld_wpbot_menu_descriptions'] ) ? wp_unslash( $_POST['qcld_wpbot_menu_descriptions'] ) : array();
 		// phpcs:enable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		self::save( (array) $form, is_array( $rules ) ? $rules : array(), (array) $words );
+		self::save( (array) $form, is_array( $rules ) ? $rules : array(), (array) $words, (array) $descs );
+		Menu_Profiles::schedule();
 	}
 
 	/**
@@ -314,16 +321,30 @@ final class Menu_Rules {
 	/**
 	 * Store the settings (switches, numbers), the rules and the keywords.
 	 *
-	 * @param array $form     enabled, page_aware, order_rest, max, threshold, more ('1' or '').
-	 * @param array $rules    Rules.
-	 * @param array $keywords Item key => keywords (comma separated) for the site language.
+	 * @param array $form         enabled, page_aware, order_rest, more, ai_profiles ('1' or ''; read with ai_profiles_shown), all_answers (next_shown), ai_pick and ai_check (next_ai_shown), max, threshold.
+	 * @param array $rules        Rules.
+	 * @param array $keywords     Item key => keywords (comma separated) for the site language.
+	 * @param array $descriptions Item key => description for the site language (SR3).
 	 * @return void
 	 */
-	public static function save( array $form, array $rules, array $keywords = array() ) {
+	public static function save( array $form, array $rules, array $keywords = array(), array $descriptions = array() ) {
 		$saved    = get_option( Menu_Matcher::SETTINGS, array() );
 		$settings = is_array( $saved ) ? $saved : array();
 		foreach ( array( 'enabled', 'page_aware', 'order_rest', 'more' ) as $key ) {
 			$settings[ $key ] = ! empty( $form[ $key ] );
+		}
+		if ( isset( $form['ai_profiles_shown'] ) ) {
+			// Only where the screen shows the switch (WPBot Pro with an AI provider).
+			$settings['ai_profiles'] = ! empty( $form['ai_profiles'] );
+		}
+		if ( isset( $form['next_shown'] ) ) {
+			// "Buttons after answers": the switches are sent only while Context Aware is on.
+			$settings['all_answers'] = ! empty( $form['all_answers'] );
+			if ( isset( $form['next_ai_shown'] ) ) {
+				// AI picks (A) and the separate AI check (C): WPBot Pro with an AI provider.
+				$settings['ai_pick']  = ! empty( $form['ai_pick'] );
+				$settings['ai_check'] = ! empty( $form['ai_check'] );
+			}
 		}
 		// "Related buttons" under Behaviour (saved just before) keeps Context Aware on.
 		if ( ! empty( $settings['after_answers'] ) ) {
@@ -338,21 +359,11 @@ final class Menu_Rules {
 		update_option( Menu_Matcher::SETTINGS, $settings );
 		update_option( self::OPTION, self::clean( $rules ), false );
 
-		if ( $keywords ) {
-			$locale   = \QuantumCloud\Chatbot\Settings\Options::locale();
-			$profiles = get_option( Menu_Matcher::PROFILES, array() );
-			$profiles = is_array( $profiles ) ? $profiles : array();
-			foreach ( $keywords as $key => $list ) {
-				$key  = sanitize_text_field( (string) $key );
-				$list = array_values( array_filter( array_map( 'trim', explode( ',', sanitize_text_field( (string) $list ) ) ) ) );
-				if ( ! isset( $profiles[ $key ] ) || ! is_array( $profiles[ $key ] ) ) {
-					$profiles[ $key ] = array();
-				}
-				$own                         = isset( $profiles[ $key ][ $locale ] ) && is_array( $profiles[ $key ][ $locale ] ) ? $profiles[ $key ][ $locale ] : array();
-				$own['keywords']             = $list;
-				$profiles[ $key ][ $locale ] = $own;
-			}
-			update_option( Menu_Matcher::PROFILES, $profiles, false );
+		$locale = \QuantumCloud\Chatbot\Settings\Options::locale();
+		foreach ( $keywords as $key => $list ) {
+			$key  = sanitize_text_field( (string) $key );
+			$list = array_values( array_filter( array_map( 'trim', explode( ',', sanitize_text_field( (string) $list ) ) ) ) );
+			Menu_Profiles::save_own( $key, $locale, $list, isset( $descriptions[ $key ] ) ? sanitize_text_field( (string) $descriptions[ $key ] ) : null );
 		}
 	}
 

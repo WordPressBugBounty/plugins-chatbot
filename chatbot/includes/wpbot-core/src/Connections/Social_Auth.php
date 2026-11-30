@@ -152,7 +152,24 @@ final class Social_Auth {
 			// Short-lived tokens become long-lived right away.
 			$tokens = 'meta' === $app ? Meta::extend( $tokens ) : Threads::extend( $tokens );
 		}
+		if ( ! is_wp_error( $tokens ) && Instagram_Login::APP === $app ) {
+			// Long-lived token, then Core's shared login record (both ids from /me).
+			// Modules get login_id and attach to it; the token stays in Core.
+			$tokens = Instagram_Login::extend( $tokens );
+			if ( ! is_wp_error( $tokens ) ) {
+				$login_id = Instagram_Logins::save_from_tokens( $tokens );
+				$tokens   = is_wp_error( $login_id ) ? $login_id : array(
+					'login_id'   => $login_id,
+					'setup'      => Instagram_Logins::SETUP,
+					'expires_at' => (int) $tokens['expires_at'],
+					'scopes'     => (array) $tokens['permissions'],
+				);
+			}
+		}
 		if ( is_wp_error( $tokens ) ) {
+			if ( Instagram_Login::APP === $app && '' !== Instagram_Login::hint( $tokens->get_error_message() ) ) {
+				$tokens = new WP_Error( $tokens->get_error_code(), $tokens->get_error_message() . ' ' . Instagram_Login::hint( $tokens->get_error_message() ) );
+			}
 			return $fail( $tokens );
 		}
 

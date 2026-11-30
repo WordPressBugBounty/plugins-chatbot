@@ -4,7 +4,10 @@
  * <base>/glossary/ and popovers on the first use of each term in an article.
  *
  * Terms are the taxonomy wpbot_glossary (name and description; not attached to
- * articles, no archive pages), edited under Help Center → Glossary. Popovers can
+ * articles, no archive pages), edited under Help Center → Glossary. It is registered
+ * on the article post type only so its screen sits in the Help Center menu; the
+ * block editor's panel for it is hidden (0.20.1), since popovers find terms by
+ * matching the article's text. Popovers can
  * be switched off in Help Center → Settings.
  *
  * @package QuantumCloud\HelpCenter
@@ -70,9 +73,29 @@ final class Glossary {
 		add_filter( 'query_vars', array( self::class, 'query_vars' ) );
 		add_filter( 'the_content', array( self::class, 'content' ), 20 );
 		add_filter( 'document_title_parts', array( self::class, 'title' ) );
+		add_filter( 'rest_prepare_taxonomy', array( self::class, 'hide_editor_panel' ), 10, 2 );
 		foreach ( array( 'created_', 'edited_', 'delete_' ) as $hook ) {
 			add_action( $hook . self::TAXONOMY, array( self::class, 'forget' ) );
 		}
+	}
+
+	/**
+	 * No Glossary panel in the block editor: terms are not attached to articles (the panel
+	 * appeared because the taxonomy is in the REST API for its own screen).
+	 *
+	 * @param \WP_REST_Response $response Response.
+	 * @param \WP_Taxonomy      $taxonomy Taxonomy.
+	 * @return \WP_REST_Response
+	 */
+	public static function hide_editor_panel( $response, $taxonomy ) {
+		if ( is_object( $taxonomy ) && self::TAXONOMY === $taxonomy->name && is_object( $response ) && method_exists( $response, 'get_data' ) ) {
+			$data = $response->get_data();
+			if ( isset( $data['visibility'] ) && is_array( $data['visibility'] ) ) {
+				$data['visibility']['show_ui'] = false;
+				$response->set_data( $data );
+			}
+		}
+		return $response;
 	}
 
 	/**

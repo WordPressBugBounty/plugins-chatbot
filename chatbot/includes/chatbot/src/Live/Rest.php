@@ -97,7 +97,7 @@ final class Rest {
 			$key = (string) $request->get_param( 'key' );
 		}
 		if ( ! $conv || ! Live::visitor_can( $conv, $key ) ) {
-			return new WP_Error( 'qcld_wpbot_live_not_found', __( 'This chat is not available.', 'chatbot' ), array( 'status' => 404 ) );
+			return new WP_Error( 'qcld_wpbot_live_not_found', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'chat_unavailable' ), array( 'status' => 404 ) );
 		}
 		return $conv;
 	}
@@ -110,13 +110,13 @@ final class Rest {
 	 */
 	public static function start( WP_REST_Request $request ) {
 		if ( ! Limiter::hit( 'live_start' ) ) {
-			return new WP_Error( 'qcld_wpbot_live_limit', __( 'Too many requests. Please wait a moment.', 'chatbot' ), array( 'status' => 429 ) );
+			return new WP_Error( 'qcld_wpbot_live_limit', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'too_many_requests' ), array( 'status' => 429 ) );
 		}
 		$department = sanitize_key( (string) $request->get_param( 'department' ) );
 		$user       = wp_get_current_user();
 		$visitor    = class_exists( '\QuantumCloud\Chatbot\Visitor\Visitor' ) ? (string) \QuantumCloud\Chatbot\Visitor\Visitor::key( true ) : '';
 		if ( Assistant::blocked( $visitor, (string) $request->get_param( 'session_id' ) ) ) {
-			return new WP_Error( 'qcld_wpbot_live_blocked', __( 'Live chat is not available.', 'chatbot' ), array( 'status' => 403 ) );
+			return new WP_Error( 'qcld_wpbot_live_blocked', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_unavailable' ), array( 'status' => 403 ) );
 		}
 		$name  = (string) $request->get_param( 'name' );
 		$email = (string) $request->get_param( 'email' );
@@ -140,7 +140,7 @@ final class Rest {
 		);
 		$conv = $id ? Conversations::get( $id ) : null;
 		if ( ! $conv ) {
-			return new WP_Error( 'qcld_wpbot_live_start', __( 'The chat could not start. Please try again.', 'chatbot' ), array( 'status' => 400 ) );
+			return new WP_Error( 'qcld_wpbot_live_start', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'chat_not_started' ), array( 'status' => 400 ) );
 		}
 		// The bot conversation so far, when the site doesn't keep chat sessions (agents need it).
 		$history = $request->get_param( 'history' );
@@ -218,7 +218,14 @@ final class Rest {
 		} elseif ( in_array( $event['type'], array( 'assigned', 'transferred' ), true ) ) {
 			$out['name'] = isset( $payload['agent_name'] ) ? (string) $payload['agent_name'] : '';
 		}
-		return $out;
+		/**
+		 * An event as the visitor's chat window gets it (WPBot Pro: handback on a closed event).
+		 *
+		 * @param array $out   id, type, mine; role, text, name for messages; name for assigned.
+		 * @param array $event Event (Events::shape(): payload is an array).
+		 */
+		$filtered = apply_filters( 'qcld_wpbot_chat/live_visitor_event', $out, $event );
+		return is_array( $filtered ) ? $filtered : $out;
 	}
 
 	/**
@@ -234,11 +241,11 @@ final class Rest {
 		}
 		Push::visitor_seen( (int) $conv['id'] );
 		if ( ! Limiter::hit( 'live_message' ) ) {
-			return new WP_Error( 'qcld_wpbot_live_limit', __( 'Too many messages. Please wait a moment.', 'chatbot' ), array( 'status' => 429 ) );
+			return new WP_Error( 'qcld_wpbot_live_limit', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'too_many_messages' ), array( 'status' => 429 ) );
 		}
 		$event = Conversations::message( (int) $conv['id'], 'user', (string) $request->get_param( 'text' ), 'visitor' );
 		if ( ! $event ) {
-			return new WP_Error( 'qcld_wpbot_live_message', __( 'The message could not be sent.', 'chatbot' ), array( 'status' => 400 ) );
+			return new WP_Error( 'qcld_wpbot_live_message', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'message_not_sent' ), array( 'status' => 400 ) );
 		}
 		return new WP_REST_Response( array( 'event' => $event ) );
 	}
@@ -375,7 +382,7 @@ final class Rest {
 	public static function agent_conversation( WP_REST_Request $request ) {
 		$conv = Conversations::get( (int) $request['id'] );
 		if ( ! $conv || ! self::agent_sees( $conv ) ) {
-			return new WP_Error( 'qcld_wpbot_live_not_found', __( 'This chat is not available.', 'chatbot' ), array( 'status' => 404 ) );
+			return new WP_Error( 'qcld_wpbot_live_not_found', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'chat_unavailable' ), array( 'status' => 404 ) );
 		}
 		/**
 		 * More about a conversation's visitor for the agent (WPBot Pro: store customer and orders,
@@ -419,7 +426,7 @@ final class Rest {
 	public static function agent_action( WP_REST_Request $request ) {
 		$conv = Conversations::get( (int) $request['id'] );
 		if ( ! $conv || ! self::agent_sees( $conv ) ) {
-			return new WP_Error( 'qcld_wpbot_live_not_found', __( 'This chat is not available.', 'chatbot' ), array( 'status' => 404 ) );
+			return new WP_Error( 'qcld_wpbot_live_not_found', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'chat_unavailable' ), array( 'status' => 404 ) );
 		}
 		// Blocking a visitor and teaching the bot are for administrators (owner, 20 November 2026).
 		if ( in_array( (string) $request['action'], array( 'block', 'train' ), true ) && ! Agents::is_manager( get_current_user_id() ) ) {
@@ -477,7 +484,7 @@ final class Rest {
 				break;
 		}//end switch
 		if ( ! $ok ) {
-			return new WP_Error( 'qcld_wpbot_live_action', __( 'That did not work. Reload the chat and try again.', 'chatbot' ), array( 'status' => 400 ) );
+			return new WP_Error( 'qcld_wpbot_live_action', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'reload_and_retry' ), array( 'status' => 400 ) );
 		}
 		return new WP_REST_Response( array( 'conversation' => Conversations::summary( Conversations::get( $id ) ) ) );
 	}

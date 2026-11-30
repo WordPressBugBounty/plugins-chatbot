@@ -2,6 +2,22 @@
 
 
 
+## 0.20.2 (Categories and order travel with reviewed changes)
+
+Reported by the WPBOT.PRO website session (owner's go on 28 November 2026).
+
+- When Claude updated a published article (or one a person edited) through ChatBot → Train → Changes, only the title, text and excerpt changed: the categories, knowledge bases, tags, parent and order in the same `helpcenter_upsert_article` call were dropped, in Autopilot and in Review. They now travel with the change, apply with the text (at once in Autopilot, on approval in Review), and Undo puts the previous ones back. The Help Center's own Suggestions list (Train → Changes switched off) carries them too, and suggestions moved into the queue keep them.
+- New: `Tools::clean_extras()`, `current_extras()`, `apply_extras()`.
+
+## 0.20.1 (Fixes from the wpbot.pro docs build)
+
+Reported by the WPBOT.PRO website session (owner's go on 27 November 2026).
+
+- **Analytics on MySQL 8:** two queries named a column `empty`, a reserved word in MySQL 8, so the Analytics screen showed a database error and search figures read 0. The alias is `empty_count` now, missing figures read 0 instead of warning, and a unit test rejects reserved words as SQL aliases in the module.
+- **Slugs WordPress changed:** when an article's slug is taken (for example by an uploaded file), WordPress adds "-2". The Help Center now remembers the slug Claude asked for (`_wpbot_ai_slug`) and finds the article by it, so the next `helpcenter_upsert_article` with the same slug updates instead of creating a duplicate. Articles Claude wrote earlier as slug-2 … slug-9 are found too. The tool's answer says when the address was changed.
+- **Glossary:** no Glossary panel in the block editor; terms are not attached to articles (popovers match the article's text). The code comment now says why the taxonomy is registered on the article post type.
+- **Connection keys:** on an HTTPS site, the AI & GitHub warning says Application Passwords are probably turned off by a security plugin (such as Wordfence or Solid Security) instead of asking for HTTPS.
+
 ## 0.20.0 (HC3-C: style guide, Review and Autopilot)
 
 Owner's go on 26 November 2026; every choice is a switch (off by default except the summary email, the Business Context prefill and Train → Changes).

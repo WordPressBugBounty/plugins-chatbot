@@ -17,6 +17,7 @@ use QuantumCloud\Chatbot\Conversation\Context;
 use QuantumCloud\Chatbot\Conversation\Message;
 use QuantumCloud\Chatbot\Conversation\Reply;
 use QuantumCloud\Chatbot\Conversation\Step;
+use QuantumCloud\Chatbot\Ai\Site_Search_Rule;
 use QuantumCloud\Chatbot\Knowledge\Faq;
 use QuantumCloud\Chatbot\Settings\Options;
 
@@ -42,12 +43,14 @@ final class Search_Step implements Step {
 	}
 
 	/**
-	 * On unless "Disable site search" is set.
+	 * On unless Site Search is off. Reads the option the hosts and Site_Search_Rule use
+	 * (disable_wp_chatbot_site_search), which also reads "1" while the AI answers, so site search does
+	 * not run alongside an AI reply. (The old name disable_sitesearch was never written.)
 	 *
 	 * @return bool
 	 */
 	public function enabled() {
-		return '' === (string) Options::get( 'disable_sitesearch', '' );
+		return '' === (string) Options::get( Site_Search_Rule::OPTION, '' );
 	}
 
 	/**
@@ -64,14 +67,20 @@ final class Search_Step implements Step {
 			$context->notes['search_missed'] = true;
 			return null;
 		}
+		$data = array(
+			'results' => $result['results'],
+			'total'   => $result['total'],
+		);
+		// Buttons after this answer too (Context Aware, "every answer type").
+		$next = \QuantumCloud\Chatbot\Menu\Menu_Next::after_other( $message->text, (string) $result['html'], (string) $message->language );
+		if ( $next ) {
+			$data['next_steps'] = $next;
+		}
 		return Reply::make(
 			'search',
 			array(
 				'html' => $result['html'],
-				'data' => array(
-					'results' => $result['results'],
-					'total'   => $result['total'],
-				),
+				'data' => $data,
 			)
 		);
 	}

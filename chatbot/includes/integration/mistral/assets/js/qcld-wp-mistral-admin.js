@@ -2,7 +2,11 @@ jQuery(document).ready(function($) {
     if (typeof ajax_object !== 'undefined' && ajax_object.ajax_url) {
         ajax_object.ajax_url = ajax_object.ajax_url.replace(/^https?:\/\/[^\/]+/, window.location.origin);
     }
-    // Function to fetch models from OpenRouter API
+    // Run only on the Mistral settings screen, where its fields are present.
+    if (!$('#qcld_mistral_model').length && !$('#qcld_mistral_api_key').length) {
+        return;
+    }
+    // Function to fetch models from the Mistral API
     function fetchOpenRouterModels() {
         var modelSelect = $('#qcld_mistral_model');
         modelSelect.html('<option value="">Loading models...</option>');
@@ -116,8 +120,10 @@ jQuery(document).ready(function($) {
         });
     }
 
-    if ($('#qcld_mistral_enabled').is(":checked")){
+    if ($('#qcld_mistral_enabled').is(":checked") && typeof ajax_object !== 'undefined' && ajax_object.has_key){
         fetchOpenRouterModels();
+    } else if ($('#qcld_mistral_model').length) {
+        $('#qcld_mistral_model').html('<option value="">Add your API key to load the models</option>');
     }
     
 

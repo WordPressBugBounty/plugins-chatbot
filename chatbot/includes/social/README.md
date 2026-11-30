@@ -1,6 +1,6 @@
 # WPBot Social (core module)
 
-Create on-brand posts for each social network from one idea, publish or schedule them from WordPress, and see which posts brought visitors, leads and sales. Part of the WPBot Growth Suite, bundled in **WPBot Pro (Master)** at `includes/social/`. The Master-only features live in https://github.com/qcld/wpbot-social-pro.
+Create on-brand posts for each social network from one idea, publish or schedule them from WordPress, and see which posts brought visitors, leads and sales. Part of the WPBot Growth Suite, bundled at `includes/social/` in **WPBot Free** and **WPBot Pro**. WPBot Free (and WPBot Pro Starter and Professional) run it in `free` mode: the core features, no Master module. WPBot Pro Master runs it in `master` mode with an active Master license, adding the Master module from https://github.com/qcld/wpbot-social-pro. See [Run mode](#run-mode-020).
 
 Plan, brief and screens: https://github.com/qcld/botmaster/tree/feature/social/docs/social
 

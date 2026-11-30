@@ -31,8 +31,9 @@ final class Social_Apps {
 		return (array) apply_filters(
 			'qcld_wpbot_core/social_apps',
 			array(
-				'meta'    => 'Meta (Facebook and Instagram)',
-				'threads' => 'Threads',
+				'meta'      => 'Meta (Facebook and Instagram)',
+				'threads'   => 'Threads',
+				'instagram' => 'Instagram (API setup with Instagram Login)',
 			)
 		);
 	}

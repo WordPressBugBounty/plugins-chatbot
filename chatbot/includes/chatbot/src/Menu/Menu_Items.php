@@ -23,6 +23,7 @@
 
 namespace QuantumCloud\Chatbot\Menu;
 
+use QuantumCloud\Chatbot\Settings\Locale;
 use QuantumCloud\Chatbot\Settings\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -56,7 +57,7 @@ final class Menu_Items {
 	 * Attributes added when a menu is shown (chat or builder) and never stored. data-qcld-hidden is
 	 * read by from_legacy() before it is dropped.
 	 */
-	const ADMIN_MARKERS = array( 'data-qcld-menu', 'data-qcld-id', 'data-qcld-hidden', 'data-qcld-off', 'data-qcld-builtin' );
+	const ADMIN_MARKERS = array( 'data-qcld-menu', 'data-qcld-id', 'data-qcld-hidden', 'data-qcld-off', 'data-qcld-builtin', 'data-qcld-rule', 'data-qcld-by' );
 
 	/**
 	 * True while the raw legacy option is read (the filter returns it unchanged).
@@ -84,6 +85,13 @@ final class Menu_Items {
 	 */
 	public static function builtins() {
 		$builtins = array(
+			// "Ask a question" (SR1): the cursor goes to the message box, with example questions. Only
+			// while AI answers.
+			'ask'            => array(
+				'match'    => 'classes:qcld-chatbot-ask',
+				'label'    => 'qlcd_wp_chatbot_ask_label',
+				'requires' => 'ai',
+			),
 			'faq'            => array(
 				'match' => 'action:support',
 				'label' => 'qlcd_wp_chatbot_wildcard_support',
@@ -196,11 +204,58 @@ final class Menu_Items {
 		if ( is_array( $stored ) && isset( $stored['items'] ) && is_array( $stored['items'] ) ) {
 			return $stored['items'];
 		}
+		if ( self::legacy_missing() ) {
+			// A site that never saved a start menu: the default one, worked out from the site (SR1).
+			return Menu_Defaults::items();
+		}
 		$items = self::from_legacy( self::raw_legacy() );
 		if ( $items ) {
 			self::save( $items );
 		}
 		return $items;
+	}
+
+	/**
+	 * Whether the site uses the default start menu (it never saved one).
+	 *
+	 * @return bool
+	 */
+	public static function using_defaults() {
+		$stored = get_option( self::OPTION, null );
+		if ( is_array( $stored ) && isset( $stored['items'] ) && is_array( $stored['items'] ) ) {
+			return false;
+		}
+		return self::legacy_missing();
+	}
+
+	/**
+	 * Whether the legacy option was never stored.
+	 *
+	 * @return bool
+	 */
+	private static function legacy_missing() {
+		self::$raw = true;
+		$value     = get_option( self::LEGACY, false );
+		self::$raw = false;
+		return false === $value;
+	}
+
+	/**
+	 * Whether the raw legacy option is being read (filters return it unchanged).
+	 *
+	 * @return bool
+	 */
+	public static function reading_raw() {
+		return self::$raw;
+	}
+
+	/**
+	 * The stored legacy value, unfiltered.
+	 *
+	 * @return mixed
+	 */
+	public static function raw_value() {
+		return self::raw_legacy();
 	}
 
 	/**
@@ -231,7 +286,7 @@ final class Menu_Items {
 		if ( ! $menus ) {
 			return array();
 		}
-		$primary = isset( $menus[ Options::locale() ] ) ? Options::locale() : (string) key( $menus );
+		$primary = isset( $menus[ Options::default_locale() ] ) ? Options::default_locale() : (string) key( $menus );
 		$order   = array_merge( array( $primary ), array_diff( array_keys( $menus ), array( $primary ) ) );
 		$items   = array();
 		foreach ( $order as $locale ) {
@@ -310,9 +365,10 @@ final class Menu_Items {
 	 *
 	 * @param string[] $ids    Item ids.
 	 * @param string   $locale Locale ('' for the site's).
+	 * @param array    $extra  More attributes for every button (data-qcld-by: who chose it).
 	 * @return string
 	 */
-	public static function render_ids( array $ids, $locale = '' ) {
+	public static function render_ids( array $ids, $locale = '', array $extra = array() ) {
 		$locale = '' !== $locale ? $locale : Options::locale();
 		$by_id  = array();
 		foreach ( self::items() as $item ) {
@@ -326,7 +382,7 @@ final class Menu_Items {
 			}
 			$label = self::label( $item, $locale );
 			if ( '' !== $label ) {
-				$html .= '<span ' . self::attrs_html( isset( $item['attrs'] ) ? $item['attrs'] : array() ) . '>' . esc_html( $label ) . '</span>';
+				$html .= '<span ' . self::attrs_html( array_merge( isset( $item['attrs'] ) ? (array) $item['attrs'] : array(), $extra ) ) . '>' . esc_html( $label ) . '</span>';
 			}
 		}
 		return $html;
@@ -378,6 +434,8 @@ final class Menu_Items {
 		} elseif ( ! empty( $def['off'] ) && '1' === (string) get_option( $def['off'], '' ) ) {
 			$on = false;
 		} elseif ( ! empty( $def['on'] ) && '1' !== (string) get_option( $def['on'], '' ) ) {
+			$on = false;
+		} elseif ( isset( $def['requires'] ) && 'ai' === $def['requires'] && ! Menu_Defaults::ai_answers() ) {
 			$on = false;
 		}
 		/**
@@ -498,7 +556,7 @@ final class Menu_Items {
 		unset( $old_value );
 		if ( self::from_builder( $value ) ) {
 			// The Items builder (SM2) marks hidden items itself, and showing one again clears it.
-			self::save( self::from_legacy( $value ) );
+			self::save( self::keep_labels( self::from_legacy( $value ) ) );
 			return;
 		}
 		$hidden = array();
@@ -510,13 +568,99 @@ final class Menu_Items {
 				}
 			}
 		}
-		$items = self::from_legacy( $value );
+		$items = self::keep_labels( self::from_legacy( $value ) );
 		foreach ( $items as $index => $item ) {
 			if ( isset( $hidden[ $item['key'] ] ) ) {
 				$items[ $index ]['hidden'] = true;
 			}
 		}
 		self::save( $items );
+	}
+
+	/**
+	 * Labels of languages a rebuild did not see are kept (the settings screen saves the
+	 * default language's menu; the Language Center keeps the other languages' labels).
+	 *
+	 * @param array[] $items Rebuilt items.
+	 * @return array[]
+	 */
+	private static function keep_labels( array $items ) {
+		$stored = get_option( self::OPTION, null );
+		if ( ! is_array( $stored ) || empty( $stored['items'] ) ) {
+			return $items;
+		}
+		$old = array();
+		foreach ( $stored['items'] as $item ) {
+			if ( isset( $item['key'] ) ) {
+				$old[ $item['key'] ] = $item;
+			}
+		}
+		foreach ( $items as $index => $item ) {
+			if ( ! isset( $old[ $item['key'] ]['labels'] ) || ! is_array( $old[ $item['key'] ]['labels'] ) ) {
+				continue;
+			}
+			$labels                    = isset( $item['labels'] ) && is_array( $item['labels'] ) ? $item['labels'] : array();
+			$items[ $index ]['labels'] = $labels + $old[ $item['key'] ]['labels'];
+		}
+		return $items;
+	}
+
+	/**
+	 * Items whose label is their own (not a built-in item, which takes its label from its text
+	 * setting): what a language's start menu labels are, in the default language's order.
+	 *
+	 * @return array[] id, key, label (default language), labels (locale => label).
+	 */
+	public static function own_labels() {
+		$out = array();
+		foreach ( self::ordered( Options::default_locale() ) as $item ) {
+			if ( ! empty( $item['builtin'] ) ) {
+				continue;
+			}
+			$out[] = array(
+				'id'     => (string) $item['id'],
+				'key'    => (string) $item['key'],
+				'label'  => self::label( $item, Options::default_locale() ),
+				'labels' => isset( $item['labels'] ) && is_array( $item['labels'] ) ? $item['labels'] : array(),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Set start menu labels for one language: item id => label ('' removes the language's own label).
+	 *
+	 * @param string $locale Locale.
+	 * @param array  $labels Item id => label.
+	 * @return int Labels changed.
+	 */
+	public static function set_labels( $locale, array $labels ) {
+		$locale = Locale::sanitize( $locale );
+		if ( ! Locale::is_tag( $locale ) ) {
+			return 0;
+		}
+		$items   = self::items();
+		$changed = 0;
+		foreach ( $items as $index => $item ) {
+			if ( ! array_key_exists( $item['id'], $labels ) || ! empty( $item['builtin'] ) ) {
+				continue;
+			}
+			$label = trim( wp_strip_all_tags( (string) $labels[ $item['id'] ] ) );
+			$now   = isset( $item['labels'][ $locale ] ) ? (string) $item['labels'][ $locale ] : '';
+			if ( $label === $now ) {
+				continue;
+			}
+			if ( '' === $label ) {
+				unset( $items[ $index ]['labels'][ $locale ] );
+			} else {
+				$items[ $index ]['labels'][ $locale ] = $label;
+			}
+			++$changed;
+		}
+		if ( $changed ) {
+			self::save( $items );
+		}
+		return $changed;
 	}
 
 	/**
@@ -597,7 +741,7 @@ final class Menu_Items {
 	private static function legacy_menus( $legacy ) {
 		$legacy = maybe_unserialize( $legacy );
 		if ( is_string( $legacy ) ) {
-			$legacy = '' !== trim( $legacy ) ? array( Options::locale() => $legacy ) : array();
+			$legacy = '' !== trim( $legacy ) ? array( Options::default_locale() => $legacy ) : array();
 		}
 		$menus = array();
 		foreach ( (array) $legacy as $locale => $html ) {

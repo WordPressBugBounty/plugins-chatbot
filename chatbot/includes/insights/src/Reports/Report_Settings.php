@@ -54,6 +54,7 @@ final class Report_Settings {
 			$s,
 			array(
 				'adminEmail' => (string) get_option( 'admin_email' ),
+				'tz'         => wp_timezone_string(),
 				'lastSent'   => $last ? gmdate( 'c', $last ) : '',
 				'nextSend'   => $next ? gmdate( 'c', $next ) : '',
 				'lastResult' => is_array( $result ) ? $result : array(),

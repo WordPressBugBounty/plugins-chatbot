@@ -79,12 +79,14 @@ final class Core {
 		Connections\Google_Ads::hook();
 		Connections\YouTube::hook();
 		Connections\Social_Auth::hook();
+		Connections\Instagram_Logins::hook();
 		add_action( 'deleted_post', array( Map\Keyword_Map::class, 'forget_post' ) );
 		// SEO & AI Search additions keep their own migration track.
 		Storage\Seo_Schema::hook();
 		Knowledge\Kb::hook();
 		// AI spend (rebuild 6) keeps its own migration track.
 		Spend\Spend::hook();
+		Inbox\Inbox::hook();
 		Diagnostics\Error_Log::hook();
 		Diagnostics\Error_Capture::hook();
 		Diagnostics\Js_Reporter::hook();

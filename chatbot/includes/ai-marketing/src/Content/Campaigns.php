@@ -92,9 +92,17 @@ final class Campaigns {
 		if ( isset( $data['audience'] ) && is_array( $data['audience'] ) ) {
 			$row['audience'] = wp_json_encode( self::clean_audience( $data['audience'] ) );
 		}
-		if ( isset( $data['extra'] ) && is_array( $data['extra'] ) ) {
+		$has_extra = isset( $data['extra'] ) && is_array( $data['extra'] );
+		$delivery  = array_intersect_key( $data, array_flip( array( 'utm', 'utm_campaign', 'throttle' ) ) );
+		if ( $has_extra || $delivery ) {
 			$stored = $id ? json_decode( (string) $wpdb->get_var( $wpdb->prepare( "SELECT settings FROM `{$table}` WHERE id = %d", (int) $id ) ), true ) : array(); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
 			$stored = is_array( $stored ) ? $stored : array();
+			if ( $delivery ) {
+				$stored = array_merge( $stored, self::clean_delivery( array_merge( self::delivery( $stored ), $delivery ) ) );
+			}
+			$row['settings'] = wp_json_encode( $stored );
+		}
+		if ( $has_extra ) {
 			/**
 			 * Extra campaign settings other modules keep (the Master module's subject test, send time).
 			 * Unknown keys are dropped unless a module cleans and returns them.
@@ -329,8 +337,70 @@ final class Campaigns {
 			array(
 				'campaign_id' => (int) $campaign['id'],
 				'extra'       => $campaign['extra'],
+				'utm'         => self::utm_tags( $campaign ),
 			)
 		) : null;
+	}
+
+	/* ── Delivery: UTM tags and send throttle. ── */
+
+	/**
+	 * A campaign's delivery settings from its stored settings; campaigns copied from the
+	 * old module kept "send_throttle" (pure; unit tested).
+	 *
+	 * @param array $settings Stored settings.
+	 * @return array{utm:bool,utm_campaign:string,throttle:int}
+	 */
+	public static function delivery( array $settings ) {
+		$throttle = isset( $settings['throttle'] ) ? $settings['throttle'] : ( isset( $settings['send_throttle'] ) ? $settings['send_throttle'] : 0 );
+		return self::clean_delivery(
+			array(
+				'utm'          => ! empty( $settings['utm'] ),
+				'utm_campaign' => isset( $settings['utm_campaign'] ) ? $settings['utm_campaign'] : '',
+				'throttle'     => $throttle,
+			)
+		);
+	}
+
+	/**
+	 * Clean delivery settings (pure; unit tested).
+	 *
+	 * @param array $input utm, utm_campaign, throttle (emails per minute, 0: no limit).
+	 * @return array{utm:bool,utm_campaign:string,throttle:int}
+	 */
+	public static function clean_delivery( array $input ) {
+		$campaign = isset( $input['utm_campaign'] ) ? strtolower( (string) $input['utm_campaign'] ) : '';
+		$campaign = trim( (string) preg_replace( '/[^a-z0-9_\-]+/', '-', $campaign ), '-' );
+		return array(
+			'utm'          => ! empty( $input['utm'] ) && 'false' !== $input['utm'],
+			'utm_campaign' => substr( $campaign, 0, 80 ),
+			'throttle'     => max( 0, min( 10000, isset( $input['throttle'] ) ? (int) $input['throttle'] : 0 ) ),
+		);
+	}
+
+	/**
+	 * The UTM tags for a campaign's links, or none when UTM is off (pure; unit tested).
+	 *
+	 * @param array $campaign Campaign as returned by get(): name, utm, utm_campaign.
+	 * @return array<string,string>
+	 */
+	public static function utm_tags( array $campaign ) {
+		if ( empty( $campaign['utm'] ) ) {
+			return array();
+		}
+		$name = '' !== (string) $campaign['utm_campaign'] ? (string) $campaign['utm_campaign'] : self::clean_delivery( array( 'utm_campaign' => (string) $campaign['name'] ) )['utm_campaign'];
+		$tags = array(
+			'utm_source'   => 'newsletter',
+			'utm_medium'   => 'email',
+			'utm_campaign' => '' !== $name ? $name : 'campaign-' . (int) $campaign['id'],
+		);
+		/**
+		 * The UTM tags added to a campaign's links to this site.
+		 *
+		 * @param array $tags     utm_source, utm_medium, utm_campaign.
+		 * @param array $campaign Campaign.
+		 */
+		return (array) apply_filters( 'qcld_wpbot_marketing/utm_tags', $tags, $campaign );
 	}
 
 	/* ── Audience. ── */
@@ -485,7 +555,7 @@ final class Campaigns {
 			'failed'       => (int) $row['failed'],
 			'created_at'   => (string) $row['created_at'],
 			'extra'        => is_array( $settings ) && isset( $settings['extra'] ) && is_array( $settings['extra'] ) ? $settings['extra'] : array(),
-		);
+		) + self::delivery( is_array( $settings ) ? $settings : array() );
 	}
 
 	/**

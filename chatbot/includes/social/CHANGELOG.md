@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.6 (unreleased)
+### Fixed
+- Connect › "Choose what WPBot may do": the Master-only choices (for example "Answer comments in the Inbox") never showed, because the screen checked `has_action( 'qcld_wpbot_social_pro/loaded' )` instead of `did_action()`. Reported by the WPBOT.PRO website session.
+- Telegram: bots connected in ChatBot › Channels weren't shared with Social, which read only the old add-on option `tg_access_token`. `Connector::chatbot_telegram_token()` now asks the ChatBot module first, through the filter `qcld_wpbot_chat/telegram_bot_token` (server side only), and falls back to the old option.
+### Changed
+- Loader version 0.2.6.
+
+## 0.2.5 (unreleased)
+### Changed
+- Global Inbox (owner D4): the opt-in uninstall also removes Social's items from WPBot Core's Global Inbox list (`qcld_wpbot_core_inbox_items`, sources `social_comment` and `review`, written by the Master module). Core's table and other modules' items stay.
+- Loader version 0.2.5.
+
+## 0.2.4 (unreleased)
+### Added
+- **Instagram Login** (support case: "Invalid Scopes: instagram_basic, instagram_content_publish"). Meta apps set up with "API setup with Instagram Login" can now connect Instagram professional accounts directly, with no Facebook Page. Needs WPBot Core with `Connections\Instagram_Logins` (https://github.com/qcld/wpbot-core/pull/89); with an older Core only Facebook Login is offered.
+  - Connect screen: "How is your Meta app set up for Instagram?" (Facebook Login | Instagram Login), with how to tell them apart in the Meta dashboard. The Instagram Login steps name the redirect URI field, the Instagram app ID and secret (not the Meta app ID), and the choices `Meta_Scopes::instagram_login_options()` (`instagram_business_*`). Both Connect buttons explain the "Invalid Scopes" error.
+  - Accounts connected this way have network `instagram`, kind `professional`, login `iglogin:{id}` (`Connector::IG_LOGIN`). The token stays in WPBot Core's shared record (shared with Channels); Social attaches to it and never revokes it. `Connector::release_login()` detaches on disconnect.
+  - Publishing uses graph.instagram.com v27.0 with the same container flow (`Target::api()` = `instagram_login`; Bearer header, no `appsecret_proof`).
+  - Health mirrors WPBot Core's refresh status (`qcld_wpbot_core/connection_status_changed`): an expired login pauses its accounts.
+  - Opt-in uninstall removes Social from the shared records; records and the `instagram` app another module still uses stay.
+### Fixed
+- Connect Threads › Good to know said "That is enough for your own Pages"; it now says "your own Threads profile".
+### Changed
+- Loader version 0.2.4.
+
 ## 0.2.3 (unreleased)
 ### Changed
 - **The Google connection is set up in Social** (owner, 12 November 2026). Connect Google Business Profile and the Master module's YouTube Shorts steps said "WPBot settings › Connections › Google", a page Social does not have. Now:

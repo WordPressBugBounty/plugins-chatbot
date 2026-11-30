@@ -164,6 +164,96 @@ final class Session_Store {
 	}
 
 	/**
+	 * Messages of a session after a message id, oldest first (a transcript that grows while it is
+	 * watched).
+	 *
+	 * @param string $session_id Session.
+	 * @param int    $after_id   Last message id already shown (0 for all).
+	 * @param int    $limit      Most rows (1 to 500).
+	 * @return array[] id, role, channel, source, text, created.
+	 */
+	public static function messages_after( $session_id, $after_id, $limit = 200 ) {
+		global $wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, role, channel, source, text, created FROM %i WHERE session_id = %s AND id > %d ORDER BY id ASC LIMIT %d', Schema::messages_table(), self::clean_id( $session_id ), max( 0, (int) $after_id ), max( 1, min( self::MAX_MESSAGES, (int) $limit ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$list = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$row['id'] = (int) $row['id'];
+			$list[]    = $row;
+		}
+		return $list;
+	}
+
+	/**
+	 * Chat sessions with a message since a time, the most recent first (who is chatting right now).
+	 *
+	 * Three indexed queries: the sessions in the window (KEY created), their last visitor message, and
+	 * each session's total message count (KEY session_id).
+	 *
+	 * @param string $since   MySQL time (site time, like the created column).
+	 * @param int    $limit   Most sessions (1 to 200).
+	 * @param string $channel Channel ('' for all).
+	 * @return array[] session_id, first_at, last_at, last_id, recent (messages in the window), messages
+	 *                 (all), last_user_text, last_user_payload (array|null), last_role.
+	 */
+	public static function active_sessions( $since, $limit = 50, $channel = 'web' ) {
+		global $wpdb;
+		$table   = Schema::messages_table();
+		$limit   = max( 1, min( 200, (int) $limit ) );
+		$channel = sanitize_key( (string) $channel );
+		if ( '' !== $channel ) {
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT session_id, MIN(created) AS first_at, MAX(created) AS last_at, MAX(id) AS last_id, COUNT(*) AS recent FROM %i WHERE created >= %s AND channel = %s GROUP BY session_id ORDER BY last_id DESC LIMIT %d', $table, (string) $since, $channel, $limit ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		} else {
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT session_id, MIN(created) AS first_at, MAX(created) AS last_at, MAX(id) AS last_id, COUNT(*) AS recent FROM %i WHERE created >= %s GROUP BY session_id ORDER BY last_id DESC LIMIT %d', $table, (string) $since, $limit ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+		$out = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$id = (string) $row['session_id'];
+			if ( '' === $id ) {
+				continue;
+			}
+			$out[ $id ] = array(
+				'session_id'        => $id,
+				'first_at'          => (string) $row['first_at'],
+				'last_at'           => (string) $row['last_at'],
+				'last_id'           => (int) $row['last_id'],
+				'recent'            => (int) $row['recent'],
+				'messages'          => (int) $row['recent'],
+				'last_user_text'    => '',
+				'last_user_payload' => null,
+				'last_role'         => '',
+			);
+		}
+		if ( ! $out ) {
+			return array();
+		}
+		$ids   = array_keys( $out );
+		$marks = implode( ',', array_fill( 0, count( $ids ), '%s' ) );
+		// Totals (the window may hold only the end of a longer chat).
+		$counts = $wpdb->get_results( $wpdb->prepare( "SELECT session_id, COUNT(*) AS n FROM %i WHERE session_id IN ({$marks}) GROUP BY session_id", array_merge( array( $table ), $ids ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Placeholders built above.
+		foreach ( is_array( $counts ) ? $counts : array() as $row ) {
+			if ( isset( $out[ (string) $row['session_id'] ] ) ) {
+				$out[ (string) $row['session_id'] ]['messages'] = (int) $row['n'];
+			}
+		}
+		// The last message of each session and its last visitor message.
+		$last = $wpdb->get_results( $wpdb->prepare( "SELECT m.session_id, m.role, m.text, m.payload FROM %i m JOIN ( SELECT session_id, MAX(id) AS mid FROM %i WHERE session_id IN ({$marks}) AND role = 'user' GROUP BY session_id ) x ON m.id = x.mid", array_merge( array( $table, $table ), $ids ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- See above: the replacements are one array.
+		foreach ( is_array( $last ) ? $last : array() as $row ) {
+			$id = (string) $row['session_id'];
+			if ( isset( $out[ $id ] ) ) {
+				$out[ $id ]['last_user_text']    = (string) $row['text'];
+				$out[ $id ]['last_user_payload'] = null !== $row['payload'] ? json_decode( (string) $row['payload'], true ) : null;
+			}
+		}
+		$roles = $wpdb->get_results( $wpdb->prepare( 'SELECT session_id, role FROM %i WHERE id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $table ), wp_list_pluck( array_values( $out ), 'last_id' ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- Placeholders built here.
+		foreach ( is_array( $roles ) ? $roles : array() as $row ) {
+			if ( isset( $out[ (string) $row['session_id'] ] ) ) {
+				$out[ (string) $row['session_id'] ]['last_role'] = (string) $row['role'];
+			}
+		}
+		return array_values( $out );
+	}
+
+	/**
 	 * Number of messages in a session.
 	 *
 	 * @param string $session_id Session.
@@ -363,8 +453,13 @@ final class Session_Store {
 	/**
 	 * Read a transcript the legacy widget posted (HTML) into messages: role and text.
 	 *
+	 * A bot bubble that still shows the typing loader ("Carrie is typing...") is no message yet: it
+	 * is left out, so the reply that replaces the loader in the same bubble is saved once it is
+	 * there. A bubble of buttons only (the start menu, a button row) carries 'menu' => true and its
+	 * labels joined by " · ", so viewers can show it as buttons, not as something the bot said.
+	 *
 	 * @param string $html Transcript HTML (raw or entity-encoded).
-	 * @return array[] role, text.
+	 * @return array[] role, text, and menu for a bubble of buttons.
 	 */
 	public static function parse_legacy( $html ) {
 		$html = (string) $html;
@@ -389,12 +484,27 @@ final class Session_Store {
 			} else {
 				continue;
 			}
-			$text = '';
+			if ( self::has_class( $li, 'wp-chatbot-comment-loader' ) ) {
+				// Still typing: the reply is not in this bubble yet.
+				continue;
+			}
+			$text      = '';
+			$paragraph = null;
 			foreach ( $li->getElementsByTagName( 'div' ) as $div ) {
 				if ( false !== strpos( ' ' . $div->getAttribute( 'class' ) . ' ', ' wp-chatbot-paragraph ' ) ) {
-					$text = self::node_text( $div );
+					$paragraph = $div;
+					$text      = self::node_text( $div );
 					break;
 				}
+			}
+			$labels = 'bot' === $role ? self::button_labels( $paragraph ? $paragraph : $li ) : array();
+			if ( $labels ) {
+				$list[] = array(
+					'role' => $role,
+					'text' => implode( ' · ', $labels ),
+					'menu' => true,
+				);
+				continue;
 			}
 			if ( '' === $text ) {
 				$text = self::node_text( $li );
@@ -408,6 +518,71 @@ final class Session_Store {
 			}
 		}//end foreach
 		return $list;
+	}
+
+	/**
+	 * Whether an element or one of its descendants has a class.
+	 *
+	 * @param \DOMNode $node  Element.
+	 * @param string   $name Class.
+	 * @return bool
+	 */
+	private static function has_class( \DOMNode $node, $name ) {
+		if ( ! $node instanceof \DOMElement ) {
+			return false;
+		}
+		foreach ( $node->getElementsByTagName( '*' ) as $el ) {
+			if ( false !== strpos( ' ' . $el->getAttribute( 'class' ) . ' ', ' ' . $name . ' ' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The labels of a bubble that holds only buttons: every child is a span, link or button, there
+	 * is no text of its own, and at least one child is a WPBot button (class qcld-chatbot-…).
+	 * Empty when the bubble says something.
+	 *
+	 * @param \DOMNode $node Bubble (its paragraph when it has one).
+	 * @return string[]
+	 */
+	private static function button_labels( \DOMNode $node ) {
+		$labels = array();
+		$wpbot  = false;
+		foreach ( $node->childNodes as $child ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+			if ( XML_ELEMENT_NODE !== $child->nodeType ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				if ( '' !== trim( (string) $child->nodeValue ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+					return array();
+				}
+				continue;
+			}
+			if ( ! in_array( strtolower( $child->nodeName ), array( 'span', 'a', 'button' ), true ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				return array();
+			}
+			if ( false !== strpos( ' ' . $child->getAttribute( 'class' ) . ' ' . self::inner_classes( $child ), ' qcld-chatbot-' ) ) {
+				$wpbot = true;
+			}
+			$label = trim( preg_replace( '/\s+/u', ' ', self::node_text( $child ) ) );
+			if ( '' !== $label ) {
+				$labels[] = $label;
+			}
+		}
+		return $wpbot ? $labels : array();
+	}
+
+	/**
+	 * The classes of an element's descendants, space separated (a link that wraps a WPBot button).
+	 *
+	 * @param \DOMElement $el Element.
+	 * @return string
+	 */
+	private static function inner_classes( \DOMElement $el ) {
+		$out = '';
+		foreach ( $el->getElementsByTagName( '*' ) as $inner ) {
+			$out .= ' ' . $inner->getAttribute( 'class' );
+		}
+		return $out . ' ';
 	}
 
 	/**
@@ -454,7 +629,7 @@ final class Session_Store {
 		$stored = self::count( $session_id );
 		$added  = 0;
 		foreach ( array_slice( $parsed, $stored ) as $message ) {
-			$extra = array( 'source' => 'legacy' );
+			$extra = array( 'source' => empty( $message['menu'] ) ? 'legacy' : 'menu' );
 			// A reply the engine gave through the legacy widget (Legacy\Ai_Bridge): keep its model, cost and debug view.
 			$meta = 'bot' === $message['role'] ? \QuantumCloud\Chatbot\Legacy\Ai_Bridge::claim( $session_id, $message['text'] ) : null;
 			if ( $meta ) {

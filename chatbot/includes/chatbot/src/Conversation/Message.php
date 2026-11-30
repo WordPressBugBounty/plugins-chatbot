@@ -64,6 +64,14 @@ final class Message {
 	public $history = array();
 
 	/**
+	 * Pictures or PDFs sent with the message (mime, data: base64), set by messaging channels only
+	 * (a photo sent on Telegram); never read from the website chat's request.
+	 *
+	 * @var array[]
+	 */
+	public $images = array();
+
+	/**
 	 * Page the visitor is on.
 	 *
 	 * @var string

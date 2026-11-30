@@ -48,9 +48,14 @@ final class Events {
 				'label'  => 'Start menu item clicked (object: the page; data: item, place)',
 			),
 			'typed_instead'    => array(
+				'object' => 'page',
+				'value'  => '',
+				'label'  => 'Typed instead of using the menu (object: the page)',
+			),
+			'menu_no_match'    => array(
 				'object' => '',
 				'value'  => '',
-				'label'  => 'Typed instead of using the menu',
+				'label'  => 'Answered question with no related start menu item (data: words)',
 			),
 			'livechat_closed'  => array(
 				'object' => 'agent',

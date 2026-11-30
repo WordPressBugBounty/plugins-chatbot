@@ -46,6 +46,11 @@ final class Tools {
 	const UNPUBLISH = '_wpbot_ai_unpublish';
 
 	/**
+	 * The slug Claude asked for, when WordPress had to change it (0.20.1).
+	 */
+	const AI_SLUG = '_wpbot_ai_slug';
+
+	/**
 	 * Writes per user per hour.
 	 */
 	const RATE = 600;
@@ -535,16 +540,65 @@ final class Tools {
 		if ( '' === $slug ) {
 			return null;
 		}
-		$posts = get_posts(
+		$statuses = array( 'publish', 'draft', 'pending', 'private', 'future' );
+		$posts    = get_posts(
 			array(
 				'post_type'      => Post_Type::NAME,
 				'name'           => $slug,
-				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'post_status'    => $statuses,
 				'posts_per_page' => 1,
 				'no_found_rows'  => true,
 			)
 		);
-		return $posts ? $posts[0] : null;
+		if ( $posts ) {
+			return $posts[0];
+		}
+		// WordPress changed the slug (it was taken): find the article by the slug Claude asked for.
+		$posts = get_posts(
+			array(
+				'post_type'      => Post_Type::NAME,
+				'post_status'    => $statuses,
+				'posts_per_page' => 1,
+				'no_found_rows'  => true,
+				'meta_key'       => self::AI_SLUG, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One lookup per tool call.
+				'meta_value'     => $slug, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- One lookup per tool call.
+			)
+		);
+		if ( $posts ) {
+			return $posts[0];
+		}
+		// Articles written before 0.20.1 kept no asked-for slug: slug-2 … slug-9 that Claude wrote.
+		for ( $n = 2; $n <= 9; $n++ ) {
+			$posts = get_posts(
+				array(
+					'post_type'      => Post_Type::NAME,
+					'name'           => $slug . '-' . $n,
+					'post_status'    => $statuses,
+					'posts_per_page' => 1,
+					'no_found_rows'  => true,
+				)
+			);
+			if ( $posts && self::moved_from( $posts[0], $slug ) ) {
+				return $posts[0];
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Whether an article is the one Claude asked to call $slug (WordPress added "-2" or so).
+	 *
+	 * @param \WP_Post $post Article.
+	 * @param string   $slug Asked-for slug.
+	 * @return bool
+	 */
+	public static function moved_from( $post, $slug ) {
+		$asked = (string) get_post_meta( $post->ID, self::AI_SLUG, true );
+		if ( '' !== $asked ) {
+			return $asked === $slug;
+		}
+		$last = get_post_meta( $post->ID, '_wpbot_ai_last_write', true );
+		return is_array( $last ) && ! empty( $last['hash'] ) && 1 === preg_match( '/^' . preg_quote( $slug, '/' ) . '-[2-9]$/', (string) $post->post_name );
 	}
 
 	/**
@@ -669,6 +723,12 @@ final class Tools {
 			}
 			$parent_id = (int) $parent->ID;
 		}
+		// Categories, knowledge bases, tags, parent and order travel with every kind of change (0.20.2).
+		$extras  = array(
+			'terms'  => $terms,
+			'parent' => isset( $args['parent'] ) ? $parent_id : null,
+			'order'  => isset( $args['order'] ) ? (int) $args['order'] : null,
+		);
 		$source  = isset( $args['source'] ) && is_array( $args['source'] ) ? self::clean_source( $args['source'] ) : null;
 		$excerpt = isset( $args['excerpt'] ) ? sanitize_textarea_field( (string) $args['excerpt'] ) : null;
 		$type    = isset( $args['type'] ) && in_array( $args['type'], Style_Guide::TYPES, true ) ? (string) $args['type'] : '';
@@ -690,6 +750,7 @@ final class Tools {
 					'source'  => $source,
 					'type'    => $type,
 					'human'   => (bool) $human,
+					'extras'  => $extras,
 				),
 				/* translators: %s: article title. */
 				sprintf( __( 'New version of "%s" (from Claude)', 'chatbot' ), $title )
@@ -726,6 +787,7 @@ final class Tools {
 					'content' => $content,
 					'excerpt' => $excerpt,
 					'source'  => $source,
+					'extras'  => $extras,
 					'time'    => time(),
 					'user'    => get_current_user_id(),
 				)
@@ -785,6 +847,10 @@ final class Tools {
 		if ( '' !== $type ) {
 			update_post_meta( $id, '_wpbot_article_type', $type );
 		}
+		$saved = (string) get_post_field( 'post_name', $id );
+		if ( $saved !== $slug ) {
+			update_post_meta( $id, self::AI_SLUG, $slug );
+		}
 		update_post_meta(
 			$id,
 			'_wpbot_ai_last_write',
@@ -807,13 +873,17 @@ final class Tools {
 				sprintf( __( 'Publish "%s" (new from Claude)', 'chatbot' ), $title )
 			);
 		}
-		return array(
+		$out = array(
 			'result' => $action,
 			'id'     => (int) $id,
-			'slug'   => get_post_field( 'post_name', $id ),
+			'slug'   => $saved,
 			'status' => get_post_status( $id ),
 			'edit'   => admin_url( 'post.php?post=' . (int) $id . '&action=edit' ),
 		);
+		if ( $saved !== $slug ) {
+			$out['note'] = 'WordPress changed the address to "' . $saved . '" because "' . $slug . '" is used by other content on the site. Keep using the slug "' . $slug . '": it still finds this article.';
+		}
+		return $out;
 	}
 
 	/**
@@ -1029,6 +1099,78 @@ final class Tools {
 	}
 
 	/**
+	 * Clean extras from stored change data (term ids per known taxonomy, parent, order).
+	 *
+	 * @param array $extras terms, parent, order.
+	 * @return array
+	 */
+	public static function clean_extras( array $extras ) {
+		$out   = array(
+			'terms'  => array(),
+			'parent' => isset( $extras['parent'] ) && null !== $extras['parent'] ? max( 0, (int) $extras['parent'] ) : null,
+			'order'  => isset( $extras['order'] ) && null !== $extras['order'] ? (int) $extras['order'] : null,
+		);
+		$known = array( Taxonomies::CATEGORY, Taxonomies::KB, Taxonomies::TAG );
+		foreach ( isset( $extras['terms'] ) && is_array( $extras['terms'] ) ? $extras['terms'] : array() as $taxonomy => $ids ) {
+			if ( in_array( $taxonomy, $known, true ) ) {
+				$out['terms'][ $taxonomy ] = array_values( array_map( 'intval', (array) $ids ) );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * An article's current categories, knowledge bases, tags, parent and order, for the parts a
+	 * change sets (so Undo can put them back).
+	 *
+	 * @param int   $post_id Article.
+	 * @param array $extras  The change's extras.
+	 * @return array
+	 */
+	public static function current_extras( $post_id, array $extras ) {
+		$extras = self::clean_extras( $extras );
+		$post   = get_post( $post_id );
+		$out    = array(
+			'terms'  => array(),
+			'parent' => null !== $extras['parent'] && $post ? (int) $post->post_parent : null,
+			'order'  => null !== $extras['order'] && $post ? (int) $post->menu_order : null,
+		);
+		foreach ( array_keys( $extras['terms'] ) as $taxonomy ) {
+			$ids                       = wp_get_object_terms( $post_id, $taxonomy, array( 'fields' => 'ids' ) );
+			$out['terms'][ $taxonomy ] = is_array( $ids ) ? array_values( array_map( 'intval', $ids ) ) : array();
+		}
+		return $out;
+	}
+
+	/**
+	 * Set an article's categories, knowledge bases, tags, parent and order (the parts given).
+	 *
+	 * @param int   $post_id Article.
+	 * @param array $extras  terms, parent, order.
+	 * @return void
+	 */
+	public static function apply_extras( $post_id, array $extras ) {
+		$extras = self::clean_extras( $extras );
+		foreach ( $extras['terms'] as $taxonomy => $ids ) {
+			wp_set_object_terms( $post_id, $ids, $taxonomy );
+		}
+		$data = array();
+		if ( null !== $extras['parent'] ) {
+			$data['post_parent'] = $extras['parent'];
+		}
+		if ( null !== $extras['order'] ) {
+			$data['menu_order'] = $extras['order'];
+		}
+		if ( $data ) {
+			$data['ID']    = (int) $post_id;
+			$was           = self::$writing;
+			self::$writing = true;
+			wp_update_post( $data );
+			self::$writing = $was;
+		}
+	}
+
+	/**
 	 * Apply a suggestion (owner).
 	 *
 	 * @param int $post_id Post id.
@@ -1055,6 +1197,9 @@ final class Tools {
 		}
 		if ( is_array( $proposal['source'] ) ) {
 			update_post_meta( $post_id, '_wpbot_source', $proposal['source'] );
+		}
+		if ( isset( $proposal['extras'] ) && is_array( $proposal['extras'] ) ) {
+			self::apply_extras( (int) $post_id, $proposal['extras'] );
 		}
 		update_post_meta(
 			$post_id,

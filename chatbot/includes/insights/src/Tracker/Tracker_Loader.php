@@ -163,6 +163,7 @@ final class Tracker_Loader {
 		return (array) apply_filters(
 			'qcin/default_mask_selectors',
 			array(
+				'#wp-chatbot-messages-container',
 				'.woocommerce-MyAccount-content',
 				'.woocommerce-order-details',
 				'.woocommerce-customer-details',

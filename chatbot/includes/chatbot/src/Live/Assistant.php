@@ -322,9 +322,9 @@ final class Assistant {
 		}
 		$lines = array();
 		foreach ( Conversations::transcript( $conv ) as $m ) {
-			$lines[] = ( 'user' === $m['role'] ? __( 'You', 'chatbot' ) : ( 'agent' === $m['role'] ? __( 'Our team', 'chatbot' ) : __( 'Bot', 'chatbot' ) ) ) . ': ' . wp_strip_all_tags( (string) $m['text'] );
+			$lines[] = ( 'user' === $m['role'] ? \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'you' ) : ( 'agent' === $m['role'] ? \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'our_team' ) : \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'bot' ) ) ) . ': ' . wp_strip_all_tags( (string) $m['text'] );
 		}
 		/* translators: %s: site name */
-		return (bool) wp_mail( $to, sprintf( __( 'Your chat with %s', 'chatbot' ), get_bloginfo( 'name' ) ), implode( "\n\n", $lines ) );
+		return (bool) wp_mail( $to, sprintf( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'transcript_subject' ), get_bloginfo( 'name' ) ), implode( "\n\n", $lines ) );
 	}
 }

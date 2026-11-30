@@ -104,7 +104,15 @@ if ( ! function_exists( 'qcld_wpbot_provider_models_ajax' ) ) {
 			}
 		}
 		if ( '' === $key ) {
-			wp_send_json( array( 'error' => array( 'message' => 'No API key is set.' ) ), 400 );
+			// No key saved or typed is not an error: answer 200 with an empty list so admin
+			// screens (and any stray caller) show a prompt instead of logging a 400 on load.
+			wp_send_json(
+				array(
+					'data'    => array(),
+					'message' => 'Add your API key to load the models.',
+				),
+				200
+			);
 		}
 		$response = wp_remote_get(
 			$url,

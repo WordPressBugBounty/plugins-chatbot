@@ -503,7 +503,16 @@ final class Push {
 			return 0;
 		}
 		$sent = 0;
-		foreach ( self::plan( $event, $conv ) as $item ) {
+		/**
+		 * Who is notified about a live chat event, and what (WPBot Pro: nobody for a chat an agent took
+		 * over from the bot).
+		 *
+		 * @param array[] $plan  [ [ 'agent'|'visitor', id, note ] ].
+		 * @param array   $event Event.
+		 * @param array   $conv  Conversation.
+		 */
+		$plan = apply_filters( 'qcld_wpbot_chat/live_push_plan', self::plan( $event, $conv ), $event, $conv );
+		foreach ( is_array( $plan ) ? $plan : array() as $item ) {
 			list( $who, $id, $note ) = $item;
 			$devices                 = 'agent' === $who ? self::agent_devices( $id ) : self::visitor_devices( $id );
 			foreach ( $devices as $hash => $device ) {
@@ -665,7 +674,7 @@ final class Push {
 		nocache_headers();
 		header( 'Content-Type: application/javascript; charset=utf-8' );
 		header( 'Service-Worker-Allowed: /' );
-		echo self::worker_script( rest_url( Rest::NS . '/live/push/pending' ), __( 'New reply in your chat', 'chatbot' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JavaScript, values JSON-encoded.
+		echo self::worker_script( rest_url( Rest::NS . '/live/push/pending' ), \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'reply_notification' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JavaScript, values JSON-encoded.
 		exit;
 	}
 
@@ -714,10 +723,10 @@ final class Push {
 		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$link = '' !== (string) $conv['page_url'] ? (string) $conv['page_url'] : home_url( '/' );
 		/* translators: %s: site name */
-		$subject = sprintf( __( 'New reply from %s', 'chatbot' ), $site );
+		$subject = sprintf( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'reply_from' ), $site );
 		$body    = implode( "\n\n", $replies ) . "\n\n"
 			/* translators: %s: page address */
-			. sprintf( __( 'Continue the chat: %s', 'chatbot' ), $link );
+			. sprintf( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'continue_chat' ), $link );
 		set_transient( $throttle, 1, 30 * MINUTE_IN_SECONDS );
 		return (bool) wp_mail( (string) $conv['visitor_email'], $subject, $body );
 	}

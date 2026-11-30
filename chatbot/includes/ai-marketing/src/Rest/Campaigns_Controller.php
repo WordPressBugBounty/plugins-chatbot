@@ -11,6 +11,7 @@
 namespace QuantumCloud\AiMarketing\Rest;
 
 use QuantumCloud\AiMarketing\Content\Campaigns;
+use QuantumCloud\AiMarketing\Content\Email_Writer;
 use QuantumCloud\AiMarketing\Content\Templates;
 use QuantumCloud\AiMarketing\Sending\Queue;
 use WP_Error;
@@ -39,6 +40,7 @@ final class Campaigns_Controller {
 			array( '/campaigns', WP_REST_Server::READABLE, 'index', $view ),
 			array( '/campaigns', WP_REST_Server::CREATABLE, 'create', $use ),
 			array( '/campaigns/recipients', WP_REST_Server::CREATABLE, 'recipients', $view ),
+			array( '/campaigns/ai-write', WP_REST_Server::CREATABLE, 'ai_write', $use ),
 			array( '/campaigns/' . $id, WP_REST_Server::READABLE, 'show', $view ),
 			array( '/campaigns/' . $id, 'PATCH', 'update', $use ),
 			array( '/campaigns/' . $id, WP_REST_Server::DELETABLE, 'delete', $use ),
@@ -98,6 +100,18 @@ final class Campaigns_Controller {
 	public static function create( WP_REST_Request $request ) {
 		$saved = Campaigns::save( 0, Audience_Controller::body( $request ) );
 		return is_wp_error( $saved ) ? $saved : new WP_REST_Response( $saved, 201 );
+	}
+
+	/**
+	 * POST /campaigns/ai-write { brief, style }: a subject, preview text and body written by AI.
+	 * Nothing is saved; the screen puts the result into the editor.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array|WP_Error
+	 */
+	public static function ai_write( WP_REST_Request $request ) {
+		$body = Audience_Controller::body( $request );
+		return Email_Writer::write( isset( $body['brief'] ) ? (string) $body['brief'] : '', isset( $body['style'] ) ? sanitize_key( (string) $body['style'] ) : 'professional' );
 	}
 
 	/**

@@ -35,6 +35,19 @@ class Meta_Graph {
 	const HOST = 'https://graph.facebook.com';
 
 	/**
+	 * Host and version for Instagram accounts connected with Instagram Login
+	 * (Business Login for Instagram). Same container → status → media_publish flow.
+	 * Sources: https://developers.facebook.com/documentation/instagram-platform/content-publishing
+	 * and .../instagram-api-with-instagram-login/get-started (checked 27 November 2026).
+	 */
+	const IG_HOST = 'https://graph.instagram.com';
+
+	/**
+	 * API version in Meta's Instagram Login docs.
+	 */
+	const IG_VERSION = 'v27.0';
+
+	/**
 	 * Error codes that mean the token is expired or revoked.
 	 *
 	 * @var int[]
@@ -83,6 +96,18 @@ class Meta_Graph {
 	public function call( $method, $path, Target $target, array $fields = array() ) {
 		$headers = array( 'Authorization' => 'Bearer ' . $target->token() );
 		$query   = array();
+		if ( 'instagram_login' === $target->api() ) {
+			// graph.instagram.com: token in the header, no appsecret_proof.
+			if ( 'GET' === $method ) {
+				$query  = $fields;
+				$fields = array();
+			}
+			$url = self::IG_HOST . '/' . self::IG_VERSION . $path;
+			if ( array() !== $query ) {
+				$url .= '?' . http_build_query( $query, '', '&' );
+			}
+			return $this->transport->request( $method, $url, $headers, $fields );
+		}
 		if ( '' !== $target->app_secret() ) {
 			$query['appsecret_proof'] = hash_hmac( 'sha256', $target->token(), $target->app_secret() );
 		}

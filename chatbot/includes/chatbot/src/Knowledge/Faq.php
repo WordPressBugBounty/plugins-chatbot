@@ -139,7 +139,7 @@ final class Faq {
 			return $sources;
 		}
 		$sources[ self::SOURCE ] = array(
-			'label' => __( 'FAQ', 'chatbot' ),
+			'label' => \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'faq_button' ),
 			'count' => static function () {
 				return count( self::entries() );
 			},
@@ -228,7 +228,7 @@ final class Faq {
 		if ( '' === $text ) {
 			return null;
 		}
-		$entries = self::entries( '' !== $language ? $language : get_locale() );
+		$entries = self::entries( '' !== $language ? $language : \QuantumCloud\Chatbot\Settings\Options::locale() );
 		if ( ! $entries ) {
 			$entries = self::entries();
 		}

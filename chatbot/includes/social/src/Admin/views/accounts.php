@@ -113,7 +113,7 @@ foreach ( $qcsoc_accounts as $qcsoc_account ) {
 						<td class="qcsoc-right">
 							<?php if ( $qcsoc_manage ) : ?>
 								<?php if ( 'expired' === $qcsoc_row['status'] && in_array( $qcsoc_row['network'], array( 'facebook', 'instagram', 'threads' ), true ) ) : ?>
-									<a class="button button-primary" href="<?php echo esc_url( Admin_Controller::url( 'connect', array( 'network' => 'threads' === $qcsoc_row['network'] ? 'threads' : 'meta' ) ) ); ?>"><?php esc_html_e( 'Reconnect', 'chatbot' ); ?></a>
+									<a class="button button-primary" href="<?php echo esc_url( Admin_Controller::url( 'connect', array( 'network' => 'threads' === $qcsoc_row['network'] ? 'threads' : ( 0 === strpos( (string) $qcsoc_row['login'], \QuantumCloud\Social\Accounts\Connector::IG_LOGIN ) ? 'instagram' : 'meta' ) ) ) ); ?>"><?php esc_html_e( 'Reconnect', 'chatbot' ); ?></a>
 								<?php endif; ?>
 								<button type="button" class="button-link qcsoc-danger" data-qcsoc-disconnect><?php esc_html_e( 'Disconnect', 'chatbot' ); ?></button>
 							<?php endif; ?>

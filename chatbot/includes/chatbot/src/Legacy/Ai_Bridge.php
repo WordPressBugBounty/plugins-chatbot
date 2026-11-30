@@ -542,7 +542,7 @@ final class Ai_Bridge {
 		if ( ! empty( $reply->data['form_title'] ) && ! empty( $reply->data['form_entry'] ) ) {
 			$html .= '<div class="ai-form-summary-card"><p>' . esc_html(
 				/* translators: %s: AI Action (form) title. */
-				sprintf( __( 'Thanks, your details for "%s" were sent.', 'chatbot' ), (string) $reply->data['form_title'] )
+				sprintf( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'form_sent' ), (string) $reply->data['form_title'] )
 			) . '</p></div>';
 		}
 		if ( ! empty( $reply->data['cards'] ) && is_array( $reply->data['cards'] ) ) {
@@ -570,7 +570,7 @@ final class Ai_Bridge {
 				$links[] = '<a href="' . esc_url( $citation['url'] ) . '" target="_blank" rel="noopener">' . esc_html( '' !== (string) $citation['title'] ? (string) $citation['title'] : (string) $citation['url'] ) . '</a>';
 			}
 			if ( $links ) {
-				$html .= '<div class="qcld-wpbot-citations"><p><em>' . esc_html__( 'Sources:', 'chatbot' ) . '</em><br>' . implode( '<br>', $links ) . '</p></div>';
+				$html .= '<div class="qcld-wpbot-citations"><p><em>' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'sources' ) ) . '</em><br>' . implode( '<br>', $links ) . '</p></div>';
 			}
 		}
 		if ( ! empty( $reply->data['choices'] ) && is_array( $reply->data['choices'] ) ) {
@@ -602,7 +602,7 @@ final class Ai_Bridge {
 		if ( '' === $buttons ) {
 			return '';
 		}
-		$hint = ! empty( $choices['multiple'] ) ? '<p class="qcld-wpbot-choices-hint"><small>' . esc_html__( 'You can choose more than one.', 'chatbot' ) . '</small></p>' : '';
+		$hint = ! empty( $choices['multiple'] ) ? '<p class="qcld-wpbot-choices-hint"><small>' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'choose_several' ) ) . '</small></p>' : '';
 		return '<div class="qcld-wpbot-choices" data-field="' . esc_attr( isset( $choices['field'] ) ? (string) $choices['field'] : '' ) . '"' . ( ! empty( $choices['multiple'] ) ? ' data-multiple="1"' : '' ) . '>' . $hint . $buttons . '</div>';
 	}
 
@@ -615,18 +615,7 @@ final class Ai_Bridge {
 	 * @return string
 	 */
 	public static function related_html( Reply $reply ) {
-		$ids = array();
-		foreach ( isset( $reply->data['next_steps'] ) ? (array) $reply->data['next_steps'] : array() as $step ) {
-			if ( is_array( $step ) && isset( $step['type'], $step['id'] ) && 'related' === $step['type'] ) {
-				$ids[] = (string) $step['id'];
-			}
-		}
-		$buttons = $ids ? \QuantumCloud\Chatbot\Menu\Menu_Items::render_ids( $ids ) : '';
-		if ( '' === $buttons ) {
-			return '';
-		}
-		$more = \QuantumCloud\Chatbot\Menu\Menu_Matcher::settings()['more'] ? '<span class="qcld-chatbot-wildcard qcld_back_to_start" data-wildcart="back">' . esc_html__( 'More options', 'chatbot' ) . '</span>' : '';
-		return '<div class="qcld-wpbot-related"><p class="qcld-wpbot-related-title">' . esc_html__( 'Related', 'chatbot' ) . '</p>' . $buttons . $more . '</div>';
+		return \QuantumCloud\Chatbot\Menu\Menu_Next::html( isset( $reply->data['next_steps'] ) ? (array) $reply->data['next_steps'] : array() );
 	}
 
 	/**

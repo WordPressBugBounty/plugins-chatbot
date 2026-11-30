@@ -57,13 +57,13 @@ final class Social_Http {
 		$data   = is_array( $data ) ? $data : array();
 		if ( $status < 200 || $status >= 300 || isset( $data['error'] ) ) {
 			$error = isset( $data['error'] ) && is_array( $data['error'] ) ? $data['error'] : array();
-			$text  = isset( $error['message'] ) ? (string) $error['message'] : ( isset( $data['error_description'] ) ? (string) $data['error_description'] : (string) $status );
+			$text  = isset( $error['message'] ) ? (string) $error['message'] : ( isset( $data['error_description'] ) ? (string) $data['error_description'] : ( isset( $data['error_message'] ) ? (string) $data['error_message'] : (string) $status ) );
 			return new WP_Error(
 				'qcld_wpbot_core_social_api',
 				self::scrub( $text ),
 				array(
 					'status' => $status,
-					'code'   => isset( $error['code'] ) ? (int) $error['code'] : 0,
+					'code'   => isset( $error['code'] ) ? (int) $error['code'] : ( isset( $data['code'] ) ? (int) $data['code'] : 0 ),
 				)
 			);
 		}
@@ -81,7 +81,7 @@ final class Social_Http {
 			array(
 				'/(access_token|appsecret_proof|client_secret|code|code_verifier|refresh_token|fb_exchange_token|input_token)=([^&\s"\']+)/i',
 				'/\b(Bearer|OAuth|Basic)\s+[A-Za-z0-9\-._~+\/]+=*/i',
-				'/\bEAA[A-Za-z0-9]{20,}/',
+				'/\b(?:EAA|IGAA|IGQV)[A-Za-z0-9_\-]{20,}/',
 			),
 			array( '$1=[redacted]', '$1 [redacted]', '[redacted]' ),
 			(string) $text

@@ -52,6 +52,7 @@
 			started: 'New conversation started',
 			saved: 'Chat saved as a text file',
 			you: 'You',
+			more: 'More options',
 		},
 		window.qcwStrings || {}
 	);
@@ -64,6 +65,7 @@
 		text: '<svg viewBox="0 0 24 24"><path d="M4 19 9 5l5 14M6 14h6M15 19l3-8 3 8M16 16.5h4"/></svg>',
 		lang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
 		person: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+		link: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
 	};
 
 	function el( tag, attrs, html ) {
@@ -491,6 +493,18 @@
 			if ( list.indexOf( 'person' ) > -1 ) {
 				html += ( html ? '<div class="qcw-sep"></div>' : '' ) + mi( 'person', T.person );
 			}
+			var links = [];
+			try {
+				links = JSON.parse( menu.getAttribute( 'data-links' ) || '[]' );
+			} catch ( err ) {
+				links = [];
+			}
+			links.forEach( function ( link, i ) {
+				var a = el( 'a', { class: 'qcw-mi', role: 'menuitem', href: link.url, target: '_blank', rel: 'noopener' } );
+				a.innerHTML = ICON.link + '<span></span>';
+				a.lastChild.textContent = link.label;
+				html += ( 0 === i && html ? '<div class="qcw-sep"></div>' : '' ) + a.outerHTML;
+			} );
 			menu.innerHTML = html;
 		}
 		function placeMenu() {
@@ -746,7 +760,43 @@
 					}
 				} );
 				body.scrollTop = body.scrollHeight;
+				moreFallback();
 			} ).observe( list, { childList: true, subtree: true } );
+		}
+
+		/* ---------- "More options" for items that always wait (WPBot Free has no button script) ---------- */
+		function moreFallback() {
+			if ( window.qcldChatButtonsReady || ! list ) {
+				return;
+			}
+			Array.prototype.forEach.call( list.querySelectorAll( 'li' ), function ( li ) {
+				if ( li.getAttribute( 'data-qcw-more' ) || li.querySelector( '.qcld-chat-more' ) ) {
+					return;
+				}
+				var forced = li.querySelectorAll( 'span[data-qcld-menu][data-qcld-more]' );
+				if ( ! forced.length ) {
+					return;
+				}
+				li.setAttribute( 'data-qcw-more', '1' );
+				Array.prototype.forEach.call( forced, function ( n ) {
+					n.hidden = true;
+				} );
+				var shown = Array.prototype.filter.call( li.querySelectorAll( 'span[data-qcld-menu]' ), function ( n ) {
+					return ! n.hidden;
+				} );
+				var more = el( 'span', { class: 'qcld-chat-more', role: 'button', tabindex: '0' } );
+				more.textContent = T.more;
+				more.addEventListener( 'click', function ( e ) {
+					e.preventDefault();
+					e.stopPropagation();
+					Array.prototype.forEach.call( forced, function ( n ) {
+						n.hidden = false;
+					} );
+					more.remove();
+				} );
+				var anchor = shown.length ? shown[ shown.length - 1 ] : forced[ 0 ];
+				anchor.parentNode.insertBefore( more, shown.length ? anchor.nextSibling : anchor );
+			} );
 		}
 
 		/* ---------- guidance: Popular on this page, Try asking, suggestions while typing, finish-my-question, nudge ---------- */
@@ -773,11 +823,11 @@
 			return ( node.textContent || '' ).replace( /\s+/g, ' ' ).trim();
 		}
 		// Count a start menu click for this page (ranks "Popular on this page"; no personal data).
-		function report( label, place ) {
-			if ( ! D.click || ! label ) {
+		function report( label, place, by ) {
+			if ( ! D.click || ( ! label && 'typed' !== place ) ) {
 				return;
 			}
-			var payload = JSON.stringify( { label: label.slice( 0, 200 ), page: D.page || 0, place: place } );
+			var payload = JSON.stringify( { label: label.slice( 0, 200 ), page: D.page || 0, place: place, by: by || '' } );
 			try {
 				if ( navigator.sendBeacon && navigator.sendBeacon( D.click, new Blob( [ payload ], { type: 'application/json' } ) ) ) {
 					return;
@@ -792,9 +842,62 @@
 			if ( ! b || ! root.contains( b ) || b.closest( '.qcw-suggest, .qcw-allitems' ) ) {
 				return;
 			}
-			var place = b.closest( '.qcw-page-card' ) ? 'page' : b.closest( '.qcw-nudge' ) ? 'nudge' : b.closest( '.qcw-chipbar' ) ? 'bar' : 'chat';
-			report( labelOf( b ), place );
+			if ( 'no' === b.getAttribute( 'data-live' ) ) {
+				return;
+			}
+			// Related buttons say what chose them (the AI check, the AI's answer or keywords).
+			report( labelOf( b ), placeOf( b ), b.getAttribute( 'data-qcld-by' ) || '' );
 		} );
+		// Where a click came from (Start Menu report): the page card, the nudge, the bottom bar, the
+		// related buttons after an answer, an escalation or handoff offer, a button a page rule moved
+		// first, or the start menu itself.
+		function placeOf( b ) {
+			if ( b.closest( '.qcw-page-card' ) ) {
+				return 'page';
+			}
+			if ( b.closest( '.qcw-nudge' ) ) {
+				return 'nudge';
+			}
+			if ( b.closest( '.qcw-chipbar' ) ) {
+				return 'bar';
+			}
+			if ( b.closest( '.qcld-wpbot-related' ) ) {
+				return 'related';
+			}
+			if ( b.closest( '.qcld-wpbot-live-offer, .qcld-wpbot-handoff' ) ) {
+				return 'offer';
+			}
+			if ( b.hasAttribute( 'data-qcld-rule' ) ) {
+				return 'rule';
+			}
+			if ( b.hasAttribute( 'data-qcld-menu' ) ) {
+				return 'start';
+			}
+			return 'chat';
+		}
+		// Typed instead: once per chat, the visitor types while the last message still shows start
+		// menu or related buttons they didn't use.
+		function typedOverMenu() {
+			if ( ! D.click || ! list ) {
+				return;
+			}
+			try {
+				if ( window.sessionStorage && sessionStorage.getItem( 'qcwTyped' ) ) {
+					return;
+				}
+			} catch ( e ) {}
+			var items = list.querySelectorAll( 'li' );
+			var last = items.length ? items[ items.length - 1 ] : null;
+			if ( ! last || ! last.querySelector( '[data-qcld-menu], .qcld-wpbot-related [class*="qcld-chatbot-"]' ) ) {
+				return;
+			}
+			try {
+				if ( window.sessionStorage ) {
+					sessionStorage.setItem( 'qcwTyped', '1' );
+				}
+			} catch ( e ) {}
+			report( '', 'typed' );
+		}
 		// Press the conversation script's own button with this label (its click handlers run it).
 		function press( label, place ) {
 			var pool = [];
@@ -990,24 +1093,52 @@
 				}
 			} );
 			document.addEventListener( 'click', function ( e ) {
-				if ( ! pop.hidden && ! pop.contains( e.target ) && e.target !== tryBtn && ! ( tryBtn && tryBtn.contains( e.target ) ) && e.target !== editor ) {
+				if ( ! pop.hidden && ! pop.contains( e.target ) && e.target !== tryBtn && ! ( tryBtn && tryBtn.contains( e.target ) ) && e.target !== editor && ! ( e.target.closest && e.target.closest( '.qcld-chatbot-ask' ) ) ) {
 					closePop();
 				}
 			} );
 		}
 		// Try asking: only on tap, only this page's strict suggestions.
-		if ( tryBtn && suggest ) {
+		if ( tryBtn ) {
 			tryBtn.addEventListener( 'click', function () {
 				if ( pop && ! pop.hidden && 'try' === pop.getAttribute( 'data-place' ) ) {
 					closePop();
 					return;
 				}
-				openPop( suggest.getAttribute( 'data-try-title' ) || '', Array.prototype.map.call( suggest.children, function ( n ) {
+				// This page's suggestions (menu items), then the approved suggested questions (SR4).
+				var tries = suggest ? Array.prototype.map.call( suggest.children, function ( n ) {
 					return { t: labelOf( n ), m: 1 };
-				} ), 'try' );
+				} ) : [];
+				asks.forEach( function ( q ) {
+					tries.push( { t: String( q ) } );
+				} );
+				openPop( tryBtn.getAttribute( 'title' ) || '', tries, 'try' );
 				tryBtn.setAttribute( 'aria-expanded', 'true' );
 			} );
 		}
+		// "Ask a question" (start menu item on new sites with AI answers): the cursor goes to the message
+		// box and up to 3 example questions show (approved suggested questions, else FAQ questions).
+		var asks = [];
+		try {
+			asks = JSON.parse( root.getAttribute( 'data-qcw-ask' ) || '[]' ) || [];
+		} catch ( e ) {}
+		root.addEventListener( 'click', function ( e ) {
+			var b = e.target.closest ? e.target.closest( '.qcld-chatbot-ask' ) : null;
+			if ( ! b || ! root.contains( b ) || ! editor ) {
+				return;
+			}
+			e.preventDefault();
+			editor.focus();
+			var examples = asks.length ? asks : phrases.filter( function ( p2 ) {
+				return ! p2.m;
+			} );
+			examples = examples.slice( 0, 3 ).map( function ( p2 ) {
+				return { t: p2.t || String( p2 ) };
+			} );
+			if ( examples.length ) {
+				openPop( b.getAttribute( 'data-qcld-ask-title' ) || '', examples, 'try' );
+			}
+		} );
 		// Suggestions while typing: phrases that contain every word typed (three letters or more).
 		function matches( q ) {
 			var words = q.toLowerCase().split( /\s+/ ).filter( function ( w ) {
@@ -1186,10 +1317,20 @@
 		}
 		if ( sendBtn ) {
 			sendBtn.addEventListener( 'click', sendEffect );
+			sendBtn.addEventListener(
+				'click',
+				function () {
+					if ( editor && '' !== editor.value.trim() ) {
+						typedOverMenu();
+					}
+				},
+				true
+			);
 		}
 		if ( editor ) {
 			editor.addEventListener( 'keydown', function ( e ) {
 				if ( 'Enter' === e.key && ! e.shiftKey && '' !== editor.value.trim() ) {
+					typedOverMenu();
 					sendEffect();
 				}
 			} );
