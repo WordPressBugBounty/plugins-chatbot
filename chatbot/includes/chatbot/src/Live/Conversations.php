@@ -418,26 +418,31 @@ final class Conversations {
 	 * @return array
 	 */
 	public static function summary( array $conv ) {
+		// What the chat knows about this address (rule 8): status and source for the agent.
+		$lead = '' !== (string) $conv['visitor_email'] ? \QuantumCloud\Chatbot\Leads\Lead_Records::get( (string) $conv['visitor_email'] ) : array();
 		return array(
-			'id'          => (int) $conv['id'],
-			'status'      => (string) $conv['status'],
-			'channel'     => (string) $conv['channel'],
-			'department'  => (string) $conv['department'],
-			'agent_id'    => (int) $conv['agent_id'],
-			'agent_name'  => (int) $conv['agent_id'] ? Agents::name( (int) $conv['agent_id'] ) : '',
-			'visitor'     => '' !== $conv['visitor_name'] ? (string) $conv['visitor_name'] : __( 'Visitor', 'chatbot' ),
-			'email'       => (string) $conv['visitor_email'],
-			'user_id'     => (int) $conv['user_id'],
-			'page_url'    => (string) $conv['page_url'],
-			'page_title'  => (string) $conv['page_title'],
-			'reason'      => (string) $conv['reason'],
-			'queued_at'   => (string) $conv['queued_at'],
-			'updated'     => (string) $conv['updated'],
-			'rating'      => (int) $conv['rating'],
-			'last_event'  => (int) $conv['last_event_id'],
-			'visitor_key' => (string) $conv['visitor_key'],
-			'flags'       => isset( $conv['flags'] ) ? array_values( array_filter( explode( ',', (string) $conv['flags'] ) ) ) : array(),
-			'imported'    => ! empty( $conv['imported'] ),
+			'lead_status'  => isset( $lead['status'] ) ? (string) $lead['status'] : '',
+			'lead_source'  => isset( $lead['source'] ) ? (string) $lead['source'] : '',
+			'lead_consent' => isset( $lead['consent'] ) ? (string) $lead['consent'] : '',
+			'id'           => (int) $conv['id'],
+			'status'       => (string) $conv['status'],
+			'channel'      => (string) $conv['channel'],
+			'department'   => (string) $conv['department'],
+			'agent_id'     => (int) $conv['agent_id'],
+			'agent_name'   => (int) $conv['agent_id'] ? Agents::name( (int) $conv['agent_id'] ) : '',
+			'visitor'      => '' !== $conv['visitor_name'] ? (string) $conv['visitor_name'] : __( 'Visitor', 'chatbot' ),
+			'email'        => (string) $conv['visitor_email'],
+			'user_id'      => (int) $conv['user_id'],
+			'page_url'     => (string) $conv['page_url'],
+			'page_title'   => (string) $conv['page_title'],
+			'reason'       => (string) $conv['reason'],
+			'queued_at'    => (string) $conv['queued_at'],
+			'updated'      => (string) $conv['updated'],
+			'rating'       => (int) $conv['rating'],
+			'last_event'   => (int) $conv['last_event_id'],
+			'visitor_key'  => (string) $conv['visitor_key'],
+			'flags'        => isset( $conv['flags'] ) ? array_values( array_filter( explode( ',', (string) $conv['flags'] ) ) ) : array(),
+			'imported'     => ! empty( $conv['imported'] ),
 		);
 	}
 }

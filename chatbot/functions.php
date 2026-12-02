@@ -765,7 +765,7 @@ if ( ! function_exists( 'qcld_wb_chatbot_support_email' ) ) {
 
 		//Starting messaging and status.
 		$response['status'] = 'fail';
-		$response['message'] = str_replace('\\', '', wp_kses_post(get_option('qlcd_wp_chatbot_email_fail')));
+		$response['message'] = wp_kses_post( qcld_wpbot_option_text( 'qlcd_wp_chatbot_email_fail', __( 'Sorry, the email could not be sent. Please try again later.', 'chatbot' ) ) );
 
 		if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
 			$response['message'] = wp_kses_post(wpb_randmom_message_handle(unserialize(get_option('qlcd_wp_chatbot_invalid_email'))));
@@ -895,16 +895,121 @@ if ( ! function_exists( 'qcld_wb_chatbot_support_email' ) ) {
 			$body      = $bodyContent;
 			$headers   = array();
 			$headers[] = 'Content-Type: text/html; charset=UTF-8';
-			$headers[] = 'From: ' . esc_html( $name ) . ' <' . esc_html( $fromEmail ) . '>';
-			$headers[] = 'Reply-To: ' . esc_html( $name ) . ' <' . esc_html( $email ) . '>';
+			$headers[] = 'From: ' . qcld_wpbot_mail_display_name( $name ) . ' <' . esc_html( $fromEmail ) . '>';
+			$headers[] = 'Reply-To: ' . qcld_wpbot_mail_display_name( $name ) . ' <' . esc_html( $email ) . '>';
 			$result    = wp_mail( $to, $subject, $body, $headers );
 			if ( $result ) {
 				$response['status'] = 'success';
-				$response['message'] = str_replace('\\', '', wp_kses_post(get_option('qlcd_wp_chatbot_email_sent')));
+				$response['message'] = wp_kses_post( qcld_wpbot_option_text( 'qlcd_wp_chatbot_email_sent', __( 'Your email was sent successfully. Thanks!', 'chatbot' ) ) );
 			}
 		}
 		echo wp_json_encode($response);
 		die();
+	}
+}
+if ( ! function_exists( 'qcld_wpbot_notify_new_lead' ) ) {
+	/**
+	 * Tell the ChatBot address about a new lead (lead capture plan, bug 4). Paths that already email the
+	 * owner (Send us a message, callback, AI Actions, forms, live chat, tickets) are skipped, and one
+	 * address or phone is reported at most once a day. Notifications can turn it off or digest it
+	 * (catalog item chatbot_new_lead, a daily digest by default).
+	 *
+	 * @param array $lead The qcld_wpbot_chat/lead_captured payload.
+	 * @return void
+	 */
+	function qcld_wpbot_notify_new_lead( $lead ) {
+		if ( ! is_array( $lead ) ) {
+			return;
+		}
+		$source = isset( $lead['source'] ) ? (string) $lead['source'] : '';
+		if ( in_array( $source, array( 'send_email', 'callback', 'ai_action', 'form', 'live_chat', 'ticket' ), true ) ) {
+			return;
+		}
+		$email = isset( $lead['email'] ) ? sanitize_email( (string) $lead['email'] ) : '';
+		$phone = isset( $lead['phone'] ) ? sanitize_text_field( (string) $lead['phone'] ) : '';
+		$who   = '' !== $email ? $email : $phone;
+		if ( '' === $who ) {
+			return;
+		}
+		$once = 'qcld_wpbot_new_lead_' . md5( strtolower( $who ) );
+		if ( get_transient( $once ) ) {
+			return;
+		}
+		set_transient( $once, 1, DAY_IN_SECONDS );
+		$to = trim( (string) get_option( 'qlcd_wp_chatbot_admin_email', '' ) );
+		$to = '' !== $to ? $to : (string) get_option( 'admin_email' );
+
+		$name = isset( $lead['name'] ) ? sanitize_text_field( (string) $lead['name'] ) : '';
+		// Where in the chat, in words (reviewer, 30 November 2026: the email showed raw keys).
+		$wheres  = array(
+			'greeting'     => __( 'The greeting', 'chatbot' ),
+			'after_help'   => __( 'Asked after the bot helped', 'chatbot' ),
+			'chat_form'    => __( 'The form before the chat', 'chatbot' ),
+			'thumbs_up'    => __( 'Thumbs up (coupon)', 'chatbot' ),
+			'email_answer' => __( 'Email me this answer', 'chatbot' ),
+			'transcript'   => __( 'A copy of the conversation', 'chatbot' ),
+			'exit_survey'  => __( 'Exit survey', 'chatbot' ),
+			'subscription' => __( 'Email subscription', 'chatbot' ),
+		);
+		$where   = isset( $wheres[ $source ] ) ? $wheres[ $source ] : __( 'The chat', 'chatbot' );
+		$consent = isset( $lead['consent'] ) && 'marketing' === $lead['consent'] ? __( 'Subscribed to emails', 'chatbot' ) : __( 'Contact only (no newsletters)', 'chatbot' );
+		$rows    = array(
+			__( 'Name', 'chatbot' )    => '' !== $name ? $name : '-',
+			__( 'Email', 'chatbot' )   => '' !== $email ? $email : '-',
+			__( 'Phone', 'chatbot' )   => '' !== $phone ? $phone : '-',
+			__( 'Where', 'chatbot' )   => $where,
+			__( 'Consent', 'chatbot' ) => $consent,
+			__( 'Page', 'chatbot' )    => isset( $lead['url'] ) ? esc_url_raw( (string) $lead['url'] ) : '',
+		);
+		if ( ! empty( $lead['answer'] ) ) {
+			$rows[ __( 'Exit survey answer', 'chatbot' ) ] = sanitize_text_field( (string) $lead['answer'] );
+		}
+		$body = '<p>' . esc_html__( 'A visitor left their details in the chat.', 'chatbot' ) . '</p><table cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-family:sans-serif;font-size:14px">';
+		foreach ( $rows as $label => $value ) {
+			$body .= '<tr><td style="color:#555;padding-right:16px"><strong>' . esc_html( $label ) . '</strong></td><td>' . esc_html( $value ) . '</td></tr>';
+		}
+		$body .= '</table>';
+		$site  = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
+		/* translators: %s: site name. */
+		wp_mail( $to, sprintf( __( 'New lead from the chat on %s', 'chatbot' ), $site ), $body, array( 'Content-Type: text/html; charset=UTF-8' ) );
+	}
+	add_action( 'qcld_wpbot_chat/lead_captured', 'qcld_wpbot_notify_new_lead', 20 ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WPBot hook.
+}
+if ( ! function_exists( 'qcld_wpbot_save_phone_lead' ) ) {
+	/**
+	 * Save a callback phone number to User Data (wpbot_subscription), once per number, and send it to
+	 * AI Marketing as a contact lead (lead capture plan, bug 3: the callback phone was only emailed).
+	 *
+	 * @param string $name  Visitor name.
+	 * @param string $phone Phone number.
+	 * @param string $url   Page the chat was on.
+	 * @return bool Whether a new row was added.
+	 */
+	function qcld_wpbot_save_phone_lead( $name, $phone, $url = '' ) {
+		global $wpdb;
+		$phone = substr( preg_replace( '/[^0-9+()\-. ]/', '', (string) $phone ), 0, 40 );
+		if ( '' === trim( $phone ) ) {
+			return false;
+		}
+		do_action( 'qcld_wpbot_chat/lead_captured', array( 'name' => (string) $name, 'phone' => $phone, 'url' => (string) $url, 'channel' => 'web', 'consent' => 'contact', 'source' => 'callback' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WPBot hook.
+		$table     = $wpdb->prefix . 'wpbot_subscription';
+		$table_sql = '`' . esc_sql( $table ) . '`';
+		$exists    = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table_sql} WHERE phone = %s LIMIT 1", $phone ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		if ( null !== $exists ) {
+			return false;
+		}
+		return (bool) $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			$table,
+			array(
+				'date'       => current_time( 'mysql' ),
+				'name'       => sanitize_text_field( (string) $name ),
+				'email'      => '',
+				'phone'      => $phone,
+				'url'        => esc_url_raw( (string) $url ),
+				'user_agent' => isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '',
+			),
+			array( '%s', '%s', '%s', '%s', '%s', '%s' )
+		);
 	}
 }
 if ( ! function_exists( 'qcld_wpbot_save_email_lead' ) ) {
@@ -926,7 +1031,7 @@ if ( ! function_exists( 'qcld_wpbot_save_email_lead' ) ) {
 			return false;
 		}
 		// AI Marketing: a contact request, not a subscription (kept as a lead, never emailed until they opt in).
-		do_action( 'qcld_wpbot_chat/lead_captured', array( 'name' => (string) $name, 'email' => $email, 'url' => (string) $url, 'channel' => 'web', 'consent' => 'contact' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WPBot hook.
+		do_action( 'qcld_wpbot_chat/lead_captured', array( 'name' => (string) $name, 'email' => $email, 'url' => (string) $url, 'channel' => 'web', 'consent' => 'contact', 'source' => 'send_email' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WPBot hook.
 		$table     = $wpdb->prefix . 'wpbot_subscription';
 		$table_sql = '`' . esc_sql( $table ) . '`';
 		$exists    = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table_sql} WHERE email = %s LIMIT 1", $email ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
@@ -976,6 +1081,7 @@ if ( ! function_exists( 'qcld_wb_chatbot_support_phone' ) ) {
 			echo wp_json_encode( $response );
 		} else {
 			$phone = $matches[0];
+			qcld_wpbot_save_phone_lead( $name, $phone, (string) wp_get_referer() );
 
 			$subject = ( get_option( 'qlcd_wp_chatbot_callback_email_sub' ) != '' ? maybe_unserialize( get_option( 'qlcd_wp_chatbot_callback_email_sub' ) ) : 'WPBot Support Mail Request for Callback' );
 
@@ -1006,7 +1112,7 @@ if ( ! function_exists( 'qcld_wb_chatbot_support_phone' ) ) {
 
 			//Starting messaging and status.
 			$response['status']  = 'fail';
-			$response['message'] = str_replace( '\\', '', wp_kses_post( get_option( 'qlcd_wp_chatbot_phone_fail' ) ) );
+			$response['message'] = wp_kses_post( qcld_wpbot_option_text( 'qlcd_wp_chatbot_phone_fail', __( 'Sorry! I could not collect your phone number!', 'chatbot' ) ) );
 			$primary_color = '#5b4e96';
 			$site_name     = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ); // Plain text: email subjects showed &amp;.
 			$site_url      = site_url();
@@ -1105,12 +1211,12 @@ if ( ! function_exists( 'qcld_wb_chatbot_support_phone' ) ) {
 			$body         = $bodyContent;
 			$headers      = array();
 			$headers[]    = 'Content-Type: text/html; charset=UTF-8';
-			$headers[]    = 'From: ' . esc_html( $name ) . ' <' . esc_html( $fromEmail ) . '>';
-			$headers[]    = 'Reply-To: ' . esc_html( $name ) . ' <' . esc_html( $replyto ) . '>';
+			$headers[]    = 'From: ' . qcld_wpbot_mail_display_name( $name ) . ' <' . esc_html( $fromEmail ) . '>';
+			$headers[]    = 'Reply-To: ' . qcld_wpbot_mail_display_name( $name ) . ' <' . esc_html( $replyto ) . '>';
 			$result       = wp_mail( $to, $subject, $body, $headers );
 			if ( $result ) {
 				$response['status']  = 'success';
-				$response['message'] = str_replace( '\\', '', wp_kses_post( get_option( 'qlcd_wp_chatbot_phone_sent' ) ) );
+				$response['message'] = wp_kses_post( qcld_wpbot_option_text( 'qlcd_wp_chatbot_phone_sent', __( 'Thanks for your phone number. We will call you back soon!', 'chatbot' ) ) );
 			}
 			if ( ob_get_length() ) {
 				ob_clean();

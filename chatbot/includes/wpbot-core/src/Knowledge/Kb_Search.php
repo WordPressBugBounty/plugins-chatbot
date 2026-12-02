@@ -90,15 +90,49 @@ final class Kb_Search {
 		// Without labels only public knowledge is searched; false searches everything (admin tools).
 		$labels     = array_key_exists( 'labels', $args ) && false === $args['labels'] ? null : Kb_Access::clean( isset( $args['labels'] ) ? (array) $args['labels'] : array( Kb_Access::PUBLIC_LABEL ) );
 		$candidates = self::candidates( $query, $keywords, self::type_sql( $types, $exclude ), null !== $vector ? $model : '', $scan, $labels );
-		return self::rank(
+		// Rank a few more than asked: posts left out of the knowledge base are dropped after ranking.
+		$ranked = self::rank(
 			$candidates,
 			$vector,
 			$keywords,
 			array(
-				'top_k'     => $top_k,
+				'top_k'     => min( 200, $top_k * 3 + 10 ),
 				'min_score' => isset( $args['min_score'] ) ? (float) $args['min_score'] : ( null !== $vector ? 0.3 : 0.0 ),
 				'model'     => $model,
 				'weights'   => isset( $args['weights'] ) ? self::clean_weights( (array) $args['weights'] ) : array(),
+			)
+		);
+		return array_slice( self::drop_left_out( $ranked ), 0, $top_k );
+	}
+
+	/**
+	 * Results without the posts left out of the knowledge base (Kb_Exclude: source type
+	 * "post:<type>" and the post id). An item stored before its post was left out, or brought
+	 * back by an older path, is never used to answer. Other sources are kept.
+	 *
+	 * @param array[] $results Results (source_type, source_id).
+	 * @return array[]
+	 */
+	public static function drop_left_out( array $results ) {
+		$ids = array();
+		foreach ( $results as $result ) {
+			if ( isset( $result['source_type'], $result['source_id'] ) && 0 === strpos( (string) $result['source_type'], 'post:' ) && ctype_digit( (string) $result['source_id'] ) ) {
+				$ids[] = (int) $result['source_id'];
+			}
+		}
+		if ( array() === $ids ) {
+			return $results;
+		}
+		$out = array_flip( Kb_Exclude::excluded_ids( $ids ) );
+		if ( array() === $out ) {
+			return $results;
+		}
+		return array_values(
+			array_filter(
+				$results,
+				static function ( $result ) use ( $out ) {
+					return ! ( isset( $result['source_type'], $result['source_id'] ) && 0 === strpos( (string) $result['source_type'], 'post:' ) && ctype_digit( (string) $result['source_id'] ) && isset( $out[ (int) $result['source_id'] ] ) );
+				}
 			)
 		);
 	}

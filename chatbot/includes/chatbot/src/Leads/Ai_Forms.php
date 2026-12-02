@@ -147,11 +147,33 @@ final class Ai_Forms {
 		}
 		$pattern = '/(?:<[^>]+>)*\s*(?:__|\*\*|<strong>|<b>)?AI_FORM_DATA(?:__|\*\*|<\/strong>|<\/b>)?([\s\S]*?)(?:__|\*\*|<strong>|<b>)?AI_FORM_DATA_END(?:__|\*\*|<\/strong>|<\/b>)?\s*(?:<\/[^>]+>)*/i';
 		if ( ! preg_match( $pattern, $text, $match ) ) {
+			// No end marker (the reply was cut off, or the AI left it out): everything from the
+			// start marker on is the data block, never shown as raw data (session review, 30 November 2026).
+			$start = preg_match( '/(?:<[^>]+>\s*)*(?:__|\*\*|<strong>|<b>)?AI_FORM_DATA/i', $text, $m, PREG_OFFSET_CAPTURE ) ? (int) $m[0][1] : strpos( $text, 'AI_FORM_DATA' );
+			// The AI may only have left out the end marker: when the data after the start marker is a
+			// complete form, it is still saved (reviewer, 30 November 2026).
+			$form = null;
+			$tail = (string) substr( $text, (int) $start );
+			$open = strpos( $tail, '{' );
+			$shut = strrpos( $tail, '}' );
+			if ( false !== $open && false !== $shut && $shut > $open ) {
+				$data = json_decode( substr( $tail, $open, $shut - $open + 1 ), true );
+				if ( is_array( $data ) && isset( $data['form_title'], $data['data'] ) && is_array( $data['data'] ) ) {
+					$form = array(
+						'form_title' => sanitize_text_field( (string) $data['form_title'] ),
+						'data'       => self::clean_fields( $data['data'] ),
+					);
+				}
+			}
+			if ( null === $form ) {
+				// Never silent: the owner can find a lost submission in the error log.
+				error_log( 'WPBot AI Actions: a form reply could not be read (no end marker, incomplete data); nothing was saved.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 			return array(
-				'text' => $text,
-				'form' => null,
+				'text' => trim( substr( $text, 0, $start ) ),
+				'form' => $form,
 			);
-		}
+		}//end if
 		$visible = trim( str_replace( $match[0], '', $text ) );
 		$form    = null;
 		if ( preg_match( '/\{[\s\S]*\}/', $match[1], $json ) ) {
@@ -323,6 +345,81 @@ final class Ai_Forms {
 		 * @param array  $data    Fields.
 		 */
 		do_action( 'qcld_wpbot_chat/ai_form_saved', $post_id, $title, $form['data'] );
+
+		// The person's details reach User Data and AI Marketing as a contact lead (plan bug 3).
+		$person = self::lead_from_fields( self::clean_fields( (array) $form['data'] ) );
+		if ( '' !== $person['email'] || '' !== $person['phone'] ) {
+			Leads::subscribe(
+				array_merge(
+					$person,
+					array(
+						'source'  => 'ai_action',
+						'channel' => 'web',
+					)
+				)
+			);
+		}
 		return (int) $post_id;
+	}
+
+	/**
+	 * The name, email and phone in a form's answers (pure): the first field whose key says so, and
+	 * for the email any answer that is an address.
+	 *
+	 * @param array $fields Clean answers (key => value).
+	 * @return array{name:string,email:string,phone:string}
+	 */
+	public static function lead_from_fields( array $fields ) {
+		$out = array(
+			'name'  => '',
+			'email' => '',
+			'phone' => '',
+		);
+		foreach ( $fields as $key => $value ) {
+			$key   = strtolower( (string) $key );
+			$value = trim( (string) $value );
+			if ( '' === $value ) {
+				continue;
+			}
+			if ( '' === $out['email'] && ( false !== strpos( $key, 'email' ) || preg_match( '/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i', $value ) ) && is_email( $value ) ) {
+				$out['email'] = sanitize_email( $value );
+			} elseif ( '' === $out['phone'] && self::is_phone_field( $key ) && preg_match( '/\d{5,}/', preg_replace( '/[^\d]/', '', $value ) ) ) {
+				$out['phone'] = $value;
+			} elseif ( '' === $out['name'] && self::is_name_field( $key ) ) {
+				$out['name'] = $value;
+			}
+		}
+		return $out;
+	}
+	/**
+	 * Whether a field label or key is a phone field: phone, mobile, WhatsApp, tel or telephone as a
+	 * word ("hotel" and "tell us" are not) (pure).
+	 *
+	 * @param string $key Field key or label.
+	 * @return bool
+	 */
+	public static function is_phone_field( $key ) {
+		$key = strtolower( str_replace( array( '_', '-' ), ' ', (string) $key ) );
+		return (bool) preg_match( '/phone|mobile|whatsapp|\btel\b|\btelephone\b/', $key );
+	}
+
+	/**
+	 * Whether a field label or key is the person's name: "name", "your name", "full name", "first name";
+	 * not "company name", "user name", "domain name" and the like (pure).
+	 *
+	 * @param string $key Field key or label.
+	 * @return bool
+	 */
+	public static function is_name_field( $key ) {
+		$key = strtolower( str_replace( array( '_', '-' ), ' ', (string) $key ) );
+		$key = preg_replace( '/(first|full|last|user|file|domain|company)name\b/', '$1 name', $key );
+		if ( ! preg_match( '/\bname\b/', $key ) ) {
+			return false;
+		}
+		// Labels such as Name of your business or name of the company are not a person.
+		if ( preg_match( '/\bname\s+of\s+(your|the|our)?\s*(company|business|organi[sz]ation|shop|store|site|website|product|event|project|team|brand|pet|street)\b/', $key ) ) {
+			return false;
+		}
+		return ! preg_match( '/\b(company|business|organi[sz]ation|user|domain|product|site|shop|store|pet|brand|file|last|event|project|team|street|account)\s+name\b/', $key );
 	}
 }

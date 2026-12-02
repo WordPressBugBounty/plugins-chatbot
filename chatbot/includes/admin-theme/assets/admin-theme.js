@@ -300,7 +300,8 @@
 		var h = el.offsetHeight;
 		var w = el.offsetWidth;
 		// A switch track: small, wider than tall, fully rounded, pale. Kept visible against cards.
-		var track = h && h <= 40 && w <= 90 && w > h && parseFloat( cs.borderTopLeftRadius ) >= h / 2 - 1;
+		// A short pill with words in it (a tab such as "Ignored" on Train) is not a track.
+		var track = h && h <= 40 && w <= 90 && w > h && parseFloat( cs.borderTopLeftRadius ) >= h / 2 - 1 && ! ( el.textContent || '' ).trim();
 		// A color set inline is usually chosen on purpose (a swatch, a brand button) and is kept, except a
 		// large white or pale panel (a card or notice written with style="background:#fff").
 		var inlinePanel = false;

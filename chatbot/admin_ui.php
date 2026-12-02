@@ -60,7 +60,8 @@ if ( ! function_exists( 'esc_url' ) ) {
                </div>
            
             <li tab-data="design" data-group="<?php esc_attr_e( 'Appearance', 'chatbot' ); ?>" data-section="#section-flip-design"><a href="<?php echo esc_url( $action ) . '&tab=design'; ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-art"></span> </span> <span class="wpwbot-admin-tab-name"><?php esc_html_e( 'Customize ChatBot Design', 'chatbot' ); ?></span> </a></li>
-            <li tab-data="themes" data-section="#section-flip-3"><a href="<?php echo esc_url($action) .'&tab=themes' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-share-alt"></span> </span> <span class="wpwbot-admin-tab-name">
+            <?php // Lead capture plan, step 3: the icons and the chat button designer show inside Customize ChatBot Design (moved there in JS; old &tab=themes links open Design). ?>
+            <li tab-data="themes" data-section="#section-flip-3" data-merge-into="design" hidden><a href="<?php echo esc_url($action) .'&tab=themes' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-share-alt"></span> </span> <span class="wpwbot-admin-tab-name">
               <?php esc_html_e( 'Customize ChatBot Icons', 'chatbot' ); ?>
               </span> </a></li>
             <li tab-data="startmenu" data-group="<?php esc_attr_e( 'Start Menu', 'chatbot' ); ?>" data-section="#section-flip-6"><a href="<?php echo esc_url($action).'&tab=startmenu' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-menu"></span> </span> <span class="wpwbot-admin-tab-name"><?php esc_html_e('Items', 'chatbot'); ?></span> </a></li>
@@ -96,8 +97,12 @@ if ( ! function_exists( 'esc_url' ) ) {
              */
             do_action( 'qcld_wpbot_settings_tabs_before_custom_css' );
             ?>
-            <li tab-data="greeting" data-section="#section-flip-greeting"><a href="<?php echo esc_url($action) .'&tab=greeting' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-format-status"></span></span> <span class="wpwbot-admin-tab-name"><?php esc_html_e( 'Greeting & visitor details', 'chatbot' ); ?></span> </a></li>
-            <li tab-data="behaviour" data-section="#section-flip-behaviour"><a href="<?php echo esc_url($action) .'&tab=behaviour' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-admin-settings"></span></span> <span class="wpwbot-admin-tab-name"><?php esc_html_e( 'Behaviour', 'chatbot' ); ?></span> </a></li>
+            <li tab-data="greeting" data-section="#section-flip-greeting"><a href="<?php echo esc_url($action) .'&tab=greeting' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-format-status"></span></span> <span class="wpwbot-admin-tab-name"><?php esc_html_e( 'Start & greeting', 'chatbot' ); ?></span> </a></li>
+            <?php if ( '' !== (string) menu_page_url( 'qcld-wpbot-leads', false ) ) : ?>
+            <div class="cxsc-settings_openai_border" data-nav="leads"> <a href="<?php echo esc_url( admin_url( 'admin.php?page=qcld-wpbot-leads' ) ); ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-id-alt"></span> </span> <span class="wpwbot-admin-tab-name"> <?php esc_html_e( 'Leads & visitor details', 'chatbot' ); ?> </span> </a></div>
+            <?php endif; ?>
+            <?php // Lead capture plan, step 3: Behaviour shows inside Start & greeting (moved there in JS; old &tab=behaviour links open Start & greeting). ?>
+            <li tab-data="behaviour" data-section="#section-flip-behaviour" data-merge-into="greeting" hidden><a href="<?php echo esc_url($action) .'&tab=behaviour' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-admin-settings"></span></span> <span class="wpwbot-admin-tab-name"><?php esc_html_e( 'Behaviour', 'chatbot' ); ?></span> </a></li>
             <li tab-data="custom_css" data-group="<?php esc_attr_e( 'Advanced', 'chatbot' ); ?>" data-section="#section-flip-13"> <a href="<?php echo esc_url($action).'&tab=custom_css'?>">
               <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-editor-code"></span>
             </span> <span class="wpwbot-admin-tab-name"> <?php esc_html_e('Custom CSS', 'chatbot'); ?></span> 
@@ -166,42 +171,8 @@ if ( ! function_exists( 'esc_url' ) ) {
 
 
 
-              <div class="row">
-                <div class="col-xs-6">
-                <div class="cxsc-settings-blocks">
-                    <div class="form-group" style="    min-height: 150px;">
-                      <?php
-                        $qcld_wpbot_url = get_site_url();
-                        $qcld_wpbot_url_parts = wp_parse_url($qcld_wpbot_url);
-                        $qcld_wpbot_domain = $qcld_wpbot_url_parts['host'];
-                        $qcld_wpbot_admin_email = get_option('admin_email');
-                      ?>
-                      <h4 class="qc-opt-title"><?php esc_html_e('Emails Will be Sent to', 'chatbot'); ?></h4>
-                      <input type="text" class="form-control qc-opt-dcs-font"
-                             name="qlcd_wp_chatbot_admin_email"
-                             value="<?php echo (get_option('qlcd_wp_chatbot_admin_email') != '' ? esc_attr(get_option('qlcd_wp_chatbot_admin_email')) : esc_attr(sanitize_email($qcld_wpbot_admin_email)) ); ?>">
-                      <label class="qcld_label_width_full qcld_label_width_half" for="disable_wp_chatbot"><?php esc_html_e('Support and Call Back requests will be sent to this address', 'chatbot'); ?> </label>
-                    </div>
-                  </div>
-                  </div>
-                    <div class="col-xs-6">
-                      <div class="cxsc-settings-blocks">
-                         <div class="form-group">
-                        <?php
-                          $qcld_wpbot_url = get_site_url();  
-                          $qcld_wpbot_url_parts = wp_parse_url($qcld_wpbot_url);
-                          $qcld_wpbot_domain = $qcld_wpbot_url_parts['host'];
-                          $qcld_wpbot_from_email = "wordpress@" . $qcld_wpbot_domain;
-                        ?>
-                        <h4 class="qc-opt-title"><?php esc_html_e('From Email Address', 'chatbot'); ?></h4>
-                        <input type="text" class="form-control qc-opt-dcs-font"
-                           name="qlcd_wp_chatbot_from_email"
-                           value="<?php echo (get_option('qlcd_wp_chatbot_from_email') != '' ?  esc_attr( get_option('qlcd_wp_chatbot_from_email')) :  esc_attr(sanitize_email($qcld_wpbot_from_email))); ?> ">
-                        <label class="qcld_label_width_full qcld_label_width_half" for="qlcd_wp_chatbot_from_email"><?php esc_html_e('All emails will be sent from this email address. If you change the From Email Address then please make sure the domain remains the same as where WordPress is installed. Otherwise, the emails may not be received.', 'chatbot'); ?> </label>
-                      </div>
-                    </div>
-                   </div>
-                </div>
+              <?php // Lead capture plan, step 3: who receives WPBot emails and the sender of every WPBot email are in AI / Settings → Notifications (same options); saving Basics keeps them. ?>
+              <p class="description qcld-leads-moved qcld-email-setup-moved"><?php echo wp_kses_post( sprintf( /* translators: %s: link to AI / Settings > Notifications. */ __( 'Who receives WPBot emails, and the From address, From name and Reply-To of every WPBot email, are in %s.', 'chatbot' ), '<a href="' . esc_url( admin_url( 'admin.php?page=wpbot_openAi&section=notifications' ) ) . '">' . esc_html__( 'AI / Settings → Notifications', 'chatbot' ) . '</a>' ) ); ?></p>
               <style>
               .wpbot-cards-grid {
                   display: grid;
@@ -2125,8 +2096,12 @@ if ( ! function_exists( 'esc_url' ) ) {
           </section>
           <section id="section-flip-greeting" class="qcld-settings-section">
             <div class="top-section">
-              <h3 class="qcld-wpbot-main-tabs-title"><?php esc_html_e( 'Greeting & visitor details', 'chatbot' ); ?></h3>
-              <p class="qc-opt-dcs"><?php esc_html_e( 'What the bot asks the visitor at the start. The greeting texts are in Change Language.', 'chatbot' ); ?></p>
+              <h3 class="qcld-wpbot-main-tabs-title"><?php esc_html_e( 'Start & greeting', 'chatbot' ); ?></h3>
+              <p class="qc-opt-dcs"><?php esc_html_e( 'How the chat starts. The greeting texts are in Change Language.', 'chatbot' ); ?></p>
+              <?php if ( qcld_wpbot_free_leads_page_owns_email_ask() ) : ?>
+              <?php // Lead capture plan, step 3: the greeting's email question moved to ChatBot → Leads & visitor details (same options). ?>
+              <p class="description qcld-leads-moved"><?php echo wp_kses_post( sprintf( /* translators: %s: link to Leads & visitor details. */ __( 'Asking for the email, consent and the reasons to share are on %s.', 'chatbot' ), '<a href="' . esc_url( admin_url( 'admin.php?page=qcld-wpbot-leads' ) ) . '">' . esc_html__( 'Leads & visitor details', 'chatbot' ) . '</a>' ) ); ?></p>
+              <?php else : ?>
               <div class="wpbot-cards-grid">    
                       <label class="wpbot-checkbox-card">
                           <input value="1" id="enable_asking_for_email" type="checkbox" name="enable_asking_for_email" <?php echo (get_option('enable_asking_for_email') == 1 ?  esc_attr('checked' ): ''); ?>>
@@ -2137,7 +2112,9 @@ if ( ! function_exists( 'esc_url' ) ) {
                               <p><?php esc_html_e('Enable Asking for Email', 'chatbot'); ?></p>
                           </div>
                       </label>
+                          <p class="description qcld-leads-moved"><?php echo wp_kses_post( sprintf( /* translators: %s: link to Leads & visitor details. */ __( 'When and how the chat asks for the email, consent and the reasons to share are on %s.', 'chatbot' ), '<a href="' . esc_url( admin_url( 'admin.php?page=qcld-wpbot-leads' ) ) . '">' . esc_html__( 'Leads & visitor details', 'chatbot' ) . '</a>' ) ); ?></p>
                       </div>
+              <?php endif; ?>
             </div>
           </section>
           <section id="section-flip-behaviour" class="qcld-settings-section">

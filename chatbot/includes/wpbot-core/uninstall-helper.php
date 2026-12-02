@@ -71,6 +71,8 @@ if ( ! function_exists( 'qcld_wpbot_core_uninstall_for_host' ) ) {
 		delete_transient( 'qcld_wpbot_core_daily_sweep' );
 		if ( function_exists( 'delete_metadata' ) ) {
 			delete_metadata( 'user', 0, 'qcld_wpbot_core_context_notice_hidden', '', true );
+			// Per-post "Leave out of the chatbot's knowledge base" boxes (Knowledge\Kb_Exclude).
+			delete_metadata( 'post', 0, '_qcld_wpbot_kb_exclude', '', true );
 		}
 	}
 }

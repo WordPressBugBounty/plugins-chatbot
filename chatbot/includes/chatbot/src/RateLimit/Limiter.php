@@ -43,6 +43,10 @@ final class Limiter {
 		'ability'      => array( 30, HOUR_IN_SECONDS ),
 		'lookup'       => array( 120, HOUR_IN_SECONDS ),
 		'verify'       => array( 5, HOUR_IN_SECONDS ),
+		'lead_check'   => array( 60, HOUR_IN_SECONDS ),
+		'lead_mail'    => array( 6, HOUR_IN_SECONDS ),
+		'lead_code'    => array( 10, HOUR_IN_SECONDS ),
+		'lead_to'      => array( 5, HOUR_IN_SECONDS ),
 		'live_start'   => array( 10, HOUR_IN_SECONDS ),
 		'live_message' => array( 600, HOUR_IN_SECONDS ),
 	);

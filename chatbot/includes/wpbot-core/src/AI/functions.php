@@ -103,6 +103,50 @@ if ( ! function_exists( 'qcld_wpbot_core_kb_remove' ) ) {
 	}
 }
 
+if ( ! function_exists( 'qcld_wpbot_core_kb_exclude_post' ) ) {
+	/**
+	 * Leave a post out of the chatbot's knowledge base (it stays published), or include it again.
+	 * Sets the post meta _qcld_wpbot_kb_exclude, the post's "Leave out of the chatbot's knowledge
+	 * base" box. Left out: its item is removed at once. Included: it is synced again at the end of
+	 * the request, also while automatic sync is off. Callers check the user's capability
+	 * (Knowledge\Kb_Exclude::can_change(): edit_post, filter qcld_wpbot_core/kb_exclude_capability).
+	 *
+	 * @param int  $post_id Post id.
+	 * @param bool $exclude True to leave out (default), false to include.
+	 * @return bool Whether the post exists.
+	 */
+	function qcld_wpbot_core_kb_exclude_post( $post_id, $exclude = true ) {
+		return \QuantumCloud\WPBotCore\Knowledge\Kb_Exclude::set( (int) $post_id, (bool) $exclude );
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_core_kb_post_excluded' ) ) {
+	/**
+	 * Whether a post is left out of the chatbot's knowledge base (its box, then the
+	 * qcld_wpbot_core/kb_post_excluded filter).
+	 *
+	 * @param int|\WP_Post $post Post or post id.
+	 * @return bool
+	 */
+	function qcld_wpbot_core_kb_post_excluded( $post ) {
+		return \QuantumCloud\WPBotCore\Knowledge\Kb_Exclude::is_excluded( $post );
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_core_kb_excluded_posts' ) ) {
+	/**
+	 * Posts left out of the chatbot's knowledge base with their box, for a "Left out" list.
+	 * Posts left out only by the qcld_wpbot_core/kb_post_excluded filter are not listed.
+	 *
+	 * @param array $args post_type (string or list; default every type the knowledge base reads),
+	 *                    per_page (default 50, at most 200), page (default 1).
+	 * @return array[] Each: id, title, post_type, status, url, edit_link ('' when the user may not change it).
+	 */
+	function qcld_wpbot_core_kb_excluded_posts( array $args = array() ) {
+		return \QuantumCloud\WPBotCore\Knowledge\Kb_Exclude::excluded_posts( $args );
+	}
+}
+
 if ( ! function_exists( 'qcld_wpbot_core_kb_remove_type' ) ) {
 	/**
 	 * Remove every item of a source type, or of every type starting with a prefix ending in ":"

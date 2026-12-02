@@ -4,7 +4,7 @@
  * Plugin URI: https://www.wpbot.pro/
  * Description: ChatBot is a native WordPress ChatBot plugin to provide live chat support and lead generation
  * Donate link: https://www.wpbot.pro/
- * Version: 9.5
+ * Version: 9.6
  * @author    QuantumCloud
  * Author: ChatBot for WordPress - WPBot
  * Author URI: https://www.wpbot.pro/
@@ -49,7 +49,7 @@ if ( isset($_REQUEST['action']) ) {
 }
 
 if ( ! defined( 'QCLD_wpCHATBOT_VERSION' ) ) {
-    define('QCLD_wpCHATBOT_VERSION', '9.5');
+    define('QCLD_wpCHATBOT_VERSION', '9.6');
 }
 if ( ! defined( 'QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION' ) ) {
     define('QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION', 2.2);
@@ -87,6 +87,9 @@ if ( ! defined( 'QCLD_wpCHATBOT_GC_ROOT' ) ) {
 require_once __DIR__ . '/includes/ai-spend/ai-spend.php';
 // The logo in every WPBot admin header (qcld_wpbot_brand_logo_url), same as WPBot Pro.
 require_once __DIR__ . '/includes/wpbot-brand.php';
+require_once __DIR__ . '/includes/settings-field-guard.php';
+// Reply texts, mail display names and the relevant pages list (session review, 30 November 2026).
+require_once __DIR__ . '/includes/chat-text-helpers.php';
 // Error log: errors in any file of this plugin are WPBot's (also when another WPBot plugin's WPBot Core copy runs).
 add_filter(
 	'qcld_wpbot_core/error_paths',
@@ -143,6 +146,9 @@ require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-qcld-wpbot-notific
 require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-qcld-wpbot-notification-gate.php';
 require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-notifications.php';
 QCLD_WPBot_Notification_Settings::hook();
+// One sender for every WPBot email (lead capture plan, step 3): From, From name and Reply-To in Notifications.
+require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-qcld-wpbot-email-sender.php';
+QCLD_WPBot_Email_Sender::hook();
 QCLD_WPBot_Notification_Gate::hook();
 register_deactivation_hook( __FILE__, array( 'QCLD_WPBot_Notification_Gate', 'unschedule' ) );
 // AI provider keys: settings screens show a mask, never the saved key.
@@ -1196,6 +1202,8 @@ class qcld_wb_Chatbot_free
             'support_option_again' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_support_option_again'))),
             'asking_email' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_asking_email'))),
             'asking_msg' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_asking_msg'))),
+            /* translators: %s: the visitor's email address. */
+            'reply_to_note' => __( "We'll reply to %s.", 'chatbot' ),
             'no_result' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_no_result'))),
             'support_phone' => get_option('qlcd_wp_chatbot_support_phone'),
             'asking_phone' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_asking_phone'))),
@@ -1295,13 +1303,14 @@ class qcld_wb_Chatbot_free
             'disable_back_to_start'=> (get_option('disable_back_to_start_menu')!=''?get_option('disable_back_to_start_menu'):0),
             'current_user_id'  => $user_id,
             'display_name'     => esc_html( $display_name ),
+            'display_email'    => is_email( $display_email ) ? sanitize_email( $display_email ) : '', // The logged-in user's own address, so the chat never asks for it.
             'skip_wp_greetings' => get_option('skip_wp_greetings'),
             'skip_greetings_and_menu' => get_option('skip_wp_greetings_donot_show_menu'),
             'skip_wp_greetings_trigger_intent' => get_option('skip_wp_greetings_trigger_intent'),
             'intent_for_non_logged_in_user' => get_option('qlcd_wp_chatbot_intent_for_non_logged_in_user'),
             'intent_for_logged_in_user' => get_option('qlcd_wp_chatbot_intent_for_logged_in_user'),
             'ask_email_wp_greetings' => get_option('enable_asking_for_email'),
-            'skip_chat_reactions_menu' => get_option('skip_chat_reactions_menu'),
+            'skip_chat_reactions_menu' => get_option('skip_chat_reactions_menu', '1'), // On unless the owner turned it off (bug 6: the screen showed it ticked).
             'qlcd_wp_chatbot_like_text' => get_option('qlcd_wp_chatbot_like_text'),
             'qlcd_wp_chatbot_dislike_text' => get_option('qlcd_wp_chatbot_dislike_text'),
             'enable_chat_report_menu' => get_option('enable_chat_report_menu'),
@@ -1378,10 +1387,14 @@ class qcld_wb_Chatbot_free
 
         $saved_ai_forms = get_option('wpbot_ai_forms', array());
         $ai_form_titles = array();
+        // An AI Action button's form title by its key (data-ai-form), so a renamed button still starts the
+        // right form (session review, 30 November 2026).
+        $ai_form_title_by_key = array();
         if (is_array($saved_ai_forms)) {
-            foreach ($saved_ai_forms as $form) {
-                if (!empty($form['title'])) {
+            foreach ($saved_ai_forms as $ai_form_key => $form) {
+                if (is_array($form) && !empty($form['title'])) {
                     $ai_form_titles[] = trim(strtolower($form['title']));
+                    $ai_form_title_by_key[ (string) $ai_form_key ] = trim(strtolower($form['title']));
                 }
             }
         }
@@ -1393,6 +1406,7 @@ class qcld_wb_Chatbot_free
             'nonce'           => $nonce,
             'stream_endpoint' => admin_url('admin-ajax.php?action=qcld_stream_openai'),
             'ai_form_titles'  => $ai_form_titles,
+            'ai_form_title_by_key' => (object) $ai_form_title_by_key,
             'ai_error_text'   => class_exists( 'Qcld_WPBot_AI_Friendly_Errors' ) ? Qcld_WPBot_AI_Friendly_Errors::friendly_text() : '',
         ]);
 
@@ -1746,7 +1760,9 @@ class qcld_wb_Chatbot_free
         $current_page = ( isset( $_GET['page'] ) && $_GET['page'] === 'wpbot' ) ? 'wpbot' : 'wpbot-panel';
         $action = 'admin.php?page=' . $current_page;
         $this->render_unified_header( 'wpbot-panel' );
+        ob_start();
         require_once("admin_ui.php");
+        echo qcld_wpbot_free_with_field_list( ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The settings page's own HTML, plus one escaped hidden field.
     }
 
     public function qcld_wb_chatbot_dynamic_multi_option($options, $option_name, $option_text)
@@ -1800,44 +1816,51 @@ class qcld_wb_Chatbot_free
     {
         //global $wpcommerce;
         if (isset($_POST['_wpnonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'])), 'wp_chatbot') && current_user_can('manage_options')) {
+            // Only options whose field was on this form are saved (lead capture plan, bug 1): options with no
+            // field here (WPBot Pro's, or another screen's) are no longer reset to empty.
+            qcld_wpbot_free_form_fields( isset( $_POST['qcld_wpbot_form_fields'] ) ? sanitize_text_field( wp_unslash( $_POST['qcld_wpbot_form_fields'] ) ) : null );
             // Check if the form is submitted or not.
             $submit = sanitize_text_field(wp_unslash($_POST['submit']));
             if (isset($submit)) {
                 //wpwboticon position settings.
                 if (isset($_POST["wp_chatbot_position_x"])) {
                     $wp_chatbot_position_x = intval(sanitize_text_field(wp_unslash($_POST["wp_chatbot_position_x"])));
-                    update_option('wp_chatbot_position_x', $wp_chatbot_position_x);
+                    qcld_wpbot_free_save_option('wp_chatbot_position_x', $wp_chatbot_position_x);
                 }
                 if (isset($_POST["wp_chatbot_position_y"])) {
                     $wp_chatbot_position_y = intval(sanitize_text_field(wp_unslash($_POST["wp_chatbot_position_y"])));
-                    update_option('wp_chatbot_position_y', $wp_chatbot_position_y);
+                    qcld_wpbot_free_save_option('wp_chatbot_position_y', $wp_chatbot_position_y);
                 }
                 //product search options
 				if(isset($_POST['qlcd_wp_chatbot_search_option'])){
 					$qlcd_wp_chatbot_search_option = sanitize_text_field(wp_unslash($_POST['qlcd_wp_chatbot_search_option']));
-					update_option('qlcd_wp_chatbot_search_option', $qlcd_wp_chatbot_search_option);
+					qcld_wpbot_free_save_option('qlcd_wp_chatbot_search_option', $qlcd_wp_chatbot_search_option);
 				}
                 if(isset( $_POST["disable_floating_button"])){
                     $disable_floating_button = sanitize_text_field(wp_unslash($_POST["disable_floating_button"]));
                 }else{ $disable_floating_button='';}
-                update_option('disable_floating_button', wp_unslash($disable_floating_button));
+                qcld_wpbot_free_save_option('disable_floating_button', wp_unslash($disable_floating_button));
 
                 if(isset( $_POST["wpbot_enable_on_search"])){
                     $wpbot_enable_on_search = sanitize_text_field(wp_unslash($_POST["wpbot_enable_on_search"]));
                 }else{ $wpbot_enable_on_search='';}
-                update_option('wpbot_enable_on_search', wp_unslash($wpbot_enable_on_search));
+                qcld_wpbot_free_save_option('wpbot_enable_on_search', wp_unslash($wpbot_enable_on_search));
 
                 if(isset( $_POST["skip_wp_greetings_donot_show_menu"])){
                     $skip_wp_greetings_donot_show_menu = sanitize_text_field(wp_unslash($_POST["skip_wp_greetings_donot_show_menu"]));
                 }else{ $skip_wp_greetings_donot_show_menu='';}
-                update_option('skip_wp_greetings_donot_show_menu', wp_unslash($skip_wp_greetings_donot_show_menu));
+                qcld_wpbot_free_save_option('skip_wp_greetings_donot_show_menu', wp_unslash($skip_wp_greetings_donot_show_menu));
 
                 if(isset( $_POST["skip_wp_greetings"])){
                     $skip_wp_greetings = sanitize_text_field(wp_unslash($_POST["skip_wp_greetings"]));
                 }else{ $skip_wp_greetings='';}
-                update_option('skip_wp_greetings', wp_unslash($skip_wp_greetings));
+                qcld_wpbot_free_save_option('skip_wp_greetings', wp_unslash($skip_wp_greetings));
 
-                if( $skip_wp_greetings == '1' || $skip_wp_greetings_donot_show_menu == '1' ){
+                if ( qcld_wpbot_free_leads_page_owns_email_ask() ) {
+                    // Lead capture plan, step 3: ChatBot → Leads & visitor details saves the email question; not on this form.
+                    $ask_email_wp_greetings  = null;
+                    $enable_asking_for_email = null;
+                } elseif( $skip_wp_greetings == '1' || $skip_wp_greetings_donot_show_menu == '1' ){
                     $ask_email_wp_greetings = '';
                     $enable_asking_for_email = '';
                 } else {
@@ -1852,211 +1875,215 @@ class qcld_wb_Chatbot_free
                         $enable_asking_for_email = '';
                     }
                 }
-                update_option('ask_email_wp_greetings', wp_unslash($ask_email_wp_greetings));
-                update_option('enable_asking_for_email', wp_unslash($enable_asking_for_email));
+                if ( null !== $enable_asking_for_email ) {
+                    qcld_wpbot_free_save_option('ask_email_wp_greetings', wp_unslash($ask_email_wp_greetings));
+                    qcld_wpbot_free_save_option('enable_asking_for_email', wp_unslash($enable_asking_for_email));
+                }
                 //Enable /disable wpwbot
                if(isset( $_POST["disable_wp_chatbot"])){
                    $disable_wp_chatbot = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot"]));
                }else{ $disable_wp_chatbot='';}
-                update_option('disable_wp_chatbot', wp_unslash($disable_wp_chatbot));
+                qcld_wpbot_free_save_option('disable_wp_chatbot', wp_unslash($disable_wp_chatbot));
 				
+				// Moved to AI / Settings → Notifications (lead capture plan, step 3): saved only when posted.
 				if(isset( $_POST["qlcd_wp_chatbot_admin_email"])){
                    $qlcd_wp_chatbot_admin_email = sanitize_email(wp_unslash($_POST["qlcd_wp_chatbot_admin_email"]));
-               }else{ $qlcd_wp_chatbot_admin_email='';}
-                update_option('qlcd_wp_chatbot_admin_email', wp_unslash($qlcd_wp_chatbot_admin_email));
+                   qcld_wpbot_free_save_option('qlcd_wp_chatbot_admin_email', wp_unslash($qlcd_wp_chatbot_admin_email));
+               }
 
 
                 if(isset( $_POST["open_links_new_window"])){
                     $open_links_new_window = sanitize_text_field(wp_unslash($_POST["open_links_new_window"]));
                 }else{ $open_links_new_window='';}
-                 update_option('open_links_new_window', wp_unslash($open_links_new_window));
+                 qcld_wpbot_free_save_option('open_links_new_window', wp_unslash($open_links_new_window));
 				
 				
+				// Moved to AI / Settings → Notifications (lead capture plan, step 3): saved only when posted.
 				if(isset( $_POST["qlcd_wp_chatbot_from_email"])){
                    $qlcd_wp_chatbot_from_email = sanitize_email(wp_unslash($_POST["qlcd_wp_chatbot_from_email"]));
-               }else{ $qlcd_wp_chatbot_from_email='';}
-                update_option('qlcd_wp_chatbot_from_email', wp_unslash($qlcd_wp_chatbot_from_email));
+                   qcld_wpbot_free_save_option('qlcd_wp_chatbot_from_email', wp_unslash($qlcd_wp_chatbot_from_email));
+               }
 				
                 if(isset( $_POST["disable_wp_chatbot_on_mobile"])) {
                     $disable_wp_chatbot_on_mobile = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_on_mobile"]));
                 }else{ $disable_wp_chatbot_on_mobile='';}
-                update_option('disable_wp_chatbot_on_mobile', wp_unslash($disable_wp_chatbot_on_mobile));
+                qcld_wpbot_free_save_option('disable_wp_chatbot_on_mobile', wp_unslash($disable_wp_chatbot_on_mobile));
                 if(isset( $_POST["disable_wp_chatbot_product_search"])) {
                 $disable_wp_chatbot_product_search = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_product_search"]));
                 }else{ $disable_wp_chatbot_product_search='';}
-                update_option('disable_wp_chatbot_product_search', wp_unslash($disable_wp_chatbot_product_search));
+                qcld_wpbot_free_save_option('disable_wp_chatbot_product_search', wp_unslash($disable_wp_chatbot_product_search));
                 if(isset( $_POST["disable_wp_chatbot_catalog"])) {
                 $disable_wp_chatbot_catalog= sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_catalog"]));
                 }else{ $disable_wp_chatbot_catalog='';}
-                update_option('disable_wp_chatbot_catalog', wp_unslash($disable_wp_chatbot_catalog));
+                qcld_wpbot_free_save_option('disable_wp_chatbot_catalog', wp_unslash($disable_wp_chatbot_catalog));
                 if(isset( $_POST["disable_wp_chatbot_order_status"])) {
                     $disable_wp_chatbot_order_status = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_order_status"]));
                 }else{ $disable_wp_chatbot_order_status='';}
-                update_option('disable_wp_chatbot_order_status', wp_unslash($disable_wp_chatbot_order_status));
+                qcld_wpbot_free_save_option('disable_wp_chatbot_order_status', wp_unslash($disable_wp_chatbot_order_status));
                 if(isset( $_POST["disable_wp_chatbot_notification"])) {
                     $disable_wp_chatbot_notification = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_notification"]));
                 }else{ $disable_wp_chatbot_notification='1';}
-                update_option('disable_wp_chatbot_notification', wp_unslash($disable_wp_chatbot_notification));
+                qcld_wpbot_free_save_option('disable_wp_chatbot_notification', wp_unslash($disable_wp_chatbot_notification));
 
                 if(isset( $_POST["enable_wp_chatbot_rtl"])) {
                     $enable_wp_chatbot_rtl = sanitize_text_field(wp_unslash($_POST["enable_wp_chatbot_rtl"]));
                 }else{ $enable_wp_chatbot_rtl='';}
-                update_option('enable_wp_chatbot_rtl', wp_unslash($enable_wp_chatbot_rtl));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_rtl', wp_unslash($enable_wp_chatbot_rtl));
 
                 if(isset( $_POST["chatbot_content_max_height"])) {
                     $chatbot_content_max_height = sanitize_text_field(wp_unslash($_POST["chatbot_content_max_height"]));
                 }else{ $chatbot_content_max_height='';}
-                update_option('chatbot_content_max_height', wp_unslash($chatbot_content_max_height));
+                qcld_wpbot_free_save_option('chatbot_content_max_height', wp_unslash($chatbot_content_max_height));
 
 
                 if(isset( $_POST["chatbot_content_max_height_responsive"])) {
                     $chatbot_content_max_height_responsive = sanitize_text_field(wp_unslash($_POST["chatbot_content_max_height_responsive"]));
                 }else{ $chatbot_content_max_height_responsive='';}
-                update_option('chatbot_content_max_height_responsive', wp_unslash($chatbot_content_max_height_responsive));
+                qcld_wpbot_free_save_option('chatbot_content_max_height_responsive', wp_unslash($chatbot_content_max_height_responsive));
 
 	
 				if(isset( $_POST["show_menu_after_greetings"])) {
                     $show_menu_after_greetings = sanitize_text_field(wp_unslash($_POST["show_menu_after_greetings"]));
                 }else{ $show_menu_after_greetings='';}
-                update_option('show_menu_after_greetings', wp_unslash($show_menu_after_greetings));
+                qcld_wpbot_free_save_option('show_menu_after_greetings', wp_unslash($show_menu_after_greetings));
 
                 if(isset( $_POST["disable_back_to_start_menu"])) {
                     $disable_back_to_start_menu = sanitize_text_field(wp_unslash($_POST["disable_back_to_start_menu"]));
                 }else{ $disable_back_to_start_menu='';}
-                update_option('disable_back_to_start_menu', wp_unslash($disable_back_to_start_menu));
+                qcld_wpbot_free_save_option('disable_back_to_start_menu', wp_unslash($disable_back_to_start_menu));
 
                 if(isset( $_POST["enable_chat_session"])) {
                     $enable_chat_session = sanitize_text_field(wp_unslash($_POST["enable_chat_session"]));
                 }else{ $enable_chat_session='';}
-                update_option('enable_chat_session', wp_unslash($enable_chat_session));
+                qcld_wpbot_free_save_option('enable_chat_session', wp_unslash($enable_chat_session));
                 
 
                if(isset( $_POST["enable_wp_chatbot_mobile_full_screen"])) {
                     $enable_wp_chatbot_mobile_full_screen = sanitize_text_field(wp_unslash($_POST["enable_wp_chatbot_mobile_full_screen"]));
                 }else{ $enable_wp_chatbot_mobile_full_screen='';}
-                update_option('enable_wp_chatbot_mobile_full_screen', wp_unslash($enable_wp_chatbot_mobile_full_screen));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_mobile_full_screen', wp_unslash($enable_wp_chatbot_mobile_full_screen));
                 
                 if(isset( $_POST["wpbot_preloading_time"])) {
                     $wpbot_preloading_time = sanitize_text_field(wp_unslash($_POST["wpbot_preloading_time"]));
                 }else{ $wpbot_preloading_time='800';}
-                update_option('wpbot_preloading_time', wp_unslash($wpbot_preloading_time));
+                qcld_wpbot_free_save_option('wpbot_preloading_time', wp_unslash($wpbot_preloading_time));
 
                 if(isset( $_POST["disable_wp_chatbot_icon_animation"])) {
                     $disable_wp_chatbot_icon_animation = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_icon_animation"]));
                 }else{ $disable_wp_chatbot_icon_animation='';}
-                update_option('disable_wp_chatbot_icon_animation', wp_unslash($disable_wp_chatbot_icon_animation));
+                qcld_wpbot_free_save_option('disable_wp_chatbot_icon_animation', wp_unslash($disable_wp_chatbot_icon_animation));
                 //Enable /disable Cart Item Number
                 if(isset( $_POST["disable_wp_chatbot_cart_item_number"])) {
                     $disable_wp_chatbot_cart_item_number = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_cart_item_number"]));
                 }else{ $disable_wp_chatbot_cart_item_number='';}
-                update_option('disable_wp_chatbot_cart_item_number', wp_unslash($disable_wp_chatbot_cart_item_number));
+                qcld_wpbot_free_save_option('disable_wp_chatbot_cart_item_number', wp_unslash($disable_wp_chatbot_cart_item_number));
                 //Enable /disable featured products button.
                 if(isset( $_POST["disable_wp_chatbot_featured_product"])) {
                     $disable_wp_chatbot_featured_product = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_featured_product"]));
                 }else{ $disable_wp_chatbot_featured_product='';}
-                update_option('disable_wp_chatbot_featured_product', wp_unslash($disable_wp_chatbot_featured_product));
+                qcld_wpbot_free_save_option('disable_wp_chatbot_featured_product', wp_unslash($disable_wp_chatbot_featured_product));
                 //Enable /disable sale products button
                 if(isset( $_POST["disable_wp_chatbot_sale_product"])) {
                     $disable_wp_chatbot_sale_product = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_sale_product"]));
                 }else{ $disable_wp_chatbot_sale_product='';}
-                update_option('disable_wp_chatbot_sale_product', wp_unslash($disable_wp_chatbot_sale_product));
+                qcld_wpbot_free_save_option('disable_wp_chatbot_sale_product', wp_unslash($disable_wp_chatbot_sale_product));
                 //Enable Product details page.
                 if(isset( $_POST["wp_chatbot_open_product_detail"])) {
                     $wp_chatbot_open_product_detail = sanitize_text_field(wp_unslash($_POST["wp_chatbot_open_product_detail"]));
                 }else{ $wp_chatbot_open_product_detail='';}
-                update_option('wp_chatbot_open_product_detail', wp_unslash($wp_chatbot_open_product_detail));
+                qcld_wpbot_free_save_option('wp_chatbot_open_product_detail', wp_unslash($wp_chatbot_open_product_detail));
                 //product order and order by
 				if(isset($_POST['qlcd_wp_chatbot_product_orderby'])){
 					$qlcd_wp_chatbot_product_orderby = sanitize_text_field(wp_unslash($_POST['qlcd_wp_chatbot_product_orderby']));
-					update_option('qlcd_wp_chatbot_product_orderby', sanitize_text_field($qlcd_wp_chatbot_product_orderby));
+					qcld_wpbot_free_save_option('qlcd_wp_chatbot_product_orderby', sanitize_text_field($qlcd_wp_chatbot_product_orderby));
 				}
 				if(isset($_POST['qlcd_wp_chatbot_product_order'])){
 					$qlcd_wp_chatbot_product_order = sanitize_text_field(wp_unslash($_POST['qlcd_wp_chatbot_product_order']));
-					update_option('qlcd_wp_chatbot_product_order', sanitize_text_field($qlcd_wp_chatbot_product_order));
+					qcld_wpbot_free_save_option('qlcd_wp_chatbot_product_order', sanitize_text_field($qlcd_wp_chatbot_product_order));
 				}
                 
 				
                 //Product per page settings.
                 if (isset($_POST["qlcd_wp_chatbot_ppp"])) {
                     $qlcd_wp_chatbot_ppp = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_ppp"]));
-                    update_option('qlcd_wp_chatbot_ppp', intval($qlcd_wp_chatbot_ppp));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_ppp', intval($qlcd_wp_chatbot_ppp));
                 }
                 if(isset( $_POST["wp_chatbot_exclude_stock_out_product"])) {
                 $wp_chatbot_exclude_stock_out_product = sanitize_text_field(wp_unslash($_POST['wp_chatbot_exclude_stock_out_product']));
                 }else{ $wp_chatbot_exclude_stock_out_product='';}
-                update_option('wp_chatbot_exclude_stock_out_product', wp_unslash($wp_chatbot_exclude_stock_out_product));
+                qcld_wpbot_free_save_option('wp_chatbot_exclude_stock_out_product', wp_unslash($wp_chatbot_exclude_stock_out_product));
                 if(isset( $_POST["wp_chatbot_show_parent_category"])) {
                     $wp_chatbot_show_parent_category = sanitize_text_field(wp_unslash($_POST['wp_chatbot_show_parent_category']));
                 }else{ $wp_chatbot_show_parent_category='';}
-                update_option('wp_chatbot_show_parent_category', wp_unslash($wp_chatbot_show_parent_category));
+                qcld_wpbot_free_save_option('wp_chatbot_show_parent_category', wp_unslash($wp_chatbot_show_parent_category));
                 if(isset( $_POST["wp_chatbot_show_sub_category"])) {
                     $wp_chatbot_show_sub_category = sanitize_text_field(wp_unslash($_POST['wp_chatbot_show_sub_category']));
                 }else{ $wp_chatbot_show_sub_category='';}
-                update_option('wp_chatbot_show_sub_category', wp_unslash($wp_chatbot_show_sub_category));
+                qcld_wpbot_free_save_option('wp_chatbot_show_sub_category', wp_unslash($wp_chatbot_show_sub_category));
                 if (isset($_POST["qlcd_wp_chatbot_order_user"])) {
                     $qlcd_wp_chatbot_order_user = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_order_user"]));
-                    update_option('qlcd_wp_chatbot_order_user', sanitize_text_field($qlcd_wp_chatbot_order_user));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_order_user', sanitize_text_field($qlcd_wp_chatbot_order_user));
                 }
 				
 				if(isset( $_POST["qc_wpbot_menu_order"]) && !empty($_POST["qc_wpbot_menu_order"])) {
                     $qc_wpbot_menu_order = wp_kses_post(wp_unslash($_POST["qc_wpbot_menu_order"]));
                 }else{ $qc_wpbot_menu_order='';}
-                update_option('qc_wpbot_menu_order', ($qc_wpbot_menu_order));
+                qcld_wpbot_free_save_option('qc_wpbot_menu_order', ($qc_wpbot_menu_order));
 				
                 //wpwBot Load control
 				if(isset($_POST["wp_chatbot_show_home_page"])){
 					$wp_chatbot_show_home_page = sanitize_key((wp_unslash($_POST["wp_chatbot_show_home_page"])));
-					update_option('wp_chatbot_show_home_page', $wp_chatbot_show_home_page);
+					qcld_wpbot_free_save_option('wp_chatbot_show_home_page', $wp_chatbot_show_home_page);
 				}
                
 				
 				if(isset($_POST["wp_chatbot_show_posts"])){
 					$wp_chatbot_show_posts = sanitize_key((wp_unslash($_POST["wp_chatbot_show_posts"])));
-					update_option('wp_chatbot_show_posts', $wp_chatbot_show_posts);
+					qcld_wpbot_free_save_option('wp_chatbot_show_posts', $wp_chatbot_show_posts);
 				}
                 
 				
 				if(isset($_POST["wp_chatbot_show_pages"])){
 					$wp_chatbot_show_pages = sanitize_key((wp_unslash($_POST["wp_chatbot_show_pages"])));
-					update_option('wp_chatbot_show_pages', $wp_chatbot_show_pages);
+					qcld_wpbot_free_save_option('wp_chatbot_show_pages', $wp_chatbot_show_pages);
 				}
                 
                 if(isset( $_POST["wp_chatbot_show_pages_list"])) {
                     $wp_chatbot_show_pages_list = wp_parse_id_list(wp_unslash($_POST["wp_chatbot_show_pages_list"]));
-                    update_option('wp_chatbot_show_pages_list', maybe_serialize(sanitize_array($wp_chatbot_show_pages_list)));
+                    qcld_wpbot_free_save_option('wp_chatbot_show_pages_list', maybe_serialize(sanitize_array($wp_chatbot_show_pages_list)));
                 }else{
                     $wp_chatbot_show_pages_list='';
-                    update_option('wp_chatbot_show_pages_list', maybe_serialize(sanitize_array($wp_chatbot_show_pages_list)));
+                    qcld_wpbot_free_save_option('wp_chatbot_show_pages_list', maybe_serialize(sanitize_array($wp_chatbot_show_pages_list)));
                 }
                 if(isset( $_POST["wp_chatbot_exclude_post_list"])) {
                     $wp_chatbot_exclude_post_list = wp_unslash($_POST["wp_chatbot_exclude_post_list"]);
-                    update_option('wp_chatbot_exclude_post_list', maybe_serialize(sanitize_array($wp_chatbot_exclude_post_list)));
+                    qcld_wpbot_free_save_option('wp_chatbot_exclude_post_list', maybe_serialize(sanitize_array($wp_chatbot_exclude_post_list)));
                 }else{ 
                     $wp_chatbot_exclude_post_list='';
-                    update_option('wp_chatbot_exclude_post_list', maybe_serialize(sanitize_array($wp_chatbot_exclude_post_list)));
+                    qcld_wpbot_free_save_option('wp_chatbot_exclude_post_list', maybe_serialize(sanitize_array($wp_chatbot_exclude_post_list)));
                 }
 
 				if(isset($_POST["wp_chatbot_show_wpcommerce"])){
 					$wp_chatbot_show_wpcommerce = sanitize_key((wp_unslash($_POST["wp_chatbot_show_wpcommerce"])));
-					update_option('wp_chatbot_show_wpcommerce', $wp_chatbot_show_wpcommerce);
+					qcld_wpbot_free_save_option('wp_chatbot_show_wpcommerce', $wp_chatbot_show_wpcommerce);
 				}
                 
 				
                 //Stop Words Settings
                 if (isset($_POST["qlcd_wp_chatbot_stop_words_name"])) {
                     $qlcd_wp_chatbot_stop_words_name = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_stop_words_name"]));
-                    update_option('qlcd_wp_chatbot_stop_words_name', $qlcd_wp_chatbot_stop_words_name);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_stop_words_name', $qlcd_wp_chatbot_stop_words_name);
                 }
                 if (isset($_POST["qlcd_wp_chatbot_stop_words"])) {
                     $qlcd_wp_chatbot_stop_words = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_stop_words"]));
-                    update_option('qlcd_wp_chatbot_stop_words', $qlcd_wp_chatbot_stop_words);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_stop_words', $qlcd_wp_chatbot_stop_words);
                 }
                 //wpwbot icon settings.
                 $wp_chatbot_icon = isset( $_POST['wp_chatbot_icon'] ) ? sanitize_text_field(wp_unslash($_POST['wp_chatbot_icon'])) : 'icon-3.png';
-                update_option('wp_chatbot_icon', $wp_chatbot_icon);
+                qcld_wpbot_free_save_option('wp_chatbot_icon', $wp_chatbot_icon);
 				
 				$wp_chatbot_floatingiconbg_color = isset( $_POST['wp_chatbot_floatingiconbg_color'] ) ? sanitize_text_field(wp_unslash($_POST['wp_chatbot_floatingiconbg_color'])) : '#fff';
-                update_option('wp_chatbot_floatingiconbg_color', $wp_chatbot_floatingiconbg_color);
+                qcld_wpbot_free_save_option('wp_chatbot_floatingiconbg_color', $wp_chatbot_floatingiconbg_color);
 
                 // Custom icon video / YouTube link: the option is removed from the screen (owner, 18 November
                 // 2026); saving the other settings keeps a stored value as it is.
@@ -2065,41 +2092,41 @@ class qcld_wb_Chatbot_free
 					$wp_chatbot_icon_video_upload = isset( $_POST['wp_chatbot_icon_video'] ) ? esc_url_raw( $_POST['wp_chatbot_icon_video'] ) : '';
 					// YouTube URL takes priority; fall back to uploaded video
 					$wp_chatbot_icon_video = ( $wp_chatbot_icon_youtube_url !== '' ) ? $wp_chatbot_icon_youtube_url : $wp_chatbot_icon_video_upload;
-					update_option( 'wp_chatbot_icon_video', $wp_chatbot_icon_video );
+					qcld_wpbot_free_save_option( 'wp_chatbot_icon_video', $wp_chatbot_icon_video );
 					$wp_chatbot_icon_video_delay = isset( $_POST['wp_chatbot_icon_video_delay'] ) ? absint( $_POST['wp_chatbot_icon_video_delay'] ) : 0;
-					update_option( 'wp_chatbot_icon_video_delay', $wp_chatbot_icon_video_delay );
+					qcld_wpbot_free_save_option( 'wp_chatbot_icon_video_delay', $wp_chatbot_icon_video_delay );
 				}
 				
                 // upload custom wpwbot icon path
                  $wp_chatbot_custom_icon_path = sanitize_text_field(wp_unslash($_POST['wp_chatbot_custom_icon_path']));
-                 update_option('wp_chatbot_custom_icon_path', $wp_chatbot_custom_icon_path);
+                 qcld_wpbot_free_save_option('wp_chatbot_custom_icon_path', $wp_chatbot_custom_icon_path);
                  //Agent image
                 //wpwbot icon settings.
                 $wp_chatbot_icon = (isset($_POST['wp_chatbot_agent_image']) ? sanitize_text_field(wp_unslash($_POST['wp_chatbot_agent_image'])) : 'agent-13.png');
-                 update_option('wp_chatbot_agent_image', $wp_chatbot_icon);
+                 qcld_wpbot_free_save_option('wp_chatbot_agent_image', $wp_chatbot_icon);
                 // upload custom wpwbot icon
 				if(isset($_POST['wp_chatbot_custom_agent_path'])){
 					$wp_chatbot_custom_agent_path = sanitize_text_field(wp_unslash($_POST['wp_chatbot_custom_agent_path']));
-					update_option('wp_chatbot_custom_agent_path', $wp_chatbot_custom_agent_path);
+					qcld_wpbot_free_save_option('wp_chatbot_custom_agent_path', $wp_chatbot_custom_agent_path);
 				}
                 
                 //Theming
                 $qcld_wb_chatbot_theme = (isset($_POST['qcld_wb_chatbot_theme']) ? sanitize_text_field(wp_unslash($_POST['qcld_wb_chatbot_theme'])) : 'template-00');
-                 update_option('qcld_wb_chatbot_theme', $qcld_wb_chatbot_theme);
+                 qcld_wpbot_free_save_option('qcld_wb_chatbot_theme', $qcld_wb_chatbot_theme);
                  
                 //Avatar Location
                 if(isset($_POST['qcld_chatbot_avatar_location'])) {
                     $qcld_chatbot_avatar_location = sanitize_text_field(wp_unslash($_POST['qcld_chatbot_avatar_location']));
-                    update_option('qcld_chatbot_avatar_location', $qcld_chatbot_avatar_location);
+                    qcld_wpbot_free_save_option('qcld_chatbot_avatar_location', $qcld_chatbot_avatar_location);
                 }
                 //Theme custom background option
                 if(isset( $_POST["qcld_wb_chatbot_change_bg"])) {
                     $qcld_wb_chatbot_change_bg = sanitize_text_field(wp_unslash($_POST["qcld_wb_chatbot_change_bg"]));
                 }else{$qcld_wb_chatbot_change_bg='';}
-                update_option('qcld_wb_chatbot_change_bg', $qcld_wb_chatbot_change_bg);
+                qcld_wpbot_free_save_option('qcld_wb_chatbot_change_bg', $qcld_wb_chatbot_change_bg);
 				if(isset($_POST["qcld_wb_chatbot_board_bg_path"])){
 					$qcld_wb_chatbot_board_bg_path = sanitize_text_field(wp_unslash($_POST["qcld_wb_chatbot_board_bg_path"]));
-					update_option('qcld_wb_chatbot_board_bg_path', wp_unslash($qcld_wb_chatbot_board_bg_path));
+					qcld_wpbot_free_save_option('qcld_wb_chatbot_board_bg_path', wp_unslash($qcld_wb_chatbot_board_bg_path));
 				}
                 
        
@@ -2107,7 +2134,7 @@ class qcld_wb_Chatbot_free
 				//To override style use custom css.
 				if(isset($_POST["wp_chatbot_custom_css"])){
 					$wp_chatbot_custom_css = wp_unslash($_POST["wp_chatbot_custom_css"]);
-					update_option('wp_chatbot_custom_css',  sanitize_textarea_field($wp_chatbot_custom_css));
+					qcld_wpbot_free_save_option('wp_chatbot_custom_css',  sanitize_textarea_field($wp_chatbot_custom_css));
 				}
                 
 				if (isset($_POST["qlcd_wp_chatbot_dialogflow_project_id"])) {
@@ -2115,14 +2142,14 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_dialogflow_project_id = '';
                 }
-                update_option('qlcd_wp_chatbot_dialogflow_project_id', $qlcd_wp_chatbot_dialogflow_project_id);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_dialogflow_project_id', $qlcd_wp_chatbot_dialogflow_project_id);
 
                 if (isset($_POST["wp_chatbot_df_api"])) {
                     $wp_chatbot_df_api = sanitize_text_field(wp_unslash($_POST["wp_chatbot_df_api"]));
                 } else {
                     $wp_chatbot_df_api = '';
                 }
-                update_option('wp_chatbot_df_api', $wp_chatbot_df_api);
+                qcld_wpbot_free_save_option('wp_chatbot_df_api', $wp_chatbot_df_api);
 
                 if (isset($_POST["qlcd_wp_chatbot_dialogflow_project_key"])) {
                     $qlcd_wp_chatbot_dialogflow_project_key = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_dialogflow_project_key"]));
@@ -2133,7 +2160,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_dialogflow_project_key = '';
                 }
-                update_option('qlcd_wp_chatbot_dialogflow_project_key', $qlcd_wp_chatbot_dialogflow_project_key);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_dialogflow_project_key', $qlcd_wp_chatbot_dialogflow_project_key);
 				
                 /****Language center settings.   ****/
                 //identity
@@ -2142,105 +2169,105 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_host = '';
                 }
-                update_option('qlcd_wp_chatbot_host', $qlcd_wp_chatbot_host);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_host', $qlcd_wp_chatbot_host);
 
                 if (isset($_POST["qlcd_wp_chatbot_agent"])) {
                     $qlcd_wp_chatbot_agent = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_agent"]));
                 } else {
                     $qlcd_wp_chatbot_agent = '';
                 }
-                update_option('qlcd_wp_chatbot_agent', $qlcd_wp_chatbot_agent);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_agent', $qlcd_wp_chatbot_agent);
 
                 if (isset($_POST["qlcd_wp_chatbot_shopper_demo_name"])) {
                     $qlcd_wp_chatbot_shopper_demo_name = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_shopper_demo_name"]));
                 } else {
                     $qlcd_wp_chatbot_shopper_demo_name = '';
                 }
-                update_option('qlcd_wp_chatbot_shopper_demo_name', $qlcd_wp_chatbot_shopper_demo_name);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_shopper_demo_name', $qlcd_wp_chatbot_shopper_demo_name);
 
                 if (isset($_POST["qlcd_wp_chatbot_yes"])) {
                     $qlcd_wp_chatbot_yes = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_yes"]));
                 } else {
                     $qlcd_wp_chatbot_yes = '';
                 }
-                update_option('qlcd_wp_chatbot_yes', $qlcd_wp_chatbot_yes);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_yes', $qlcd_wp_chatbot_yes);
 
                 if (isset($_POST["qlcd_wp_chatbot_no"])) {
                     $qlcd_wp_chatbot_no = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_no"]));
                 } else {
                     $qlcd_wp_chatbot_no = '';
                 }
-                update_option('qlcd_wp_chatbot_no', $qlcd_wp_chatbot_no);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_no', $qlcd_wp_chatbot_no);
 
                 if (isset($_POST["qlcd_wp_chatbot_or"])) {
                     $qlcd_wp_chatbot_or = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_or"]));
                 } else {
                     $qlcd_wp_chatbot_or = '';
                 }
-                update_option('qlcd_wp_chatbot_or', $qlcd_wp_chatbot_or);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_or', $qlcd_wp_chatbot_or);
 
                 if (isset($_POST["qlcd_wp_chatbot_sorry"])) {
                     $qlcd_wp_chatbot_sorry = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_sorry"]));
                 } else {
                     $qlcd_wp_chatbot_sorry = '';
                 }
-                update_option('qlcd_wp_chatbot_sorry', $qlcd_wp_chatbot_sorry);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_sorry', $qlcd_wp_chatbot_sorry);
 
                 if (isset($_POST["skip_chat_reactions_menu"])) {
                     $skip_chat_reactions_menu = sanitize_text_field(wp_unslash($_POST["skip_chat_reactions_menu"]));
                 } else {
                     $skip_chat_reactions_menu = '';
                 }
-                update_option('skip_chat_reactions_menu', $skip_chat_reactions_menu);
+                qcld_wpbot_free_save_option('skip_chat_reactions_menu', $skip_chat_reactions_menu);
 
                 if (isset($_POST["qlcd_wp_chatbot_report_text"])) {
                     $qlcd_wp_chatbot_report_text = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_report_text"]));
                 } else {
                     $qlcd_wp_chatbot_report_text = '';
                 }
-                update_option('qlcd_wp_chatbot_report_text', $qlcd_wp_chatbot_report_text);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_report_text', $qlcd_wp_chatbot_report_text);
 
                 if (isset($_POST["qlcd_wp_chatbot_report_text"])) {
                     $qlcd_wp_chatbot_report_text = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_report_text"]));
                 } else {
                     $qlcd_wp_chatbot_report_text = '';
                 }
-                update_option('qlcd_wp_chatbot_report_text', $qlcd_wp_chatbot_report_text);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_report_text', $qlcd_wp_chatbot_report_text);
 
                 if (isset($_POST["enable_chat_report_menu"])) {
                     $enable_chat_report_menu = sanitize_text_field(wp_unslash($_POST["enable_chat_report_menu"]));
                 } else {
                     $enable_chat_report_menu = '';
                 }
-                update_option('enable_chat_report_menu', $enable_chat_report_menu);
+                qcld_wpbot_free_save_option('enable_chat_report_menu', $enable_chat_report_menu);
 
                 if (isset($_POST["qlcd_wp_chatbot_like_text"])) {
                     $qlcd_wp_chatbot_like_text = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_like_text"]));
                 } else {
                     $qlcd_wp_chatbot_like_text = '';
                 }
-                update_option('qlcd_wp_chatbot_like_text', $qlcd_wp_chatbot_like_text);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_like_text', $qlcd_wp_chatbot_like_text);
 
                 if (isset($_POST["qlcd_wp_chatbot_dislike_text"])) {
                     $qlcd_wp_chatbot_dislike_text = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_dislike_text"]));
                 } else {
                     $qlcd_wp_chatbot_dislike_text = '';
                 }
-                update_option('qlcd_wp_chatbot_dislike_text', $qlcd_wp_chatbot_dislike_text);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_dislike_text', $qlcd_wp_chatbot_dislike_text);
 
                 if (isset($_POST["enable_chat_share_menu"])) {
                     $enable_chat_share_menu = sanitize_text_field(wp_unslash($_POST["enable_chat_share_menu"]));
                 } else {
                     $enable_chat_share_menu = '';
                 }
-                update_option('enable_chat_share_menu', $enable_chat_share_menu);
+                qcld_wpbot_free_save_option('enable_chat_share_menu', $enable_chat_share_menu);
 
                 if (isset($_POST["qlcd_wp_chatbot_share_text"])) {
                     $qlcd_wp_chatbot_share_text = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_share_text"]));
                 } else {
                     $qlcd_wp_chatbot_share_text = '';
                 }
-                update_option('qlcd_wp_chatbot_share_text', $qlcd_wp_chatbot_share_text);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_share_text', $qlcd_wp_chatbot_share_text);
 
                 if (isset($_POST["qlcd_wp_chatbot_agent_join"])) {
                     // Assuming 'sanitize_array' is a custom function that properly sanitizes each element of the array.
@@ -2249,7 +2276,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_agent_join = array();
                 }
-                update_option('qlcd_wp_chatbot_agent_join', maybe_serialize($qlcd_wp_chatbot_agent_join));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_agent_join', maybe_serialize($qlcd_wp_chatbot_agent_join));
 
                 //Greeting.
                 if (isset($_POST["qlcd_wp_chatbot_welcome"])) {
@@ -2259,7 +2286,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_welcome = array();
                 }
-                update_option('qlcd_wp_chatbot_welcome', maybe_serialize($qlcd_wp_chatbot_welcome));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_welcome', maybe_serialize($qlcd_wp_chatbot_welcome));
 
                 if (isset($_POST["qlcd_wp_chatbot_back_to_start"])) {
                     // Assuming 'sanitize_array' is a custom function that properly sanitizes each element of the array.
@@ -2268,7 +2295,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_back_to_start = array();
                 }
-                update_option('qlcd_wp_chatbot_back_to_start', maybe_serialize($qlcd_wp_chatbot_back_to_start));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_back_to_start', maybe_serialize($qlcd_wp_chatbot_back_to_start));
 
                 if (isset($_POST["qlcd_wp_chatbot_hi_there"])) {
                     // Assuming 'sanitize_array' is a custom function that properly sanitizes each element of the array.
@@ -2277,7 +2304,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_hi_there = array();
                 }
-                update_option('qlcd_wp_chatbot_hi_there', maybe_serialize($qlcd_wp_chatbot_hi_there));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_hi_there', maybe_serialize($qlcd_wp_chatbot_hi_there));
 
                 if (isset($_POST["qlcd_wp_chatbot_hello"])) {
                     // Assuming 'sanitize_array' is a custom function that properly sanitizes each element of the array.
@@ -2286,7 +2313,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_hello = array();
                 }
-                update_option('qlcd_wp_chatbot_hello', maybe_serialize($qlcd_wp_chatbot_hello));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_hello', maybe_serialize($qlcd_wp_chatbot_hello));
 
                 if (isset($_POST["qlcd_wp_chatbot_welcome_back"])) {
                     // Assuming 'sanitize_array' is a custom function that properly sanitizes each element of the array.
@@ -2295,7 +2322,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_welcome_back = array();
                 }
-                update_option('qlcd_wp_chatbot_welcome_back', maybe_serialize($qlcd_wp_chatbot_welcome_back));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_welcome_back', maybe_serialize($qlcd_wp_chatbot_welcome_back));
 
                 if (isset($_POST["qlcd_wp_chatbot_asking_name"])) {
                     // Assuming 'sanitize_array' is a custom function that properly sanitizes each element of the array.
@@ -2304,7 +2331,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_asking_name = array();
                 }
-                update_option('qlcd_wp_chatbot_asking_name', maybe_serialize($qlcd_wp_chatbot_asking_name));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_asking_name', maybe_serialize($qlcd_wp_chatbot_asking_name));
 
                 if (isset($_POST["qlcd_wp_chatbot_name_greeting"])) {
                     // Assuming 'sanitize_array' is a custom function that properly sanitizes each element of the array.
@@ -2313,7 +2340,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_name_greeting = array();
                 }
-                update_option('qlcd_wp_chatbot_name_greeting', maybe_serialize($qlcd_wp_chatbot_name_greeting));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_name_greeting', maybe_serialize($qlcd_wp_chatbot_name_greeting));
 
                 if (isset($_POST["qlcd_wp_chatbot_i_am"])) {
                     // Assuming 'sanitize_array' is a custom function that properly sanitizes each element of the array.
@@ -2322,7 +2349,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_i_am = array();
                 }
-                update_option('qlcd_wp_chatbot_i_am', maybe_serialize($qlcd_wp_chatbot_i_am));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_i_am', maybe_serialize($qlcd_wp_chatbot_i_am));
 
                 if (isset($_POST["qlcd_wp_chatbot_is_typing"])) {
                     // Assuming 'sanitize_array' is a custom function that properly sanitizes each element of the array.
@@ -2331,7 +2358,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_is_typing = array();
                 }
-                update_option('qlcd_wp_chatbot_is_typing', maybe_serialize($qlcd_wp_chatbot_is_typing));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_is_typing', maybe_serialize($qlcd_wp_chatbot_is_typing));
 
                 if (isset($_POST["qlcd_wp_chatbot_send_a_msg"])) {
                     // Assuming 'sanitize_array' is a custom function that properly sanitizes each element of the array.
@@ -2340,7 +2367,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_send_a_msg = array();
                 }
-                update_option('qlcd_wp_chatbot_send_a_msg', maybe_serialize($qlcd_wp_chatbot_send_a_msg));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_send_a_msg', maybe_serialize($qlcd_wp_chatbot_send_a_msg));
 
                 if (isset($_POST["qlcd_wp_chatbot_choose_option"])) {
                     // Assuming 'sanitize_array' is a custom function that properly sanitizes each element of the array.
@@ -2349,7 +2376,7 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_choose_option = array();
                 }
-                update_option('qlcd_wp_chatbot_choose_option', maybe_serialize($qlcd_wp_chatbot_choose_option));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_choose_option', maybe_serialize($qlcd_wp_chatbot_choose_option));
 
                 if (isset($_POST["qlcd_wp_chatbot_viewed_products"])) {
         
@@ -2358,338 +2385,335 @@ class qcld_wb_Chatbot_free
                 } else {
                     $qlcd_wp_chatbot_viewed_products = array();
                 }
-                update_option('qlcd_wp_chatbot_viewed_products', maybe_serialize($qlcd_wp_chatbot_viewed_products));
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_viewed_products', maybe_serialize($qlcd_wp_chatbot_viewed_products));
                 
                 if(isset($_POST["qlcd_wp_chatbot_shopping_cart"])){
                     $qlcd_wp_chatbot_shopping_cart= esc_html((@wp_unslash($_POST["qlcd_wp_chatbot_shopping_cart"])));
-                    update_option('qlcd_wp_chatbot_shopping_cart', maybe_serialize(sanitize_array($qlcd_wp_chatbot_shopping_cart)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_shopping_cart', maybe_serialize(sanitize_array($qlcd_wp_chatbot_shopping_cart)));
                 }
 
                 if(isset($_POST["qlcd_wp_chatbot_add_to_cart"])){
                     $qlcd_wp_chatbot_add_to_cart= (@wp_unslash($_POST["qlcd_wp_chatbot_add_to_cart"]));
-                    update_option('qlcd_wp_chatbot_add_to_cart', maybe_serialize(sanitize_array($qlcd_wp_chatbot_add_to_cart)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_add_to_cart', maybe_serialize(sanitize_array($qlcd_wp_chatbot_add_to_cart)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_cart_link"])){
                     $qlcd_wp_chatbot_cart_link= @wp_unslash($_POST["qlcd_wp_chatbot_cart_link"]);
-                    update_option('qlcd_wp_chatbot_cart_link', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_link)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_cart_link', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_link)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_checkout_link"])){
                     $qlcd_wp_chatbot_checkout_link= @wp_unslash($_POST["qlcd_wp_chatbot_checkout_link"]);
-                    update_option('qlcd_wp_chatbot_checkout_link', maybe_serialize(sanitize_array($qlcd_wp_chatbot_checkout_link)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_checkout_link', maybe_serialize(sanitize_array($qlcd_wp_chatbot_checkout_link)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_cart_welcome"])){
                     $qlcd_wp_chatbot_cart_welcome= (@wp_unslash($_POST["qlcd_wp_chatbot_cart_welcome"]));
-                    update_option('qlcd_wp_chatbot_cart_welcome', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_welcome)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_cart_welcome', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_welcome)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_featured_product_welcome"])){
                     $qlcd_wp_chatbot_featured_product_welcome= @wp_unslash($_POST["qlcd_wp_chatbot_featured_product_welcome"]);
-                    update_option('qlcd_wp_chatbot_featured_product_welcome', maybe_serialize(sanitize_array($qlcd_wp_chatbot_featured_product_welcome)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_featured_product_welcome', maybe_serialize(sanitize_array($qlcd_wp_chatbot_featured_product_welcome)));
                 }
 
                 if(isset($_POST["qlcd_wp_chatbot_viewed_product_welcome"])){
                     $qlcd_wp_chatbot_viewed_product_welcome= @wp_unslash($_POST["qlcd_wp_chatbot_viewed_product_welcome"]);
-                    update_option('qlcd_wp_chatbot_viewed_product_welcome', maybe_serialize(sanitize_array($qlcd_wp_chatbot_viewed_product_welcome)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_viewed_product_welcome', maybe_serialize(sanitize_array($qlcd_wp_chatbot_viewed_product_welcome)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_latest_product_welcome"])){
                     $qlcd_wp_chatbot_latest_product_welcome= @wp_unslash($_POST["qlcd_wp_chatbot_latest_product_welcome"]);
-                    update_option('qlcd_wp_chatbot_latest_product_welcome', maybe_serialize(sanitize_array($qlcd_wp_chatbot_latest_product_welcome)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_latest_product_welcome', maybe_serialize(sanitize_array($qlcd_wp_chatbot_latest_product_welcome)));
                 }
 
                 if(isset($_POST["qlcd_wp_chatbot_cart_title"])){
                     $qlcd_wp_chatbot_cart_title= @wp_unslash($_POST["qlcd_wp_chatbot_cart_title"]);
-                    update_option('qlcd_wp_chatbot_cart_title', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_title)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_cart_title', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_title)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_cart_quantity"])){
                 $qlcd_wp_chatbot_cart_quantity= @wp_unslash($_POST["qlcd_wp_chatbot_cart_quantity"]);
-                    update_option('qlcd_wp_chatbot_cart_quantity', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_quantity)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_cart_quantity', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_quantity)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_cart_price"])){
                     $qlcd_wp_chatbot_cart_price= @wp_unslash($_POST["qlcd_wp_chatbot_cart_price"]);
-                    update_option('qlcd_wp_chatbot_cart_price', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_price)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_cart_price', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_price)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_no_cart_items"])){
                     $qlcd_wp_chatbot_no_cart_items= wp_unslash(@$_POST["qlcd_wp_chatbot_no_cart_items"]);
-                    update_option('qlcd_wp_chatbot_no_cart_items', maybe_serialize(sanitize_array($qlcd_wp_chatbot_no_cart_items)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_no_cart_items', maybe_serialize(sanitize_array($qlcd_wp_chatbot_no_cart_items)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_cart_updating"])){
                     $qlcd_wp_chatbot_cart_updating= @wp_unslash($_POST["qlcd_wp_chatbot_cart_updating"]);
-                    update_option('qlcd_wp_chatbot_cart_updating', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_updating)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_cart_updating', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_updating)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_cart_removing"])){
                     $qlcd_wp_chatbot_cart_removing= @wp_unslash($_POST["qlcd_wp_chatbot_cart_removing"]);
-                    update_option('qlcd_wp_chatbot_cart_removing', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_removing)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_cart_removing', maybe_serialize(sanitize_array($qlcd_wp_chatbot_cart_removing)));
                 }
                 //wpwBot wildcard  settings
                 if (isset($_POST["qlcd_wp_chatbot_wildcard_msg"])) {
                     $qlcd_wp_chatbot_wildcard_msg = wp_unslash( $_POST["qlcd_wp_chatbot_wildcard_msg"] );
                     $qlcd_wp_chatbot_wildcard_msg = sanitize_array( $qlcd_wp_chatbot_wildcard_msg );
 
-                    update_option('qlcd_wp_chatbot_wildcard_msg', maybe_serialize($qlcd_wp_chatbot_wildcard_msg));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_wildcard_msg', maybe_serialize($qlcd_wp_chatbot_wildcard_msg));
                 } else {
-                    update_option('qlcd_wp_chatbot_wildcard_msg', maybe_serialize(array()));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_wildcard_msg', maybe_serialize(array()));
                 }
                 //empty filter message repeat.
                 if (isset($_POST["qlcd_wp_chatbot_empty_filter_msg"])) {
                     $qlcd_wp_chatbot_empty_filter_msg = wp_unslash( $_POST["qlcd_wp_chatbot_empty_filter_msg"] );
                     $qlcd_wp_chatbot_empty_filter_msg = sanitize_array( $qlcd_wp_chatbot_empty_filter_msg );
 
-                    update_option('qlcd_wp_chatbot_empty_filter_msg', maybe_serialize($qlcd_wp_chatbot_empty_filter_msg));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_empty_filter_msg', maybe_serialize($qlcd_wp_chatbot_empty_filter_msg));
                 } else {
-                    update_option('qlcd_wp_chatbot_empty_filter_msg', maybe_serialize(array()));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_empty_filter_msg', maybe_serialize(array()));
                 }
 				
 				if (isset($_POST["qlcd_wp_chatbot_did_you_mean"])) {
                     $qlcd_wp_chatbot_did_you_mean = wp_unslash( $_POST["qlcd_wp_chatbot_did_you_mean"] );
                     $qlcd_wp_chatbot_did_you_mean = sanitize_array( $qlcd_wp_chatbot_did_you_mean );
-                    update_option('qlcd_wp_chatbot_did_you_mean', maybe_serialize($qlcd_wp_chatbot_did_you_mean));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_did_you_mean', maybe_serialize($qlcd_wp_chatbot_did_you_mean));
                 } else {
-                    update_option('qlcd_wp_chatbot_did_you_mean', maybe_serialize(array()));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_did_you_mean', maybe_serialize(array()));
                 }
                //help welcome and message
                 if (isset($_POST["qlcd_wp_chatbot_help_welcome"])) {
                     $qlcd_wp_chatbot_help_welcome = wp_unslash( $_POST["qlcd_wp_chatbot_help_welcome"] );
                     $qlcd_wp_chatbot_help_welcome = sanitize_array( $qlcd_wp_chatbot_help_welcome );
-                    update_option('qlcd_wp_chatbot_help_welcome', maybe_serialize($qlcd_wp_chatbot_help_welcome));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_help_welcome', maybe_serialize($qlcd_wp_chatbot_help_welcome));
                 } else {
-                    update_option('qlcd_wp_chatbot_help_welcome', maybe_serialize(array()));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_help_welcome', maybe_serialize(array()));
                 }
                 if (isset($_POST["qlcd_wp_chatbot_help_msg"])) {
                     $qlcd_wp_chatbot_help_msg = wp_unslash( $_POST["qlcd_wp_chatbot_help_msg"] );
                     $qlcd_wp_chatbot_help_msg = sanitize_array( $qlcd_wp_chatbot_help_msg );
-                    update_option('qlcd_wp_chatbot_help_msg', maybe_serialize($qlcd_wp_chatbot_help_msg));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_help_msg', maybe_serialize($qlcd_wp_chatbot_help_msg));
                 } else {
-                    update_option('qlcd_wp_chatbot_help_msg', maybe_serialize(array()));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_help_msg', maybe_serialize(array()));
                 }
                 //To clear Conversation history.
                 if (isset($_POST["qlcd_wp_chatbot_reset"])) {
                     $qlcd_wp_chatbot_reset = wp_unslash( $_POST["qlcd_wp_chatbot_reset"] );
                     $qlcd_wp_chatbot_reset = sanitize_array( $qlcd_wp_chatbot_reset );
-                    update_option('qlcd_wp_chatbot_reset', maybe_serialize($qlcd_wp_chatbot_reset));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_reset', maybe_serialize($qlcd_wp_chatbot_reset));
                 } else {
-                    update_option('qlcd_wp_chatbot_reset', maybe_serialize(array()));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_reset', maybe_serialize(array()));
                 }
                 //systems keyword.
                 if (isset($_POST["qlcd_wp_chatbot_sys_key_help"])) {
                     $qlcd_wp_chatbot_sys_key_help = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_sys_key_help"]));
-                    update_option('qlcd_wp_chatbot_sys_key_help', $qlcd_wp_chatbot_sys_key_help);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sys_key_help', $qlcd_wp_chatbot_sys_key_help);
                 } else {
-                    update_option('qlcd_wp_chatbot_sys_key_help', '');
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sys_key_help', '');
                 }
                 if(isset($_POST["qlcd_wp_chatbot_sys_key_product"])){
                     $qlcd_wp_chatbot_sys_key_product = esc_html((@wp_unslash($_POST["qlcd_wp_chatbot_sys_key_product"])));
-                    update_option('qlcd_wp_chatbot_sys_key_product', sanitize_text_field($qlcd_wp_chatbot_sys_key_product));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sys_key_product', sanitize_text_field($qlcd_wp_chatbot_sys_key_product));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_sys_key_catalog"])){
                     $qlcd_wp_chatbot_sys_key_catalog = (@wp_unslash($_POST["qlcd_wp_chatbot_sys_key_catalog"]));
-                    update_option('qlcd_wp_chatbot_sys_key_catalog', sanitize_text_field($qlcd_wp_chatbot_sys_key_catalog));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sys_key_catalog', sanitize_text_field($qlcd_wp_chatbot_sys_key_catalog));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_sys_key_order"])){
                     $qlcd_wp_chatbot_sys_key_order = (@wp_unslash($_POST["qlcd_wp_chatbot_sys_key_order"]));
-                    update_option('qlcd_wp_chatbot_sys_key_order', sanitize_text_field($qlcd_wp_chatbot_sys_key_order));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sys_key_order', sanitize_text_field($qlcd_wp_chatbot_sys_key_order));
                 }
                 if (isset($_POST["qlcd_wp_chatbot_sys_key_support"])) {
                     $qlcd_wp_chatbot_sys_key_support = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_sys_key_support"]));
-                    update_option('qlcd_wp_chatbot_sys_key_support', $qlcd_wp_chatbot_sys_key_support);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sys_key_support', $qlcd_wp_chatbot_sys_key_support);
                 } else {
-                    update_option('qlcd_wp_chatbot_sys_key_support', '');
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sys_key_support', '');
                 }
                 if (isset($_POST["qlcd_wp_chatbot_sys_key_reset"])) {
                     $qlcd_wp_chatbot_sys_key_reset = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_sys_key_reset"]));
-                    update_option('qlcd_wp_chatbot_sys_key_reset', $qlcd_wp_chatbot_sys_key_reset);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sys_key_reset', $qlcd_wp_chatbot_sys_key_reset);
                 } else {
-                    update_option('qlcd_wp_chatbot_sys_key_reset', '');
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sys_key_reset', '');
                 }
                 if (isset($_POST["qlcd_wp_chatbot_sys_key_email"])) {
                     $qlcd_wp_chatbot_sys_key_email = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_sys_key_email"]));
-                    update_option('qlcd_wp_chatbot_sys_key_email', $qlcd_wp_chatbot_sys_key_email);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sys_key_email', $qlcd_wp_chatbot_sys_key_email);
                 } else {
-                    update_option('qlcd_wp_chatbot_sys_key_email', '');
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sys_key_email', '');
                 }
                 if(isset($_POST["qlcd_wp_chatbot_wildcard_product"])){
                     $qlcd_wp_chatbot_wildcard_product = (@wp_unslash($_POST["qlcd_wp_chatbot_wildcard_product"]));
-                    update_option('qlcd_wp_chatbot_wildcard_product', maybe_serialize(sanitize_array($qlcd_wp_chatbot_wildcard_product)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_wildcard_product', maybe_serialize(sanitize_array($qlcd_wp_chatbot_wildcard_product)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_wildcard_catalog"])){
                     $qlcd_wp_chatbot_wildcard_catalog = (@wp_unslash($_POST["qlcd_wp_chatbot_wildcard_catalog"]));
-                    update_option('qlcd_wp_chatbot_wildcard_catalog', maybe_serialize(sanitize_array($qlcd_wp_chatbot_wildcard_catalog)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_wildcard_catalog', maybe_serialize(sanitize_array($qlcd_wp_chatbot_wildcard_catalog)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_featured_products"])){
                     $qlcd_wp_chatbot_featured_products = (@wp_unslash($_POST["qlcd_wp_chatbot_featured_products"]));
-                    update_option('qlcd_wp_chatbot_featured_products', maybe_serialize(sanitize_array($qlcd_wp_chatbot_featured_products)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_featured_products', maybe_serialize(sanitize_array($qlcd_wp_chatbot_featured_products)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_sale_products"])){
                     $qlcd_wp_chatbot_sale_products = (@wp_unslash($_POST["qlcd_wp_chatbot_sale_products"]));
-                    update_option('qlcd_wp_chatbot_sale_products', maybe_serialize(sanitize_array($qlcd_wp_chatbot_sale_products)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_sale_products', maybe_serialize(sanitize_array($qlcd_wp_chatbot_sale_products)));
                 }
                 
                 if (isset($_POST["qlcd_wp_chatbot_wildcard_support"])) {
                     $qlcd_wp_chatbot_wildcard_support = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_wildcard_support"]));
-                    update_option('qlcd_wp_chatbot_wildcard_support', $qlcd_wp_chatbot_wildcard_support);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_wildcard_support', $qlcd_wp_chatbot_wildcard_support);
                 } else {
-                    update_option('qlcd_wp_chatbot_wildcard_support', '');
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_wildcard_support', '');
                 }
 
                 if (isset($_POST["qlcd_wp_chatbot_wildcard_site_search"])) {
                     $qlcd_wp_chatbot_wildcard_site_search = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_wildcard_site_search"]));
-                    update_option('qlcd_wp_chatbot_wildcard_site_search', $qlcd_wp_chatbot_wildcard_site_search);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_wildcard_site_search', $qlcd_wp_chatbot_wildcard_site_search);
                 } else {
-                    update_option('qlcd_wp_chatbot_wildcard_site_search', '');
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_wildcard_site_search', '');
                 }
                 
                 if(isset($_POST["qlcd_wp_chatbot_messenger_label"])){
                     $qlcd_wp_chatbot_messenger_label = (@wp_unslash($_POST["qlcd_wp_chatbot_messenger_label"]));
-                    update_option('qlcd_wp_chatbot_messenger_label', maybe_serialize(sanitize_array($qlcd_wp_chatbot_messenger_label)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_messenger_label', maybe_serialize(sanitize_array($qlcd_wp_chatbot_messenger_label)));
                 }
                 //Products search .
                 if (isset($_POST["qlcd_wp_chatbot_product_success"])) {
                     // Unslash the input first, then sanitize deeply as text, assuming it's an array of texts or a single text.
                     $unslashed_data = wp_unslash($_POST["qlcd_wp_chatbot_product_success"]);
                     $qlcd_wp_chatbot_product_success = map_deep($unslashed_data, 'sanitize_text_field');
-                    update_option('qlcd_wp_chatbot_product_success', maybe_serialize($qlcd_wp_chatbot_product_success));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_product_success', maybe_serialize($qlcd_wp_chatbot_product_success));
                 }
                 if (isset($_POST["qlcd_wp_chatbot_product_fail"])) {
                     $qlcd_wp_chatbot_product_fail = @wp_unslash($_POST["qlcd_wp_chatbot_product_fail"]);
-                    update_option('qlcd_wp_chatbot_product_fail', maybe_serialize(sanitize_array($qlcd_wp_chatbot_product_fail)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_product_fail', maybe_serialize(sanitize_array($qlcd_wp_chatbot_product_fail)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_product_asking"])){
                     $qlcd_wp_chatbot_product_asking = @wp_unslash($_POST["qlcd_wp_chatbot_product_asking"]);
-                    update_option('qlcd_wp_chatbot_product_asking', maybe_serialize(sanitize_array($qlcd_wp_chatbot_product_asking)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_product_asking', maybe_serialize(sanitize_array($qlcd_wp_chatbot_product_asking)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_product_suggest"])){   
                     $qlcd_wp_chatbot_product_suggest = @wp_unslash($_POST["qlcd_wp_chatbot_product_suggest"]);
-                    update_option('qlcd_wp_chatbot_product_suggest', maybe_serialize(sanitize_array($qlcd_wp_chatbot_product_suggest)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_product_suggest', maybe_serialize(sanitize_array($qlcd_wp_chatbot_product_suggest)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_product_infinite"])){
                     $qlcd_wp_chatbot_product_infinite = @wp_unslash($_POST["qlcd_wp_chatbot_product_infinite"]);
-                    update_option('qlcd_wp_chatbot_product_infinite', maybe_serialize(sanitize_array($qlcd_wp_chatbot_product_infinite)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_product_infinite', maybe_serialize(sanitize_array($qlcd_wp_chatbot_product_infinite)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_load_more"])){
                     $qlcd_wp_chatbot_load_more = @wp_unslash($_POST["qlcd_wp_chatbot_load_more"]);
-                    update_option('qlcd_wp_chatbot_load_more', maybe_serialize(sanitize_array($qlcd_wp_chatbot_load_more)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_load_more', maybe_serialize(sanitize_array($qlcd_wp_chatbot_load_more)));
                 }
                 //Order
                 if(isset($_POST["qlcd_wp_chatbot_wildcard_order"])){
                     $qlcd_wp_chatbot_wildcard_order = @wp_unslash($_POST["qlcd_wp_chatbot_wildcard_order"]);
-                    update_option('qlcd_wp_chatbot_wildcard_order', maybe_serialize(sanitize_array($qlcd_wp_chatbot_wildcard_order)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_wildcard_order', maybe_serialize(sanitize_array($qlcd_wp_chatbot_wildcard_order)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_order_welcome"])){
                     $qlcd_wp_chatbot_order_welcome = @wp_unslash($_POST["qlcd_wp_chatbot_order_welcome"]);
-                    update_option('qlcd_wp_chatbot_order_welcome', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_welcome)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_order_welcome', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_welcome)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_order_username_asking"])){
                     $qlcd_wp_chatbot_order_username_asking = @wp_unslash($_POST["qlcd_wp_chatbot_order_username_asking"]);
-                    update_option('qlcd_wp_chatbot_order_username_asking', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_username_asking)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_order_username_asking', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_username_asking)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_order_username_not_exist"])){
                     $qlcd_wp_chatbot_order_username_not_exist = @wp_unslash($_POST["qlcd_wp_chatbot_order_username_not_exist"]);
-                    update_option('qlcd_wp_chatbot_order_username_not_exist', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_username_not_exist)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_order_username_not_exist', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_username_not_exist)));
                 }
                 if (isset($_POST["qlcd_wp_chatbot_order_username_thanks"])) {
                     // Unslash the input first, then sanitize deeply as text, assuming it's an array of texts or a single text.
                     $unslashed_data = wp_unslash($_POST["qlcd_wp_chatbot_order_username_thanks"]);
                     $qlcd_wp_chatbot_order_username_thanks = map_deep($unslashed_data, 'sanitize_text_field');
-                    update_option('qlcd_wp_chatbot_order_username_thanks', maybe_serialize($qlcd_wp_chatbot_order_username_thanks));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_order_username_thanks', maybe_serialize($qlcd_wp_chatbot_order_username_thanks));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_order_username_password"])){
                     $qlcd_wp_chatbot_order_username_password = @wp_unslash($_POST["qlcd_wp_chatbot_order_username_password"]);
-                    update_option('qlcd_wp_chatbot_order_username_password', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_username_password)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_order_username_password', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_username_password)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_order_password_incorrect"])){
                     $qlcd_wp_chatbot_order_password_incorrect= @wp_unslash($_POST["qlcd_wp_chatbot_order_password_incorrect"]);
-                    update_option('qlcd_wp_chatbot_order_password_incorrect', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_password_incorrect)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_order_password_incorrect', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_password_incorrect)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_order_not_found"])){
                     $qlcd_wp_chatbot_order_not_found= @wp_unslash($_POST["qlcd_wp_chatbot_order_not_found"]);
-                    update_option('qlcd_wp_chatbot_order_not_found', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_not_found)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_order_not_found', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_not_found)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_order_found"])){
                     $qlcd_wp_chatbot_order_found= @wp_unslash($_POST["qlcd_wp_chatbot_order_found"]);
-                    update_option('qlcd_wp_chatbot_order_found', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_found)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_order_found', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_found)));
                 }
                 if(isset( $_POST["qlcd_wp_chatbot_order_email_support"])){
                     $qlcd_wp_chatbot_order_email_support= @wp_unslash($_POST["qlcd_wp_chatbot_order_email_support"]);
-                    update_option('qlcd_wp_chatbot_order_email_support', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_email_support)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_order_email_support', maybe_serialize(sanitize_array($qlcd_wp_chatbot_order_email_support)));
                 }
                 //Support
                 if (isset($_POST["qlcd_wp_chatbot_support_welcome"])) {
                     $qlcd_wp_chatbot_support_welcome = wp_unslash($_POST["qlcd_wp_chatbot_support_welcome"]);
                     $qlcd_wp_chatbot_support_welcome = sanitize_array($qlcd_wp_chatbot_support_welcome);
-                    update_option('qlcd_wp_chatbot_support_welcome', maybe_serialize($qlcd_wp_chatbot_support_welcome));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_support_welcome', maybe_serialize($qlcd_wp_chatbot_support_welcome));
                 }
                 if (isset($_POST["qlcd_wp_chatbot_support_email"])) {
                     $qlcd_wp_chatbot_support_email = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_support_email"]));
-                    update_option('qlcd_wp_chatbot_support_email', $qlcd_wp_chatbot_support_email);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_support_email', $qlcd_wp_chatbot_support_email);
                 }
                 if (isset($_POST["qlcd_wp_chatbot_asking_email"])) {
                     $qlcd_wp_chatbot_asking_email = wp_unslash($_POST["qlcd_wp_chatbot_asking_email"]);
                     $qlcd_wp_chatbot_asking_email = sanitize_array($qlcd_wp_chatbot_asking_email);
-                    update_option('qlcd_wp_chatbot_asking_email', maybe_serialize($qlcd_wp_chatbot_asking_email));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_asking_email', maybe_serialize($qlcd_wp_chatbot_asking_email));
                 }
                 if (isset($_POST["qlcd_wp_chatbot_asking_msg"])) {
                     $qlcd_wp_chatbot_asking_msg = wp_unslash($_POST["qlcd_wp_chatbot_asking_msg"]);
                     $qlcd_wp_chatbot_asking_msg = sanitize_array($qlcd_wp_chatbot_asking_msg);
-                    update_option('qlcd_wp_chatbot_asking_msg', maybe_serialize($qlcd_wp_chatbot_asking_msg));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_asking_msg', maybe_serialize($qlcd_wp_chatbot_asking_msg));
                 }
 				
                 if(isset($_POST["qlcd_wp_chatbot_no_result"])){
                     $qlcd_wp_chatbot_no_result = @wp_unslash($_POST["qlcd_wp_chatbot_no_result"]);
-                    update_option('qlcd_wp_chatbot_no_result', maybe_serialize(sanitize_array($qlcd_wp_chatbot_no_result)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_no_result', maybe_serialize(sanitize_array($qlcd_wp_chatbot_no_result)));
                 }
 				
                 if (isset($_POST["qlcd_wp_chatbot_support_option_again"])) {
                     $qlcd_wp_chatbot_support_option_again = wp_unslash($_POST["qlcd_wp_chatbot_support_option_again"]);
-                    update_option('qlcd_wp_chatbot_support_option_again', maybe_serialize(sanitize_array($qlcd_wp_chatbot_support_option_again)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_support_option_again', maybe_serialize(sanitize_array($qlcd_wp_chatbot_support_option_again)));
                 } else {
-                    update_option('qlcd_wp_chatbot_support_option_again', maybe_serialize(array()));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_support_option_again', maybe_serialize(array()));
                 }
 
                 if (isset($_POST["qlcd_wp_chatbot_invalid_email"])) {
                     $qlcd_wp_chatbot_invalid_email = wp_unslash($_POST["qlcd_wp_chatbot_invalid_email"]);
-                    update_option('qlcd_wp_chatbot_invalid_email', maybe_serialize(sanitize_array($qlcd_wp_chatbot_invalid_email)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_invalid_email', maybe_serialize(sanitize_array($qlcd_wp_chatbot_invalid_email)));
                 } else {
-                    update_option('qlcd_wp_chatbot_invalid_email', maybe_serialize(array()));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_invalid_email', maybe_serialize(array()));
                 }
 
                 if (isset($_POST["qlcd_wp_chatbot_support_phone"])) {
                     $qlcd_wp_chatbot_support_phone = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_support_phone"]));
-                    update_option('qlcd_wp_chatbot_support_phone', $qlcd_wp_chatbot_support_phone);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_support_phone', $qlcd_wp_chatbot_support_phone);
                 } else {
-                    update_option('qlcd_wp_chatbot_support_phone', '');
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_support_phone', '');
                 }
 				
                 if (isset($_POST["qlcd_wp_chatbot_asking_phone"])) {
                     $qlcd_wp_chatbot_asking_phone = wp_unslash($_POST["qlcd_wp_chatbot_asking_phone"]);
-                    update_option('qlcd_wp_chatbot_asking_phone', maybe_serialize(sanitize_array($qlcd_wp_chatbot_asking_phone)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_asking_phone', maybe_serialize(sanitize_array($qlcd_wp_chatbot_asking_phone)));
                 } else {
-                    update_option('qlcd_wp_chatbot_asking_phone', maybe_serialize(array()));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_asking_phone', maybe_serialize(array()));
                 }
 
                 if (isset($_POST["qlcd_wp_chatbot_thank_for_phone"])) {
                     $qlcd_wp_chatbot_thank_for_phone = wp_unslash($_POST["qlcd_wp_chatbot_thank_for_phone"]);
-                    update_option('qlcd_wp_chatbot_thank_for_phone', maybe_serialize(sanitize_array($qlcd_wp_chatbot_thank_for_phone)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_thank_for_phone', maybe_serialize(sanitize_array($qlcd_wp_chatbot_thank_for_phone)));
                 } else {
-                    update_option('qlcd_wp_chatbot_thank_for_phone', maybe_serialize(array()));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_thank_for_phone', maybe_serialize(array()));
                 }
 
+                // Moved to AI / Settings → Notifications (lead capture plan, step 3): saved only when posted.
                 if (isset($_POST["qlcd_wp_chatbot_admin_email"])) {
-                    $qlcd_wp_chatbot_admin_email = sanitize_email(wp_unslash($_POST["qlcd_wp_chatbot_admin_email"]));
-                } else {
-                    $qlcd_wp_chatbot_admin_email = '';
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_admin_email', sanitize_email(wp_unslash($_POST["qlcd_wp_chatbot_admin_email"])));
                 }
-                
-                update_option('qlcd_wp_chatbot_admin_email', $qlcd_wp_chatbot_admin_email);
 				
                 // Sanitize early for qlcd_wp_chatbot_email_sub
                 $qlcd_wp_chatbot_email_sub = '';
                 if (isset($_POST["qlcd_wp_chatbot_email_sub"])) {
                     $qlcd_wp_chatbot_email_sub = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_email_sub"]));
                 }
-                update_option('qlcd_wp_chatbot_email_sub', $qlcd_wp_chatbot_email_sub);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_email_sub', $qlcd_wp_chatbot_email_sub);
 				
                 // Sanitize early for qlcd_wp_site_search, only update if set
                 if (isset($_POST["qlcd_wp_site_search"])) {
                     $qlcd_wp_site_search = sanitize_text_field(wp_unslash($_POST["qlcd_wp_site_search"]));
-                    update_option('qlcd_wp_site_search', $qlcd_wp_site_search);
+                    qcld_wpbot_free_save_option('qlcd_wp_site_search', $qlcd_wp_site_search);
                 }
 				
                 // Sanitize early for qlcd_wp_chatbot_email_sent
@@ -2697,30 +2721,30 @@ class qcld_wb_Chatbot_free
                 if (isset($_POST["qlcd_wp_chatbot_email_sent"])) {
                     $qlcd_wp_chatbot_email_sent = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_email_sent"]));
                 }
-                update_option('qlcd_wp_chatbot_email_sent', $qlcd_wp_chatbot_email_sent);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_email_sent', $qlcd_wp_chatbot_email_sent);
 
                 // Sanitize early for qlcd_wp_chatbot_email_fail
                 $qlcd_wp_chatbot_email_fail = '';
                 if (isset($_POST["qlcd_wp_chatbot_email_fail"])) {
                     $qlcd_wp_chatbot_email_fail = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_email_fail"]));
                 }
-                update_option('qlcd_wp_chatbot_email_fail', $qlcd_wp_chatbot_email_fail);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_email_fail', $qlcd_wp_chatbot_email_fail);
 
                 // Sanitize early for qlcd_wp_chatbot_relevant_post_link_openai
                 $qlcd_wp_chatbot_relevant_post_link_openai = '';
                 if (isset($_POST["qlcd_wp_chatbot_relevant_post_link_openai"])) {
                     $qlcd_wp_chatbot_relevant_post_link_openai = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_relevant_post_link_openai"]));
                 }
-                update_option('qlcd_wp_chatbot_relevant_post_link_openai', $qlcd_wp_chatbot_relevant_post_link_openai);
+                qcld_wpbot_free_save_option('qlcd_wp_chatbot_relevant_post_link_openai', $qlcd_wp_chatbot_relevant_post_link_openai);
                 //Notifications messages building.
                 if (isset($_POST["qlcd_wp_chatbot_notification_interval"])) {
                     $qlcd_wp_chatbot_notification_interval = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_notification_interval"]));
-                    update_option('qlcd_wp_chatbot_notification_interval', $qlcd_wp_chatbot_notification_interval);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_notification_interval', $qlcd_wp_chatbot_notification_interval);
                 }
 
                 if(isset($_POST["qlcd_wp_chatbot_notifications"])){
                     $qlcd_wp_chatbot_notifications = @wp_unslash($_POST["qlcd_wp_chatbot_notifications"]);
-                    update_option('qlcd_wp_chatbot_notifications', maybe_serialize(sanitize_array($qlcd_wp_chatbot_notifications)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_notifications', maybe_serialize(sanitize_array($qlcd_wp_chatbot_notifications)));
                 }
                 //Support building part.
                
@@ -2741,7 +2765,7 @@ class qcld_wb_Chatbot_free
                         $clean_support_query[wp_kses($key,$allowed_html)] = wp_kses($val,$allowed_html);
                     }
                 }
-                update_option('support_query', (maybe_serialize($clean_support_query)));
+                qcld_wpbot_free_save_option('support_query', (maybe_serialize($clean_support_query)));
                 $support_ans = @wp_unslash($_POST["support_ans"]);
                 $clean_support_ans = [];
                 if(!empty($support_query)){
@@ -2749,388 +2773,388 @@ class qcld_wb_Chatbot_free
                         $clean_support_ans[wp_kses($key,$allowed_html)] = wp_kses($val,$allowed_html);
                     }
                 }
-                update_option('support_ans', (maybe_serialize($clean_support_ans)));
+                qcld_wpbot_free_save_option('support_ans', (maybe_serialize($clean_support_ans)));
                 //Create Mobile app pages.
                 if(isset( $_POST["wp_chatbot_app_pages"])) {
                     $wp_chatbot_app_pages = wp_unslash($_POST["wp_chatbot_app_pages"]);
                 }else{ $wp_chatbot_app_pages='';}
-                update_option('wp_chatbot_app_pages', wp_unslash($wp_chatbot_app_pages));
+                qcld_wpbot_free_save_option('wp_chatbot_app_pages', wp_unslash($wp_chatbot_app_pages));
                 //Messenger Options
                 if(isset( $_POST["enable_wp_chatbot_messenger"])) {
                     $enable_wp_chatbot_messenger = wp_unslash($_POST["enable_wp_chatbot_messenger"]);
                 }else{ $enable_wp_chatbot_messenger='';}
-                update_option('enable_wp_chatbot_messenger', wp_unslash($enable_wp_chatbot_messenger));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_messenger', wp_unslash($enable_wp_chatbot_messenger));
                 if(isset( $_POST["enable_wp_chatbot_messenger_floating_icon"])) {
                     $enable_wp_chatbot_messenger_floating_icon = wp_unslash($_POST["enable_wp_chatbot_messenger_floating_icon"]);
                 }else{ $enable_wp_chatbot_messenger_floating_icon='';}
-                update_option('enable_wp_chatbot_messenger_floating_icon', wp_unslash($enable_wp_chatbot_messenger_floating_icon));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_messenger_floating_icon', wp_unslash($enable_wp_chatbot_messenger_floating_icon));
                 if(isset($_POST["qlcd_wp_chatbot_fb_app_id"])){
                     $qlcd_wp_chatbot_fb_app_id = @wp_unslash($_POST["qlcd_wp_chatbot_fb_app_id"]);
-                    update_option('qlcd_wp_chatbot_fb_app_id', sanitize_text_field($qlcd_wp_chatbot_fb_app_id));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_fb_app_id', sanitize_text_field($qlcd_wp_chatbot_fb_app_id));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_fb_page_id"])){
                     $qlcd_wp_chatbot_fb_page_id = @wp_unslash($_POST["qlcd_wp_chatbot_fb_page_id"]);
-                    update_option('qlcd_wp_chatbot_fb_page_id', sanitize_text_field($qlcd_wp_chatbot_fb_page_id));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_fb_page_id', sanitize_text_field($qlcd_wp_chatbot_fb_page_id));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_fb_color"])){
                     $qlcd_wp_chatbot_fb_color= @wp_unslash($_POST["qlcd_wp_chatbot_fb_color"]);
-                    update_option('qlcd_wp_chatbot_fb_color', wp_unslash($qlcd_wp_chatbot_fb_color));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_fb_color', wp_unslash($qlcd_wp_chatbot_fb_color));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_fb_in_msg"])){
                     $qlcd_wp_chatbot_fb_in_msg = @wp_unslash($_POST["qlcd_wp_chatbot_fb_in_msg"]);
-                    update_option('qlcd_wp_chatbot_fb_in_msg', stripslashes(sanitize_text_field($qlcd_wp_chatbot_fb_in_msg)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_fb_in_msg', stripslashes(sanitize_text_field($qlcd_wp_chatbot_fb_in_msg)));
                 }
                 if(isset($_POST["qlcd_wp_chatbot_fb_out_msg"])){
                     $qlcd_wp_chatbot_fb_out_msg = @wp_unslash($_POST["qlcd_wp_chatbot_fb_out_msg"]);
-                    update_option('qlcd_wp_chatbot_fb_out_msg', stripslashes(sanitize_text_field($qlcd_wp_chatbot_fb_out_msg)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_fb_out_msg', stripslashes(sanitize_text_field($qlcd_wp_chatbot_fb_out_msg)));
                 }
                 //Skype option
                 if(isset( $_POST["enable_wp_chatbot_skype_floating_icon"])) {
                 $enable_wp_chatbot_skype_floating_icon = wp_unslash($_POST["enable_wp_chatbot_skype_floating_icon"]);
                 }else{ $enable_wp_chatbot_skype_floating_icon='';}
-                update_option('enable_wp_chatbot_skype_floating_icon', sanitize_text_field($enable_wp_chatbot_skype_floating_icon));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_skype_floating_icon', sanitize_text_field($enable_wp_chatbot_skype_floating_icon));
                 if(isset( $_POST["enable_wp_chatbot_skype_id"])) {
                     $enable_wp_chatbot_skype_id = wp_unslash($_POST["enable_wp_chatbot_skype_id"]);
                 }else{ $enable_wp_chatbot_skype_id='';}
-                update_option('enable_wp_chatbot_skype_id', sanitize_text_field($enable_wp_chatbot_skype_id));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_skype_id', sanitize_text_field($enable_wp_chatbot_skype_id));
                 //WhatsApp
                 if(isset( $_POST["enable_wp_chatbot_whats"])) {
                     $enable_wp_chatbot_whats= wp_unslash($_POST["enable_wp_chatbot_whats"]);
                 }else{ $enable_wp_chatbot_whats='';}
-                update_option('enable_wp_chatbot_whats', sanitize_text_field($enable_wp_chatbot_whats));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_whats', sanitize_text_field($enable_wp_chatbot_whats));
                 if(isset($_POST["qlcd_wp_chatbot_whats_label"])){
                     $qlcd_wp_chatbot_whats_label = @wp_unslash($_POST["qlcd_wp_chatbot_whats_label"]);
-                    update_option('qlcd_wp_chatbot_whats_label', maybe_serialize(sanitize_array($qlcd_wp_chatbot_whats_label)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_whats_label', maybe_serialize(sanitize_array($qlcd_wp_chatbot_whats_label)));
                 }
                 if(isset( $_POST["enable_wp_chatbot_floating_whats"])) {
                     $enable_wp_chatbot_floating_whats= wp_unslash($_POST["enable_wp_chatbot_floating_whats"]);
                 }else{ $enable_wp_chatbot_floating_whats='';}
-                update_option('enable_wp_chatbot_floating_whats', sanitize_text_field($enable_wp_chatbot_floating_whats));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_floating_whats', sanitize_text_field($enable_wp_chatbot_floating_whats));
                 if(isset($_POST["qlcd_wp_chatbot_whats_num"])){
                     $qlcd_wp_chatbot_whats_num = @wp_unslash($_POST["qlcd_wp_chatbot_whats_num"]);
-                    update_option('qlcd_wp_chatbot_whats_num', sanitize_text_field($qlcd_wp_chatbot_whats_num));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_whats_num', sanitize_text_field($qlcd_wp_chatbot_whats_num));
                 }
                //Viber
                 if(isset( $_POST["enable_wp_chatbot_floating_viber"])) {
                     $enable_wp_chatbot_floating_viber = wp_unslash($_POST["enable_wp_chatbot_floating_viber"]);
                 }else{ $enable_wp_chatbot_floating_viber='';}
-                update_option('enable_wp_chatbot_floating_viber', sanitize_text_field($enable_wp_chatbot_floating_viber));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_floating_viber', sanitize_text_field($enable_wp_chatbot_floating_viber));
                 if(isset($_POST["qlcd_wp_chatbot_viber_acc"])){
                     $qlcd_wp_chatbot_viber_acc = @wp_unslash($_POST["qlcd_wp_chatbot_viber_acc"]);
-                    update_option('qlcd_wp_chatbot_viber_acc', sanitize_text_field($qlcd_wp_chatbot_viber_acc));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_viber_acc', sanitize_text_field($qlcd_wp_chatbot_viber_acc));
                 }
                 //Others integration
                 if(isset( $_POST["enable_wp_chatbot_floating_phone"])) {
                     $enable_wp_chatbot_floating_phone = wp_unslash($_POST["enable_wp_chatbot_floating_phone"]);
                 }else{ $enable_wp_chatbot_floating_phone='';}
-                update_option('enable_wp_chatbot_floating_phone', sanitize_text_field($enable_wp_chatbot_floating_phone));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_floating_phone', sanitize_text_field($enable_wp_chatbot_floating_phone));
                 if(isset($_POST["qlcd_wp_chatbot_phone"])){
                     $qlcd_wp_chatbot_phone = @wp_unslash($_POST["qlcd_wp_chatbot_phone"]);
-                    update_option('qlcd_wp_chatbot_phone', sanitize_text_field($qlcd_wp_chatbot_phone));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_phone', sanitize_text_field($qlcd_wp_chatbot_phone));
                 }
 
                 if(isset( $_POST["enable_wp_chatbot_floating_link"])) {
                     $enable_wp_chatbot_floating_link = wp_unslash($_POST["enable_wp_chatbot_floating_link"]);
                 }else{ $enable_wp_chatbot_floating_link='';}
-                update_option('enable_wp_chatbot_floating_link', sanitize_text_field($enable_wp_chatbot_floating_link));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_floating_link', sanitize_text_field($enable_wp_chatbot_floating_link));
                 if(isset($_POST["qlcd_wp_chatbot_weblink"])){
                     $qlcd_wp_chatbot_weblink = @wp_unslash($_POST["qlcd_wp_chatbot_weblink"]);
-                    update_option('qlcd_wp_chatbot_weblink', sanitize_text_field($qlcd_wp_chatbot_weblink));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_weblink', sanitize_text_field($qlcd_wp_chatbot_weblink));
                 }
 
                 //Re Targetting.
                 if(isset($_POST["qlcd_wp_chatbot_ret_greet"])){
                     $qlcd_wp_chatbot_ret_greet = @wp_unslash($_POST["qlcd_wp_chatbot_ret_greet"]);
-                    update_option('qlcd_wp_chatbot_ret_greet', sanitize_text_field($qlcd_wp_chatbot_ret_greet));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_ret_greet', sanitize_text_field($qlcd_wp_chatbot_ret_greet));
                 }
 
                 if(isset( $_POST["enable_wp_chatbot_exit_intent"])) {
                     $enable_wp_chatbot_exit_intent = wp_unslash($_POST["enable_wp_chatbot_exit_intent"]);
                 }else{ $enable_wp_chatbot_exit_intent='';}
-                update_option('enable_wp_chatbot_exit_intent', sanitize_text_field($enable_wp_chatbot_exit_intent));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_exit_intent', sanitize_text_field($enable_wp_chatbot_exit_intent));
 
                 if(isset($_POST["wp_chatbot_exit_intent_msg"])){
                     $wp_chatbot_exit_intent_msg = @wp_unslash($_POST["wp_chatbot_exit_intent_msg"]);
-                    update_option('wp_chatbot_exit_intent_msg', wp_unslash($wp_chatbot_exit_intent_msg));
+                    qcld_wpbot_free_save_option('wp_chatbot_exit_intent_msg', wp_unslash($wp_chatbot_exit_intent_msg));
                 }
 
                 if(isset( $_POST["wp_chatbot_exit_intent_once"])) {
                     $wp_chatbot_exit_intent_once = wp_unslash($_POST["wp_chatbot_exit_intent_once"]);
                 }else{ $wp_chatbot_exit_intent_once='';}
-                update_option('wp_chatbot_exit_intent_once', sanitize_text_field($wp_chatbot_exit_intent_once));
+                qcld_wpbot_free_save_option('wp_chatbot_exit_intent_once', sanitize_text_field($wp_chatbot_exit_intent_once));
 
                 if(isset( $_POST["enable_wp_chatbot_scroll_open"])) {
                     $enable_wp_chatbot_scroll_open = wp_unslash($_POST["enable_wp_chatbot_scroll_open"]);
                 }else{ $enable_wp_chatbot_scroll_open='';}
-                update_option('enable_wp_chatbot_scroll_open', sanitize_text_field($enable_wp_chatbot_scroll_open));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_scroll_open', sanitize_text_field($enable_wp_chatbot_scroll_open));
 
                 if(isset($_POST["wp_chatbot_scroll_open_msg"])){
                     $wp_chatbot_scroll_open_msg= @wp_unslash($_POST["wp_chatbot_scroll_open_msg"]);
-                    update_option('wp_chatbot_scroll_open_msg', wp_unslash($wp_chatbot_scroll_open_msg));
+                    qcld_wpbot_free_save_option('wp_chatbot_scroll_open_msg', wp_unslash($wp_chatbot_scroll_open_msg));
                 }
 
                 if(isset($_POST["wp_chatbot_scroll_percent"])){
                     $wp_chatbot_scroll_percent= @wp_unslash($_POST["wp_chatbot_scroll_percent"]);
-                    update_option('wp_chatbot_scroll_percent', wp_unslash($wp_chatbot_scroll_percent));
+                    qcld_wpbot_free_save_option('wp_chatbot_scroll_percent', wp_unslash($wp_chatbot_scroll_percent));
                 }
 
                 if(isset( $_POST["wp_chatbot_scroll_once"])) {
                     $wp_chatbot_scroll_once = sanitize_text_field(wp_unslash($_POST["wp_chatbot_scroll_once"]));
                 }else{ $wp_chatbot_scroll_once='';}
-                update_option('wp_chatbot_scroll_once', $wp_chatbot_scroll_once);
+                qcld_wpbot_free_save_option('wp_chatbot_scroll_once', $wp_chatbot_scroll_once);
 
                 if(isset( $_POST["enable_wp_chatbot_auto_open"])) {
                     $enable_wp_chatbot_auto_open = sanitize_text_field(wp_unslash($_POST["enable_wp_chatbot_auto_open"]));
                 }else{ $enable_wp_chatbot_auto_open='';}
-                update_option('enable_wp_chatbot_auto_open', $enable_wp_chatbot_auto_open);
+                qcld_wpbot_free_save_option('enable_wp_chatbot_auto_open', $enable_wp_chatbot_auto_open);
 
                 if(isset( $_POST["enable_wp_chatbot_ret_sound"])) {
                     $enable_wp_chatbot_ret_sound = sanitize_text_field(wp_unslash($_POST["enable_wp_chatbot_ret_sound"]));
                 }else{ $enable_wp_chatbot_ret_sound='';}
-                update_option('enable_wp_chatbot_ret_sound', $enable_wp_chatbot_ret_sound);
+                qcld_wpbot_free_save_option('enable_wp_chatbot_ret_sound', $enable_wp_chatbot_ret_sound);
 
                 if(isset( $_POST["enable_wp_chatbot_sound_initial"])) {
                     $enable_wp_chatbot_sound_initial = sanitize_text_field(wp_unslash($_POST["enable_wp_chatbot_sound_initial"]));
                 }else{ $enable_wp_chatbot_sound_initial='';}
-                update_option('enable_wp_chatbot_sound_initial', $enable_wp_chatbot_sound_initial);
+                qcld_wpbot_free_save_option('enable_wp_chatbot_sound_initial', $enable_wp_chatbot_sound_initial);
 
 
                 if(isset($_POST["wp_chatbot_auto_open_msg"])){
                     $wp_chatbot_auto_open_msg = @wp_unslash($_POST["wp_chatbot_auto_open_msg"]);
-                    update_option('wp_chatbot_auto_open_msg', wp_unslash($wp_chatbot_auto_open_msg));
+                    qcld_wpbot_free_save_option('wp_chatbot_auto_open_msg', wp_unslash($wp_chatbot_auto_open_msg));
                 }
 
                 if(isset($_POST["wp_chatbot_auto_open_time"])){
                     $wp_chatbot_auto_open_time = @wp_unslash($_POST["wp_chatbot_auto_open_time"]);
-                    update_option('wp_chatbot_auto_open_time', wp_unslash($wp_chatbot_auto_open_time));
+                    qcld_wpbot_free_save_option('wp_chatbot_auto_open_time', wp_unslash($wp_chatbot_auto_open_time));
                 }
                 //to complate checkout.
                 if(isset( $_POST["enable_wp_chatbot_ret_user_show"])) {
                     $enable_wp_chatbot_ret_user_show = sanitize_text_field(wp_unslash($_POST["enable_wp_chatbot_ret_user_show"]));
                 }else{ $enable_wp_chatbot_ret_user_show='';}
-                update_option('enable_wp_chatbot_ret_user_show', $enable_wp_chatbot_ret_user_show);
+                qcld_wpbot_free_save_option('enable_wp_chatbot_ret_user_show', $enable_wp_chatbot_ret_user_show);
 
                 if(isset( $_POST["enable_wp_chatbot_inactive_time_show"])) {
                     $enable_wp_chatbot_inactive_time_show = sanitize_text_field(wp_unslash($_POST["enable_wp_chatbot_inactive_time_show"]));
                 }else{ $enable_wp_chatbot_inactive_time_show='';}
-                update_option('enable_wp_chatbot_inactive_time_show', $enable_wp_chatbot_inactive_time_show);
+                qcld_wpbot_free_save_option('enable_wp_chatbot_inactive_time_show', $enable_wp_chatbot_inactive_time_show);
 
                 if(isset($_POST["wp_chatbot_inactive_time"])){
                     $wp_chatbot_inactive_time = @wp_unslash($_POST["wp_chatbot_inactive_time"]);
-                    update_option('wp_chatbot_inactive_time', sanitize_text_field($wp_chatbot_inactive_time));
+                    qcld_wpbot_free_save_option('wp_chatbot_inactive_time', sanitize_text_field($wp_chatbot_inactive_time));
                 }
 
                 if(isset($_POST["wp_chatbot_checkout_msg"])){
                     $wp_chatbot_checkout_msg = @wp_unslash($_POST["wp_chatbot_checkout_msg"]);
-                    update_option('wp_chatbot_checkout_msg', wp_unslash($wp_chatbot_checkout_msg));
+                    qcld_wpbot_free_save_option('wp_chatbot_checkout_msg', wp_unslash($wp_chatbot_checkout_msg));
                 }
 
                 if(isset( $_POST["wp_chatbot_auto_open_once"])) {
                     $wp_chatbot_auto_open_once = sanitize_text_field(wp_unslash($_POST["wp_chatbot_auto_open_once"]));
                 }else{ $wp_chatbot_auto_open_once='';}
-                update_option('wp_chatbot_auto_open_once', $wp_chatbot_auto_open_once);
+                qcld_wpbot_free_save_option('wp_chatbot_auto_open_once', $wp_chatbot_auto_open_once);
 
                 if(isset( $_POST["wp_chatbot_inactive_once"])) {
                     $wp_chatbot_inactive_once = sanitize_text_field(wp_unslash($_POST["wp_chatbot_inactive_once"]));
                 }else{ $wp_chatbot_inactive_once='';}
-                update_option('wp_chatbot_inactive_once', $wp_chatbot_inactive_once);
+                qcld_wpbot_free_save_option('wp_chatbot_inactive_once', $wp_chatbot_inactive_once);
 
 
                 if(isset($_POST["wp_chatbot_proactive_bg_color"])){
                     $wp_chatbot_proactive_bg_color = @wp_unslash($_POST["wp_chatbot_proactive_bg_color"]);
-                    update_option('wp_chatbot_proactive_bg_color', sanitize_text_field($wp_chatbot_proactive_bg_color));
+                    qcld_wpbot_free_save_option('wp_chatbot_proactive_bg_color', sanitize_text_field($wp_chatbot_proactive_bg_color));
                 }
 
                 if(isset( $_POST["disable_wp_chatbot_call_gen"])) {
                     $disable_wp_chatbot_call_gen = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_call_gen"]));
                 }else{ $disable_wp_chatbot_call_gen='';}
-                update_option('disable_wp_chatbot_call_gen', $disable_wp_chatbot_call_gen);
+                qcld_wpbot_free_save_option('disable_wp_chatbot_call_gen', $disable_wp_chatbot_call_gen);
 				
 				if(isset( $_POST["disable_wp_chatbot_site_search"])) {
                     $disable_wp_chatbot_site_search = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_site_search"]));
-                    update_option('enable_wp_chatbot_post_content', '');
+                    qcld_wpbot_free_save_option('enable_wp_chatbot_post_content', '');
                 }else{ $disable_wp_chatbot_site_search='';}
-                update_option('disable_wp_chatbot_site_search', $disable_wp_chatbot_site_search);
+                qcld_wpbot_free_save_option('disable_wp_chatbot_site_search', $disable_wp_chatbot_site_search);
 
                 if(isset( $_POST["enable_wp_chatbot_post_content"])) {
                     $enable_wp_chatbot_post_content = sanitize_text_field(wp_unslash($_POST["enable_wp_chatbot_post_content"]));
                     
                 }else{ $enable_wp_chatbot_post_content='';}
-                update_option('enable_wp_chatbot_post_content', $enable_wp_chatbot_post_content);
+                qcld_wpbot_free_save_option('enable_wp_chatbot_post_content', $enable_wp_chatbot_post_content);
 
                 if(isset( $_POST["disable_wp_chatbot_call_sup"])) {
                     $disable_wp_chatbot_call_sup = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_call_sup"]));
                 }else{ $disable_wp_chatbot_call_sup='';}
-                update_option('disable_wp_chatbot_call_sup', $disable_wp_chatbot_call_sup);
+                qcld_wpbot_free_save_option('disable_wp_chatbot_call_sup', $disable_wp_chatbot_call_sup);
 
                 if(isset( $_POST["disable_wp_chatbot_feedback"])) {
                     $disable_wp_chatbot_feedback = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_feedback"]));
                 }else{ $disable_wp_chatbot_feedback='';}
-                update_option('disable_wp_chatbot_feedback', $disable_wp_chatbot_feedback);
+                qcld_wpbot_free_save_option('disable_wp_chatbot_feedback', $disable_wp_chatbot_feedback);
 				
 				if(isset( $_POST["disable_wp_chatbot_faq"])) {
                     $disable_wp_chatbot_faq = sanitize_text_field(wp_unslash($_POST["disable_wp_chatbot_faq"]));
                 }else{ $disable_wp_chatbot_faq='';}
-                update_option('disable_wp_chatbot_faq', $disable_wp_chatbot_faq);
+                qcld_wpbot_free_save_option('disable_wp_chatbot_faq', $disable_wp_chatbot_faq);
 
                 if(isset($_POST["qlcd_wp_chatbot_feedback_label"])){
                     $qlcd_wp_chatbot_feedback_label = (@wp_unslash($_POST["qlcd_wp_chatbot_feedback_label"]));
-                    update_option('qlcd_wp_chatbot_feedback_label', maybe_serialize(sanitize_array($qlcd_wp_chatbot_feedback_label)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_feedback_label', maybe_serialize(sanitize_array($qlcd_wp_chatbot_feedback_label)));
                 }
 
                 if(isset( $_POST["enable_wp_chatbot_meta_title"])) {
                     $enable_wp_chatbot_meta_title = sanitize_text_field(wp_unslash($_POST["enable_wp_chatbot_meta_title"]));
                 }else{ $enable_wp_chatbot_meta_title='';}
-                update_option('enable_wp_chatbot_meta_title', $enable_wp_chatbot_meta_title);
+                qcld_wpbot_free_save_option('enable_wp_chatbot_meta_title', $enable_wp_chatbot_meta_title);
 
                 if(isset($_POST["qlcd_wp_chatbot_meta_label"])){
                     $qlcd_wp_chatbot_meta_label = esc_html(@wp_unslash($_POST["qlcd_wp_chatbot_meta_label"]));
-                    update_option('qlcd_wp_chatbot_meta_label', stripslashes(sanitize_text_field($qlcd_wp_chatbot_meta_label)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_meta_label', stripslashes(sanitize_text_field($qlcd_wp_chatbot_meta_label)));
                 }
 
                 if (isset($_POST["qlcd_wp_chatbot_phone_sent"])) {
                     $qlcd_wp_chatbot_phone_sent = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_phone_sent"]));
-                    update_option('qlcd_wp_chatbot_phone_sent', $qlcd_wp_chatbot_phone_sent);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_phone_sent', $qlcd_wp_chatbot_phone_sent);
                 }
 
                 if (isset($_POST["qlcd_wp_chatbot_phone_fail"])) {
                     $qlcd_wp_chatbot_phone_fail = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_phone_fail"]));
-                    update_option('qlcd_wp_chatbot_phone_fail', $qlcd_wp_chatbot_phone_fail);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_phone_fail', $qlcd_wp_chatbot_phone_fail);
                 }
 
                 if (isset($_POST["qlcd_wp_chatbot_asking_search_keyword"])) {
                     $qlcd_wp_chatbot_asking_search_keyword = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_asking_search_keyword"]));
-                    update_option('qlcd_wp_chatbot_asking_search_keyword', $qlcd_wp_chatbot_asking_search_keyword);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_asking_search_keyword', $qlcd_wp_chatbot_asking_search_keyword);
                 }
 
                 if (isset($_POST["qlcd_wp_chatbot_found_result"])) {
                     $qlcd_wp_chatbot_found_result = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_found_result"]));
-                    update_option('qlcd_wp_chatbot_found_result', $qlcd_wp_chatbot_found_result);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_found_result', $qlcd_wp_chatbot_found_result);
                 }
                 
                 if(isset( $_POST["enable_wp_chatbot_opening_hour"])) {
                     $enable_wp_chatbot_opening_hour = stripslashes(sanitize_text_field(wp_unslash($_POST["enable_wp_chatbot_opening_hour"])));
                 }else{ $enable_wp_chatbot_opening_hour='';}
-                update_option('enable_wp_chatbot_opening_hour', esc_html($enable_wp_chatbot_opening_hour));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_opening_hour', esc_html($enable_wp_chatbot_opening_hour));
 
                 if(isset($_POST["wpwbot_hours"])){
                     $wpwbot_hours= @wp_unslash($_POST["wpwbot_hours"]);
-                    update_option('wpwbot_hours', maybe_serialize(sanitize_array($wpwbot_hours)));
+                    qcld_wpbot_free_save_option('wpwbot_hours', maybe_serialize(sanitize_array($wpwbot_hours)));
                 }
 
                 if(isset( $_POST["enable_wp_chatbot_dailogflow"])) {
                     $enable_wp_chatbot_dailogflow = stripslashes(sanitize_text_field(wp_unslash($_POST["enable_wp_chatbot_dailogflow"])));
                 }else{ $enable_wp_chatbot_dailogflow='';}
-                update_option('enable_wp_chatbot_dailogflow', $enable_wp_chatbot_dailogflow);
+                qcld_wpbot_free_save_option('enable_wp_chatbot_dailogflow', $enable_wp_chatbot_dailogflow);
 
                 if(isset($_POST["qlcd_wp_chatbot_dialogflow_client_token"])){
                     $qlcd_wp_chatbot_dialogflow_client_token= esc_html(@wp_unslash($_POST["qlcd_wp_chatbot_dialogflow_client_token"]));
-                    update_option('qlcd_wp_chatbot_dialogflow_client_token', stripslashes(sanitize_text_field($qlcd_wp_chatbot_dialogflow_client_token)));
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_dialogflow_client_token', stripslashes(sanitize_text_field($qlcd_wp_chatbot_dialogflow_client_token)));
                 }
 
                 if (isset($_POST["qlcd_wp_chatbot_dialogflow_defualt_reply"])) {
                     $qlcd_wp_chatbot_dialogflow_defualt_reply = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_dialogflow_defualt_reply"]));
-                    update_option('qlcd_wp_chatbot_dialogflow_defualt_reply', $qlcd_wp_chatbot_dialogflow_defualt_reply);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_dialogflow_defualt_reply', $qlcd_wp_chatbot_dialogflow_defualt_reply);
                 }
 				
 				if (isset($_POST["qlcd_wp_chatbot_dialogflow_agent_language"])) {
                     $qlcd_wp_chatbot_dialogflow_agent_language = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_dialogflow_agent_language"]));
-                    update_option('qlcd_wp_chatbot_dialogflow_agent_language', $qlcd_wp_chatbot_dialogflow_agent_language);
+                    qcld_wpbot_free_save_option('qlcd_wp_chatbot_dialogflow_agent_language', $qlcd_wp_chatbot_dialogflow_agent_language);
                 }
                 // style option save.
                 if(isset( $_POST["enable_wp_chatbot_custom_color"])) {
                     $enable_wp_chatbot_custom_color = esc_html(wp_unslash($_POST["enable_wp_chatbot_custom_color"]));
                 }else{ $enable_wp_chatbot_custom_color='';}
-                update_option('enable_wp_chatbot_custom_color', stripslashes(sanitize_text_field($enable_wp_chatbot_custom_color)));
+                qcld_wpbot_free_save_option('enable_wp_chatbot_custom_color', stripslashes(sanitize_text_field($enable_wp_chatbot_custom_color)));
                 if (isset($_POST["wp_chatbot_text_color"])) {
                     $wp_chatbot_text_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_text_color"]));
-                    update_option('wp_chatbot_text_color', $wp_chatbot_text_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_text_color', $wp_chatbot_text_color);
                 }
                 
                 if (isset($_POST["wp_chatbot_floatingiconbg_color"])) {
                     $wp_chatbot_floatingiconbg_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_floatingiconbg_color"]));
-                    update_option('wp_chatbot_floatingiconbg_color', $wp_chatbot_floatingiconbg_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_floatingiconbg_color', $wp_chatbot_floatingiconbg_color);
                 }
 
                 if (isset($_POST["wp_chatbot_link_color"])) {
                     $wp_chatbot_link_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_link_color"]));
-                    update_option('wp_chatbot_link_color', $wp_chatbot_link_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_link_color', $wp_chatbot_link_color);
                 }
 
                 if (isset($_POST["wp_chatbot_link_hover_color"])) {
                     $wp_chatbot_link_hover_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_link_hover_color"]));
-                    update_option('wp_chatbot_link_hover_color', $wp_chatbot_link_hover_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_link_hover_color', $wp_chatbot_link_hover_color);
                 }
 
                 if (isset($_POST["wp_chatbot_bot_msg_bg_color"])) {
                     $wp_chatbot_bot_msg_bg_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_bot_msg_bg_color"]));
-                    update_option('wp_chatbot_bot_msg_bg_color', $wp_chatbot_bot_msg_bg_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_bot_msg_bg_color', $wp_chatbot_bot_msg_bg_color);
                 }
 
                 if (isset($_POST["wp_chatbot_bot_msg_text_color"])) {
                     $wp_chatbot_bot_msg_text_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_bot_msg_text_color"]));
-                    update_option('wp_chatbot_bot_msg_text_color', $wp_chatbot_bot_msg_text_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_bot_msg_text_color', $wp_chatbot_bot_msg_text_color);
                 }
 
                 if (isset($_POST["wp_chatbot_user_msg_bg_color"])) {
                     $wp_chatbot_user_msg_bg_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_user_msg_bg_color"]));
-                    update_option('wp_chatbot_user_msg_bg_color', $wp_chatbot_user_msg_bg_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_user_msg_bg_color', $wp_chatbot_user_msg_bg_color);
                 }
 
                 if (isset($_POST["wp_chatbot_user_msg_text_color"])) {
                     $wp_chatbot_user_msg_text_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_user_msg_text_color"]));
-                    update_option('wp_chatbot_user_msg_text_color', $wp_chatbot_user_msg_text_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_user_msg_text_color', $wp_chatbot_user_msg_text_color);
                 }
 
 				if (isset($_POST["wp_chatbot_buttons_bg_color"])) {
                     $wp_chatbot_buttons_bg_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_buttons_bg_color"]));
-                    update_option('wp_chatbot_buttons_bg_color', $wp_chatbot_buttons_bg_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_buttons_bg_color', $wp_chatbot_buttons_bg_color);
                 }
 
                 if (isset($_POST["wp_chatbot_buttons_text_color"])) {
                     $wp_chatbot_buttons_text_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_buttons_text_color"]));
-                    update_option('wp_chatbot_buttons_text_color', $wp_chatbot_buttons_text_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_buttons_text_color', $wp_chatbot_buttons_text_color);
                 }
 
                 if (isset($_POST["wp_chatbot_buttons_bg_color_hover"])) {
                     $wp_chatbot_buttons_bg_color_hover = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_buttons_bg_color_hover"]));
-                    update_option('wp_chatbot_buttons_bg_color_hover', $wp_chatbot_buttons_bg_color_hover);
+                    qcld_wpbot_free_save_option('wp_chatbot_buttons_bg_color_hover', $wp_chatbot_buttons_bg_color_hover);
                 }
 
                 if (isset($_POST["wp_chatbot_buttons_text_color_hover"])) {
                     $wp_chatbot_buttons_text_color_hover = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_buttons_text_color_hover"]));
-                    update_option('wp_chatbot_buttons_text_color_hover', $wp_chatbot_buttons_text_color_hover);
+                    qcld_wpbot_free_save_option('wp_chatbot_buttons_text_color_hover', $wp_chatbot_buttons_text_color_hover);
                 }
 
                 if (isset($_POST["wp_chatbot_theme_secondary_color"])) {
                     $wp_chatbot_theme_secondary_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_theme_secondary_color"]));
-                    update_option('wp_chatbot_theme_secondary_color', $wp_chatbot_theme_secondary_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_theme_secondary_color', $wp_chatbot_theme_secondary_color);
                 }
                 if (isset($_POST["wp_chatbot_header_background_color"])) {
                     $wp_chatbot_header_background_color = sanitize_hex_color(wp_unslash($_POST["wp_chatbot_header_background_color"]));
-                    update_option('wp_chatbot_header_background_color', $wp_chatbot_header_background_color);
+                    qcld_wpbot_free_save_option('wp_chatbot_header_background_color', $wp_chatbot_header_background_color);
                 }
 
                 if (isset($_POST["wp_chatbot_font_size"])) {
                     $wp_chatbot_font_size = sanitize_text_field(wp_unslash($_POST["wp_chatbot_font_size"]));
                     // Additional validation for font size format (e.g., '14px', '1.2em') could be added here if strict adherence to CSS units is required.
-                    update_option('wp_chatbot_font_size', $wp_chatbot_font_size);
+                    qcld_wpbot_free_save_option('wp_chatbot_font_size', $wp_chatbot_font_size);
                 }
                 if (isset($_POST["wp_chat_bot_font_family"])) {
                     $wp_chat_bot_font_family = sanitize_text_field(wp_unslash($_POST["wp_chat_bot_font_family"]));
-                    update_option('wp_chat_bot_font_family', $wp_chat_bot_font_family);
+                    qcld_wpbot_free_save_option('wp_chat_bot_font_family', $wp_chat_bot_font_family);
                 }
                 if (isset($_POST["wp_chat_user_font_family"])) {
                     $wp_chat_user_font_family = sanitize_text_field(wp_unslash($_POST["wp_chat_user_font_family"]));
-                    update_option('wp_chat_user_font_family', $wp_chat_user_font_family);
+                    qcld_wpbot_free_save_option('wp_chat_user_font_family', $wp_chat_user_font_family);
                 }
                 if (isset($_POST['wp_chatbot_user_font'])) {
                     $wp_chatbot_user_font = sanitize_text_field(wp_unslash($_POST['wp_chatbot_user_font']));
-                    update_option('wp_chatbot_user_font', $wp_chatbot_user_font);
+                    qcld_wpbot_free_save_option('wp_chatbot_user_font', $wp_chatbot_user_font);
                 }
                 if (isset($_POST['wp_chatbot_bot_font'])) {
                     $wp_chatbot_bot_font = sanitize_text_field(wp_unslash($_POST['wp_chatbot_bot_font']));
-                    update_option('wp_chatbot_bot_font', $wp_chatbot_bot_font);
+                    qcld_wpbot_free_save_option('wp_chatbot_bot_font', $wp_chatbot_bot_font);
                 }
 
                 set_transient( 'qcld_bot_clear_cache', 1, DAY_IN_SECONDS );
@@ -3407,7 +3431,7 @@ function qcld_wb_chatboot_defualt_options(){
     if(!get_option('enable_wp_chatbot_rtl')) {
         update_option('enable_wp_chatbot_rtl', '');
     }
-	if(!get_option('show_menu_after_greetings')) {
+	if ( false === get_option( 'show_menu_after_greetings' ) ) { // On by default; never turned back on after the owner switched it off (lead capture plan, bug 7).
         update_option('show_menu_after_greetings', 1);
     }
     if(!get_option('disable_back_to_start_menu')) {
@@ -3425,14 +3449,14 @@ function qcld_wb_chatboot_defualt_options(){
         update_option('enable_chat_session', '');
     }
     
-    if(!get_option('enable_wp_chatbot_mobile_full_screen')) {
+    if ( false === get_option( 'enable_wp_chatbot_mobile_full_screen' ) ) { // On by default; never turned back on after the owner switched it off (lead capture plan, bug 7).
         update_option('enable_wp_chatbot_mobile_full_screen', 1);
     }
     if(!get_option('wpbot_preloading_time')) {
         update_option('wpbot_preloading_time', '800');
     }
 
-     if(!get_option('disable_wp_chatbot_notification')) {
+     if ( false === get_option( 'disable_wp_chatbot_notification' ) ) { // On by default; never turned back on after the owner switched it off (lead capture plan, bug 7).
         update_option('disable_wp_chatbot_notification', '1');
     }
     if(!get_option('disable_wp_chatbot_cart_item_number')) {
@@ -3755,7 +3779,7 @@ function qcld_wb_chatboot_defualt_options(){
         update_option('qlcd_wp_chatbot_support_email', 'Send us Email.');
     }
     if(!get_option('qlcd_wp_chatbot_asking_msg')) {
-        update_option('qlcd_wp_chatbot_asking_msg', maybe_serialize(array('Thank you for email address. Please write your message now.')));
+        update_option('qlcd_wp_chatbot_asking_msg', maybe_serialize(array('Thanks! Please write your message now.')));
     }
 	if(!get_option('qlcd_wp_chatbot_no_result')) {
         update_option('qlcd_wp_chatbot_no_result', maybe_serialize(array('Sorry, No result found!')));
@@ -4012,14 +4036,14 @@ function qcld_wb_chatboot_defualt_options(){
 	if(!get_option('qlcd_wp_chatbot_dialogflow_agent_language')) {
         update_option('qlcd_wp_chatbot_dialogflow_agent_language', 'en');
     }
-    if(!get_option('enable_wp_chatbot_post_content')) {
+    if ( false === get_option( 'enable_wp_chatbot_post_content' ) ) { // On by default; never turned back on after the owner switched it off (lead capture plan, bug 7).
         update_option('enable_wp_chatbot_post_content', '1');
     }
     if(!get_option('openai_engines')) {
         update_option('openai_engines', 'gpt-4o');
     }
    // if(!get_option('skip_wp_greetings')) {
-        update_option('skip_wp_greetings', '');
+        add_option( 'skip_wp_greetings', '' ); // Never reset the owner's choice on reactivation (bug 7).
     //}
     set_transient( 'qcld_bot_clear_cache', 1, DAY_IN_SECONDS );
 }

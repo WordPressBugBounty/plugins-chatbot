@@ -924,6 +924,12 @@ html.qcld-wpbot-d2.qcld-wpbot-box-compact #wp-chatbot-notification-container .wp
 /* Phones */
 @media (max-width: 480px) {
 	html.qcld-wpbot-d2 #wp-chatbot-notification-container { width: min(300px, calc(100vw - 32px)) !important; }
+	/* The hosts' mobile full-screen mode makes the chat container as wide as the screen even while the
+	   chat is closed, and the ring's bezel, the sweep ring and the orb are sized from it: they became wide
+	   ovals across the page once the chat had loaded (support, 30 November 2026). Closed, the container
+	   wraps the button as on larger screens; open, the hosts' wp-chatbot-mobile-chat-open rule makes it
+	   full screen as before. */
+	html.qcld-wpbot-d2 #wp-chatbot-chat-container.wp-chatbot-mobile-full-screen:not(.wp-chatbot-mobile-chat-open) { width: auto !important; }
 }
 
 /* Reduced motion: everything rests. */

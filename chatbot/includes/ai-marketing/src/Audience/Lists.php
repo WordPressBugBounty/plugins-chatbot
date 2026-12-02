@@ -116,6 +116,18 @@ final class Lists {
 	}
 
 	/**
+	 * The id of a system list or tag, without creating it.
+	 *
+	 * @param string $key System key.
+	 * @return int 0 when it does not exist.
+	 */
+	public static function system_id( $key ) {
+		global $wpdb;
+		$lists = Schema::table( 'lists' );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM `{$lists}` WHERE system_key = %s", sanitize_key( (string) $key ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
+	}
+
+	/**
 	 * Rename or describe a list or tag. An edit by the owner locks a smart
 	 * list, so automation never overwrites it.
 	 *

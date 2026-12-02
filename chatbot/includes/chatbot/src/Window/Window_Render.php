@@ -262,7 +262,10 @@ final class Window_Render {
 	 * @return bool
 	 */
 	private static function transcript_on() {
-		$sessions = function_exists( 'qcld_wpbot_is_active_chat_history' ) ? true === qcld_wpbot_is_active_chat_history() : false;
+		// WPBot Free's function returns 1, not true, so the item never showed there (lead capture plan,
+		// bug 5). The lead capture script sends the transcript even without saved sessions.
+		$sessions = function_exists( 'qcld_wpbot_is_active_chat_history' ) && (bool) qcld_wpbot_is_active_chat_history();
+		$sessions = $sessions || ! empty( \QuantumCloud\Chatbot\Leads\Lead_Settings::get( 'transcript_on_close' ) );
 		/**
 		 * Whether the window offers "Email me this chat".
 		 *

@@ -217,7 +217,12 @@ final class Answer_Scope {
 		if ( apply_filters( 'qcld_wpbot_chat/answer_scope_live_chat', false ) ) {
 			$reach .= ', or offer to connect them with a person through live chat';
 		}
-		$lines[] = '- When a question is about ' . $name . ' (prices, availability, policies, details) and the provided context or knowledge base does not answer it, say you are not sure and ' . $reach . '. Never guess or invent business details, and never refuse such a question.';
+		if ( '' !== Safe_Answer::reply_text() ) {
+			// The owner wrote their own reply for these questions: the AI only marks them (Safe_Answer).
+			$lines[] = '- When a question is about ' . $name . ' (prices, availability, policies, details) and the provided context or knowledge base does not answer it, ' . Safe_Answer::when_not_covered() . ' Never guess or invent business details.';
+		} else {
+			$lines[] = '- When a question is about ' . $name . ' (prices, availability, policies, details) and the provided context or knowledge base does not answer it, say you are not sure and ' . $reach . '. Never guess or invent business details, and never refuse such a question.';
+		}
 
 		/**
 		 * The answer scope rules added to every AI provider's system prompt.

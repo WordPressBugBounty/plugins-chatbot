@@ -25,6 +25,7 @@ final class Kb {
 	public static function hook() {
 		Kb_Schema::hook();
 		Kb_Sources::hook();
+		Kb_Exclude::hook();
 		add_filter( 'qcld_wpbot_core/job_handlers', array( Kb_Embedder::class, 'handlers' ) );
 		add_filter( 'qcld_wpbot_core/job_handlers', array( Kb_Sources::class, 'handlers' ) );
 		add_filter( 'qcld_wpbot_core/job_handlers', array( Kb_Migration::class, 'handlers' ) );

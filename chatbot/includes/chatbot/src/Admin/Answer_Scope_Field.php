@@ -79,6 +79,11 @@ final class Answer_Scope_Field {
 				<span class="description" style="display:block;color:#646970;"><?php esc_html_e( 'When the AI cannot answer a question about your business, it suggests these. Leave empty to use your Business Profile, or "through the website".', 'chatbot' ); ?></span>
 			</div>
 			<div style="margin-top:12px;">
+				<label for="qcld_wpbot_not_sure_reply" style="display:block;font-weight:600;"><?php esc_html_e( 'Reply when the bot isn\'t sure', 'chatbot' ); ?></label>
+				<textarea class="form-control" rows="4" id="qcld_wpbot_not_sure_reply" maxlength="<?php echo esc_attr( (string) \QuantumCloud\Chatbot\Ai\Safe_Answer::REPLY_MAX ); ?>"><?php echo esc_textarea( \QuantumCloud\Chatbot\Ai\Safe_Answer::saved_reply() ); ?></textarea>
+				<span class="description" style="display:block;color:#646970;"><?php esc_html_e( 'Shown instead of the AI\'s own "I\'m not sure" answer, word for word. Leave empty to let the AI say it in its own words. A blank line starts a new paragraph; links and bold text work in Markdown, for example [Request a quote](https://example.com/quote) or **Call us**. Each language can have its own in the Language Center.', 'chatbot' ); ?></span>
+			</div>
+			<div style="margin-top:12px;">
 				<label style="display:block;">
 					<input type="checkbox" id="qcld_wpbot_citations" value="1" <?php checked( \QuantumCloud\Chatbot\Conversation\Steps\Knowledge_Step::citations_enabled() ); ?> />
 					<strong><?php esc_html_e( 'Show source links under answers', 'chatbot' ); ?></strong>
@@ -111,6 +116,7 @@ final class Answer_Scope_Field {
 				body.append( 'scope', checked ? checked.value : '' );
 				body.append( 'decline', box.querySelector( '#qcld_wpbot_ai_scope_decline_text' ).value );
 				body.append( 'contact', box.querySelector( '#qcld_wpbot_ai_scope_contact' ).value );
+				body.append( 'not_sure_reply', box.querySelector( '#qcld_wpbot_not_sure_reply' ).value );
 				body.append( 'citations', box.querySelector( '#qcld_wpbot_citations' ).checked ? '1' : '0' );
 				body.append( 'handoff_sent', '1' );
 				box.querySelectorAll( 'input[name="qcld_wpbot_handoff_items[]"]:checked' ).forEach( function ( el ) { body.append( 'handoff[]', el.value ); } );
@@ -210,6 +216,9 @@ final class Answer_Scope_Field {
 		update_option( Answer_Scope::DECLINE_OPTION, mb_substr( $decline, 0, 500 ) );
 		$contact = isset( $_POST['contact'] ) ? sanitize_text_field( wp_unslash( $_POST['contact'] ) ) : '';
 		update_option( Answer_Scope::CONTACT_OPTION, mb_substr( $contact, 0, 300 ) );
+		if ( isset( $_POST['not_sure_reply'] ) ) {
+			\QuantumCloud\Chatbot\Ai\Safe_Answer::save_reply( wp_unslash( $_POST['not_sure_reply'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in save_reply().
+		}
 		$citations = isset( $_POST['citations'] ) && '0' === sanitize_key( wp_unslash( $_POST['citations'] ) ) ? '0' : '1';
 		update_option( \QuantumCloud\Chatbot\Conversation\Steps\Knowledge_Step::CITATIONS_OPTION, $citations, false );
 		if ( isset( $_POST['handoff_sent'] ) ) {

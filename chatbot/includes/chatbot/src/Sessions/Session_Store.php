@@ -265,6 +265,36 @@ final class Session_Store {
 	}
 
 	/**
+	 * Seconds after which a session lock counts as left behind by a request that died.
+	 */
+	const LOCK_TTL = 30;
+
+	/**
+	 * Take the lock that keeps two saves from creating the same session (option wpcs_lock_<md5>, shared
+	 * with the hosts' legacy save handler). The value is the time it was taken; a lock older than
+	 * LOCK_TTL, or after a wait one without a time (older hosts store '1'), is taken over, so a request
+	 * that died between taking and freeing it never blocks the session for good.
+	 *
+	 * @param string $session_id Session id.
+	 * @param bool   $after_wait Whether this caller already waited for the holder.
+	 * @return string The lock's option name, or '' when another save holds it.
+	 */
+	public static function take_lock( $session_id, $after_wait ) {
+		$name = 'wpcs_lock_' . md5( (string) $session_id );
+		if ( add_option( $name, (string) time(), '', 'no' ) ) {
+			return $name;
+		}
+		$at    = (string) get_option( $name, '' );
+		$stale = ctype_digit( $at ) && (int) $at > 1000000000 ? (int) $at < time() - self::LOCK_TTL : $after_wait;
+		if ( ! $stale ) {
+			return '';
+		}
+		// Delete, then add: when two requests find the same stale lock, only one add succeeds.
+		delete_option( $name );
+		return add_option( $name, (string) time(), '', 'no' ) ? $name : '';
+	}
+
+	/**
 	 * Write the legacy transcript rows for a session from its stored messages.
 	 *
 	 * @param string $session_id Session.
@@ -294,7 +324,7 @@ final class Session_Store {
 		$users   = $wpdb->prefix . 'wpbot_user';
 		$convs   = $wpdb->prefix . 'wpbot_conversation';
 		$wp_user = get_current_user_id();
-		$name    = isset( $visitor['name'] ) ? substr( sanitize_text_field( (string) $visitor['name'] ), 0, 100 ) : '';
+		$name    = isset( $visitor['name'] ) ? \QuantumCloud\Chatbot\Leads\Leads::real_name( substr( sanitize_text_field( (string) $visitor['name'] ), 0, 100 ) ) : '';
 		$email   = isset( $visitor['email'] ) ? sanitize_email( (string) $visitor['email'] ) : '';
 		$phone   = isset( $visitor['phone'] ) ? substr( sanitize_text_field( (string) $visitor['phone'] ), 0, 40 ) : '';
 		$source  = isset( $visitor['source_url'] ) ? esc_url_raw( (string) $visitor['source_url'] ) : '';
@@ -316,8 +346,39 @@ final class Session_Store {
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery
 		$existing = $wpdb->get_row( $wpdb->prepare( 'SELECT id, interaction FROM %i WHERE session_id = %s', $users, $session_id ) );
+		$lock     = '';
+		if ( ! $existing ) {
+			// One row per session (reviewer, 30 November 2026): the same lock as the legacy save handler,
+			// then a second look, so two saves arriving together never create the session twice.
+			$lock = self::take_lock( $session_id, false );
+			if ( '' === $lock ) {
+				// Another save is creating the row: wait for it, then look again; if there is still no row,
+				// that save died or gave up, so take the lock once more instead of dropping this save
+				// (reviewer, 30 November 2026: the leave save must not be lost).
+				usleep( 300000 );
+				$existing = $wpdb->get_row( $wpdb->prepare( 'SELECT id, interaction FROM %i WHERE session_id = %s', $users, $session_id ) );
+				if ( ! $existing ) {
+					usleep( 700000 );
+					$existing = $wpdb->get_row( $wpdb->prepare( 'SELECT id, interaction FROM %i WHERE session_id = %s', $users, $session_id ) );
+				}
+				if ( ! $existing ) {
+					$lock = self::take_lock( $session_id, true );
+					if ( '' === $lock ) {
+						return 0;
+					}
+				}
+			}
+			if ( ! $existing ) {
+				$existing = $wpdb->get_row( $wpdb->prepare( 'SELECT id, interaction FROM %i WHERE session_id = %s', $users, $session_id ) );
+			}
+			if ( $existing && '' !== $lock ) {
+				delete_option( $lock );
+				$lock = '';
+			}
+		}//end if
 		if ( ! $existing ) {
 			if ( ! Limiter::hit( 'session', isset( $visitor['rate_key'] ) ? (string) $visitor['rate_key'] : null ) ) {
+				delete_option( $lock );
 				return 0;
 			}
 			$wpdb->insert(
@@ -333,6 +394,7 @@ final class Session_Store {
 				)
 			);
 			$user_id = (int) $wpdb->insert_id;
+			delete_option( $lock );
 			if ( ! $user_id ) {
 				return 0;
 			}
@@ -484,7 +546,7 @@ final class Session_Store {
 			} else {
 				continue;
 			}
-			if ( self::has_class( $li, 'wp-chatbot-comment-loader' ) ) {
+			if ( self::has_class( $li, 'wp-chatbot-comment-loader' ) || false !== strpos( $class, 'comment-loader' ) ) {
 				// Still typing: the reply is not in this bubble yet.
 				continue;
 			}
@@ -507,9 +569,22 @@ final class Session_Store {
 				continue;
 			}
 			if ( '' === $text ) {
+				// Older transcripts: a lone "Back to Start" button is navigation, and an agent name
+				// with "is typing..." is a loader (website session, 30 November: noise in the Inbox).
+				if ( 'bot' === $role && self::has_class( $li, 'qcld_back_to_start' ) ) {
+					$list[] = array(
+						'role' => $role,
+						'text' => trim( preg_replace( '/\s+/u', ' ', self::node_text( $li ) ) ),
+						'menu' => true,
+					);
+					continue;
+				}
 				$text = self::node_text( $li );
+				if ( 'bot' === $role && preg_match( '/\bis typing\b\W*$/iu', trim( $text ) ) ) {
+					continue;
+				}
 			}
-			$text = trim( preg_replace( '/\s+/u', ' ', $text ) );
+			$text = self::tidy_text( $text );
 			if ( '' !== $text ) {
 				$list[] = array(
 					'role' => $role,
@@ -518,6 +593,36 @@ final class Session_Store {
 			}
 		}//end foreach
 		return $list;
+	}
+
+	/**
+	 * Transcript text: spaces collapsed within lines, one line per block, no empty lines (pure).
+	 *
+	 * @param string $text Text read from the widget's HTML.
+	 * @return string
+	 */
+	public static function tidy_text( $text ) {
+		$lines = array();
+		foreach ( preg_split( '/\n/u', (string) $text ) as $line ) {
+			$line = trim( preg_replace( '/\s+/u', ' ', $line ) );
+			if ( '' !== $line ) {
+				$lines[] = $line;
+			}
+		}
+		return implode( "\n", $lines );
+	}
+
+	/**
+	 * Whether a node is the admin-only debug block (<details class="qcld-wpbot-debug">).
+	 *
+	 * @param \DOMNode $node Node.
+	 * @return bool
+	 */
+	private static function is_debug_block( \DOMNode $node ) {
+		if ( ! $node instanceof \DOMElement ) {
+			return false;
+		}
+		return in_array( 'qcld-wpbot-debug', preg_split( '/\s+/', (string) $node->getAttribute( 'class' ) ), true );
 	}
 
 	/**
@@ -601,19 +706,39 @@ final class Session_Store {
 		$prev_el = false;
 		foreach ( $node->childNodes as $child ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 			if ( XML_ELEMENT_NODE === $child->nodeType ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-				if ( $prev_el ) {
+				// The admin-only debug block (model, tokens, cost) is not part of the visitor's
+				// transcript (session review, 30 November 2026).
+				if ( self::is_debug_block( $child ) ) {
+					continue;
+				}
+				$tag = strtolower( $child->nodeName ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				if ( 'br' === $tag ) {
+					$text   .= "\n";
+					$prev_el = false;
+					continue;
+				}
+				// Block elements (a list of links, paragraphs) keep their own lines, so related page
+				// titles do not run together in a saved transcript.
+				$block = in_array( $tag, array( 'p', 'li', 'div', 'ul', 'ol', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ), true );
+				if ( $block ) {
+					$text .= "\n";
+				} elseif ( $prev_el ) {
 					$text .= ' ';
 				}
 				$text   .= self::node_text( $child );
 				$prev_el = true;
+				if ( $block ) {
+					$text   .= "\n";
+					$prev_el = false;
+				}
 			} else {
 				$value = (string) $child->nodeValue; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 				$text .= $value;
 				if ( '' !== trim( $value ) ) {
 					$prev_el = false;
 				}
-			}
-		}
+			}//end if
+		}//end foreach
 		return $text;
 	}
 

@@ -620,7 +620,8 @@ if( !function_exists( 'wpbo_search_site_pagination' )){
 			$texts            = str_replace( "\'", "'", $texts[ $selected_lan ][0] );
 			$response['html'] = array( $texts );
 		} else {
-			$response['html'] = array( 'No results found' );
+			// A plain list of texts (the default) used to give "No results found" every time.
+			$response['html'] = array( qcld_wpbot_option_text( 'qlcd_wp_chatbot_no_result', __( 'No results found', 'chatbot' ) ) );
 		}
 	}
 	wp_send_json( $response );
@@ -681,11 +682,16 @@ function qcld_wb_chatbot_email_subscription() {
 	if ( '' !== $email && ! is_email( $email ) ) {
 		$email = '';
 	}
-	// AI Marketing: every subscription request from the chat widget goes to the ChatBot Subscribers list
-	// (canonical lead hook; a repeat after an email unsubscribe counts as a new opt-in).
-	$qcld_lead_phone = isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+	// AI Marketing: every email or phone the chat widget sends goes to the ChatBot Subscribers list
+	// (canonical lead hook). Honest consent (lead capture plan, bug 2): only the Subscribe intent or a
+	// ticked consent box is a newsletter opt-in; the greeting's email/phone question is a contact lead.
+	$qcld_lead_phone   = isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+	$qcld_lead_source  = isset( $_POST['source'] ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : 'greeting'; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+	$qcld_lead_source  = in_array( $qcld_lead_source, array( 'greeting', 'subscription', 'chat_form', 'after_help', 'thumbs_up', 'exit_survey' ), true ) ? $qcld_lead_source : 'greeting';
+	$qcld_lead_ticked  = isset( $_POST['consent'] ) && in_array( sanitize_key( wp_unslash( $_POST['consent'] ) ), array( '1', 'yes', 'true', 'marketing' ), true ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+	$qcld_lead_consent = ( 'subscription' === $qcld_lead_source || $qcld_lead_ticked ) ? 'marketing' : 'contact';
 	if ( '' !== $email || '' !== $qcld_lead_phone ) {
-		do_action( 'qcld_wpbot_chat/lead_captured', array( 'name' => $name, 'email' => $email, 'phone' => $qcld_lead_phone, 'url' => $url, 'channel' => 'web', 'consent' => 'marketing' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WPBot hook.
+		do_action( 'qcld_wpbot_chat/lead_captured', array( 'name' => $name, 'email' => $email, 'phone' => $qcld_lead_phone, 'url' => $url, 'channel' => 'web', 'consent' => $qcld_lead_consent, 'source' => $qcld_lead_source ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WPBot hook.
 	}
 	$is_new_subscriber = false;
 
@@ -777,32 +783,11 @@ function qcld_wb_chatbot_email_subscription() {
 				'user_agent' => $user_agent,
 			) );
 			$response['status'] = 'success';
-			$texts              = maybe_unserialize( get_option( 'qlcd_wp_email_subscription_success' ) );
-			if ( is_array( $texts ) && isset( $texts[ get_wpbot_locale() ] ) ) {
-				$texts = $texts[ get_wpbot_locale() ];
-			}
-			if ( is_array( $texts ) && ! empty( $texts ) ) {
-				$response['msg'] = $texts[ array_rand( $texts ) ];
-			} elseif ( is_string( $texts ) && ! empty( $texts ) ) {
-				$response['msg'] = $texts;
-			} else {
-				$response['msg'] = 'Thank you for subscribing.';
-			}
+			// One text for the current language, never an empty reply (session review, 30 November 2026).
+			$response['msg']    = qcld_wpbot_option_text( 'qlcd_wp_email_subscription_success', __( 'Thank you for subscribing.', 'chatbot' ) );
 
 		} else {
-			$texts = maybe_unserialize( get_option( 'qlcd_wp_email_already_subscribe' ) );
-
-			if ( is_array( $texts ) && isset( $texts[ get_wpbot_locale() ] ) ) {
-				$texts = $texts[ get_wpbot_locale() ];
-			}
-
-			if ( is_array( $texts ) && ! empty( $texts ) ) {
-				$response['msg'] = $texts[ array_rand( $texts ) ];
-			} elseif ( is_string( $texts ) && ! empty( $texts ) ) {
-				$response['msg'] = $texts;
-			} else {
-				$response['msg'] = 'You have already subscribed!';
-			}
+			$response['msg'] = qcld_wpbot_option_text( 'qlcd_wp_email_already_subscribe', __( 'You have already subscribed!', 'chatbot' ) );
 		}
 
 		do_action( 'qcld_mailing_list_subscription_success', $name, $email );

@@ -50,6 +50,8 @@ var wpwKits;
                 var id = number.toString(36).substr(2); // 'xtis06h6'
                 localStorage.setItem('botsessionid', id);
             }
+            // A logged-in user is already known: their name and email are never asked (bug 8).
+            wpwKits.prefillKnownVisitor();
          //   console.log(globalwpw.settings.obj.skip_wp_greetings=='1')
             if((globalwpw.settings.obj.skip_wp_greetings=='1') || (globalwpw.settings.obj.skip_greetings_and_menu =='1') ){
             }else{
@@ -60,6 +62,19 @@ var wpwKits;
                 }
                 //Showing greeting for name in cookie or fresh shopper.
                 setTimeout(function(){
+                    var knownName = $.trim(String(localStorage.getItem('shopper') || ''));
+                    if (knownName !== '') {
+                        // A known visitor (logged in, or named before) is greeted by name, never asked again.
+                        globalwpw.hasNameCookie = knownName;
+                        var helloMsg=wpwKits.randomMsg(globalwpw.settings.obj.hi_there)+' <strong>'+wpwKits.htmlTagsScape(knownName)+'</strong>! '+wpwKits.randomMsg(globalwpw.settings.obj.welcome)+" <strong>"+globalwpw.settings.obj.host+"!</strong> ";
+                        var offerMsg=wpwKits.randomMsg(globalwpw.settings.obj.wildcard_msg);
+                        if( ( globalwpw.settings.obj.show_menu_after_greetings!=0 ) && ( globalwpw.wildcards !='' ) ){
+                            wpwMsg.triple_nobg(helloMsg, offerMsg, globalwpw.wildcards);
+                        }else{
+                            wpwMsg.double(helloMsg, offerMsg);
+                        }
+                        return;
+                    }
                     var firstMsg=wpwKits.randomMsg(globalwpw.settings.obj.hi_there)+' '+wpwKits.randomMsg(globalwpw.settings.obj.welcome)+" <strong>"+globalwpw.settings.obj.host+"!</strong> ";
                     var secondMsg=wpwKits.randomMsg(globalwpw.settings.obj.asking_name);
                         wpwMsg.double(firstMsg,secondMsg);
@@ -290,6 +305,12 @@ function qcldPushAiContext(role, content) {
             }, globalwpw.settings.preLoadingTime);
         },
         single:function (msg) {
+            // Never an empty bubble: a reply with nothing to show gets the AI error text (session review,
+            // 30 November 2026: some replies were empty).
+            var wpwProbe = $("<div>").html(msg == null ? "" : String(msg));
+            if ($.trim(wpwProbe.text()) === "" && wpwProbe.find("img,iframe,video,audio,a,button,input,select,textarea,form,canvas,svg").length === 0) {
+                msg = qcldAiErrorText();
+            }
             msg = wpwMsg.open_new_tab(msg);
             globalwpw.wpwIsWorking=1;
             var $row=wpwKits.botWaitRow();
@@ -544,7 +565,14 @@ function qcldPushAiContext(role, content) {
         },
         wpwHistorySave:function () {
             globalwpw.wpwIsWorking=0;
-            var wpwHistory= $(globalwpw.settings.messageWrapper).html();
+            // The admin-only debug block (model, tokens, cost) never goes into the visitor's transcript
+            // (session review, 30 November 2026).
+            var wpwHistoryNode = $("<div>").append($(globalwpw.settings.messageWrapper).contents().clone());
+            wpwHistoryNode.find(".qcld-wpbot-debug").remove();
+            var wpwHistory = wpwHistoryNode.html();
+            // A reply still loading: the server save waits for it, so the session is not stored first
+            // without the answer.
+            var wpwReplyPending = $(globalwpw.settings.messageWrapper).find(".wp-chatbot-comment-loader").length > 0;
             // A long chat can fill the browser's storage quota: keep the newest half and retry once,
             // else skip saving the history (the chat itself keeps working). Same as WPBot Pro.
             try {
@@ -566,7 +594,7 @@ function qcldPushAiContext(role, content) {
                 if(!localStorage.getItem('shopperemail')){
                     var useremail = '';
                 }else{
-                    var useremail = localStorage.getItem('shopperemail');
+                    var useremail = wpwKits.storedEmail();
                 }
                 if(globalwpw.hasNameCookie){
                     var shopper=globalwpw.hasNameCookie;
@@ -579,7 +607,7 @@ function qcldPushAiContext(role, content) {
                     var shopperphone = '';
                 }
                 var data = {'action':'qcld_wb_chatbot_conversation_save','session_id': localStorage.getItem('botsessionid'),'name':shopper,'email':useremail, 'phone':shopperphone, 'conversation':wpwKits.htmlEntities(wpwHistory), 'security':globalwpw.settings.obj.ajax_nonce, 'user_id': globalwpw.settings.obj.current_user_id};
-                if( globalwpw.settings.obj.is_chat_session_active == 1 ){
+                if( globalwpw.settings.obj.is_chat_session_active == 1 && !wpwReplyPending ){
                     wpwKits.historyQueue(data);
                 }
             }
@@ -605,9 +633,24 @@ function qcldPushAiContext(role, content) {
                 wpwKits.historyFlush(false);
             }, 800);
         },
+        historyInFlight: null,
+        historyChained: false,
         historyFlush: function (leaving) {
             clearTimeout(wpwKits.historyTimer);
             wpwKits.historyTimer = null;
+            // One save at a time: a second save sent before the first was answered created the session
+            // row twice on the server, the first copy without the answer (session review, 30 November 2026).
+            // The waiting save is sent when the one in flight is answered.
+            if (!leaving && wpwKits.historyInFlight && wpwKits.historyInFlight.state() === 'pending') {
+                if (!wpwKits.historyChained) {
+                    wpwKits.historyChained = true;
+                    wpwKits.historyInFlight.always(function () {
+                        wpwKits.historyChained = false;
+                        wpwKits.historyFlush(false);
+                    });
+                }
+                return;
+            }
             var data = wpwKits.historyPending;
             wpwKits.historyPending = null;
             if (!data) {
@@ -627,7 +670,8 @@ function qcldPushAiContext(role, content) {
                     return;
                 }
             }
-            wpwKits.ajax(data).fail(function () {
+            wpwKits.historyInFlight = wpwKits.ajax(data);
+            wpwKits.historyInFlight.fail(function () {
                 // Not saved: let the next save send the same conversation again.
                 if (wpwKits.historySentKey === key) {
                     wpwKits.historySentKey = '';
@@ -639,6 +683,14 @@ function qcldPushAiContext(role, content) {
             
             return doc.body.firstChild.data || "";
           
+        },
+        // The stored email, or "" when there is none or it is the decline marker "no" (reviewer, 30 November
+        // 2026: "no" was sent on as the email to sessions, transcripts, forms and live chat).
+        storedEmail:function(){
+            var e = '';
+            try { e = String(localStorage.getItem('shopperemail') || ''); } catch (err) {}
+            e = e.replace(/^\s+|\s+$/g, '');
+            return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : '';
         },
         randomMsg:function(arrMsg){
             var index=Math.floor(Math.random() * arrMsg.length);
@@ -809,6 +861,30 @@ function qcldPushAiContext(role, content) {
             result.done(function( response ) {
                 wpwMsg.double_nobg(subCatMsg,response);
             });
+        },
+        // What a reply at the callback number prompt means: "" = try it as a number, "answer" = a question
+        // to answer instead, "menu" = the visitor declined (or gave no number twice). Session review,
+        // 30 November 2026: the step sent every later question to the phone handler.
+        phoneStepLeave:function (msg) {
+            var m = $.trim(String(msg || ''));
+            if (/[0-9]{3,}/.test(m)) {
+                return '';
+            }
+            var low = m.toLowerCase().replace(/[.!,\s]+$/, '');
+            if (['no', 'skip', 'no thanks', 'nope', 'cancel', 'not now', 'later', 'stop'].indexOf(low) > -1) {
+                return 'menu';
+            }
+            if (m.indexOf('?') > -1 || m.split(/\s+/).length > 3) {
+                return 'answer';
+            }
+            return globalwpw.phoneStepRetried ? 'menu' : '';
+        },
+        leavePhoneStep:function () {
+            globalwpw.phoneStepRetried = false;
+            globalwpw.wildCard = 0;
+            globalwpw.supportStep = '';
+            localStorage.setItem("wildCard", 0);
+            localStorage.removeItem("supportStep");
         },
         // After an answer that ends a step: a Back to Start button, or the start menu when Back to Start
         // is turned off (nothing when the owner turned both off).
@@ -1004,6 +1080,84 @@ function qcldPushAiContext(role, content) {
             filterMsg=filtermsgArr.join(' ');
             return filterMsg;
         },
+        // A logged-in user is known: their account's name and email are the visitor's, so no step asks for
+        // them and their first message is never taken as a name (lead capture plan, bug 8; ask once, rules
+        // 1-2). The account wins over what was typed before; after logout the account's details are cleared
+        // from this browser; the email is never kept in a cookie (reviewer item 12).
+        prefillKnownVisitor:function(){
+            var o = (globalwpw && globalwpw.settings && globalwpw.settings.obj) || {};
+            // Free's order_user is a label ("login"), not a name: use the logged-in user's own details only.
+            var name = $.trim($('<textarea>').html(String(o.display_name || '')).val());
+            var email = $.trim(String(o.display_email || ''));
+            // Old builds kept the email in a cookie: remove it.
+            document.cookie = 'shopperemail=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+            try {
+                if (email !== '') {
+                    localStorage.setItem('shopperemail', email);
+                    if (name !== '') {
+                        localStorage.setItem('shopper', name);
+                        $.cookie('shopper', name, { expires: 365 });
+                        globalwpw.hasNameCookie = name;
+                    }
+                    localStorage.setItem('wpbot_account_prefill', '1');
+                } else if (localStorage.getItem('wpbot_account_prefill') === '1') {
+                    // Logged out: the account's details must not stay for the next person on this browser.
+                    localStorage.removeItem('wpbot_account_prefill');
+                    localStorage.removeItem('shopperemail');
+                    localStorage.removeItem('shopper');
+                    $.cookie('shopper', '', { expires: -1 });
+                    globalwpw.hasNameCookie = '';
+                }
+            } catch (e) {}
+        },
+        // A valid address the visitor already gave (or their account's), else '' (ask once, rule 1).
+        knownEmail:function(){
+            var e = '';
+            try { e = $.trim(String(localStorage.getItem('shopperemail') || '')); } catch (x) {}
+            return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) ? e : '';
+        },
+        // "Send us Email" / "Leave a feedback": with a known address, go straight to the message
+        // (lead capture plan, bug 9); otherwise ask for it. Returns the next support step.
+        supportEmailStep:function(askEmail){
+            var known = wpwKits.knownEmail();
+            if (known) {
+                globalwpw.shopperEmail = known;
+                // Say which address the reply goes to (reviewer item 12).
+                var note = String(globalwpw.settings.obj.reply_to_note || "We'll reply to %s.").replace('%s', known);
+                wpwMsg.single($('<div>').text(note).html() + ' ' + wpwKits.randomMsg(globalwpw.settings.obj.asking_msg));
+                return 'message';
+            }
+            wpwMsg.single(askEmail);
+            return 'email';
+        },
+        // "no", "skip", "no thanks"… typed at a name/email prompt: the visitor wants to skip the ask.
+        greetingSkipWord:function(msg){
+            var m = $.trim(String(msg || '')).toLowerCase().replace(/[.!,\s]+$/, '');
+            var words = (globalwpw.settings.obj.greeting_skip_words || 'no,skip,no thanks,nope,no thank you,later,not now,pass,none,n/a').split(',');
+            for (var i = 0; i < words.length; i++) {
+                if (m === $.trim(words[i]).toLowerCase()) { return true; }
+            }
+            return false;
+        },
+        // Decide whether a reply to the name prompt is a plain name (true) or a question/request that
+        // should be answered instead (false). Conservative: only short, unpunctuated input is a name.
+        looksLikeNameReply:function(msg){
+            var m = $.trim(String(msg || ''));
+            if (m === '') { return true; }
+            if (/[?¿？]/.test(m)) { return false; }
+            if (m.split(/\s+/).length > 3) { return false; }
+            var starters = (globalwpw.settings.obj.name_question_words || 'what,whats,how,why,when,where,who,whose,which,can,cant,could,would,will,shall,should,may,do,does,did,is,are,am,was,were,have,has,price,cost,pricing,help,need,want,buy,order,show,tell,give,find,search,talk,speak,contact,support,human,agent').split(',');
+            var first = (m.toLowerCase().match(/[a-z0-9]+/) || [''])[0];
+            // One word is a name ("Will", "May", "Do"), unless it is a plain request: the first-word rule is for
+            // sentences only (reviewer, 30 November 2026).
+            if (m.split(/\s+/).length === 1) {
+              return ["help","price","prices","pricing","cost","costs","support","human","agent","order","orders","contact","shipping","delivery","refund","refunds","hours","hello","hi","hey","menu","start"].indexOf(first) === -1;
+            }
+            for (var j = 0; j < starters.length; j++) {
+                if (first === $.trim(starters[j]).toLowerCase()) { return false; }
+            }
+            return true;
+        },
 		htmlTagsScape:function(userString) {
            var tagsToReplace = {
                '&': '&amp;',
@@ -1051,15 +1205,39 @@ function qcldPushAiContext(role, content) {
             if(localStorage.getItem('default_asking_email')){
                 var shopperEmail = msg;
                 var validate = "";
-                var re = /^([\w-]+(?:\.[\w-]+)*)@((?:[\w-]+\.)*\w[\w-]{0,66})\.([a-z]{2,6}(?:\.[a-z]{2})?)$/i;
+                var re = /^([\w-]+(?:\.[\w-]+)*)@((?:[\w-]+\.)*\w[\w-]{0,66})\.([a-z]{2,}(?:\.[a-z]{2})?)$/i;
                 if(re.test(shopperEmail) != true){
-                    validate = (globalwpw.settings.obj.invalid_email && globalwpw.settings.obj.invalid_email.length > 0) ? wpwKits.randomMsg(globalwpw.settings.obj.invalid_email) : "Please enter a valid email address.";
+                    // A question/request typed at the email prompt is answered through the normal
+                    // pipeline instead of being treated as a bad email and looping.
+                    if(!wpwKits.greetingSkipWord(msg) && !wpwKits.looksLikeNameReply(msg)){
+                        var _emreply = msg;
+                        localStorage.removeItem('default_asking_email');
+                        localStorage.setItem('shopperemail','no');
+                        setTimeout(function(){ wpwAction.bot(_emreply); }, 0);
+                        return;
+                    }
+                    // "no"/"skip", or a second answer that isn't an email: stop asking and show the start
+                    // menu (lead capture plan, bug 8: the email ask had no way out).
+                    if(wpwKits.greetingSkipWord(msg) || globalwpw.emailAskRetried){
+                        globalwpw.emailAskRetried = false;
+                        localStorage.removeItem('default_asking_email');
+                        localStorage.setItem('shopperemail','no');
+                        var skipOffer=wpwKits.randomMsg(globalwpw.settings.obj.wildcard_msg);
+                        if( ( globalwpw.settings.obj.show_menu_after_greetings!=0 ) && ( globalwpw.wildcards !='' ) ){
+                            wpwMsg.double_nobg(skipOffer, globalwpw.wildcards);
+                        }else{
+                            wpwMsg.single(skipOffer);
+                        }
+                        return;
+                    }
+                    globalwpw.emailAskRetried = true;
+                    validate = ((globalwpw.settings.obj.invalid_email && globalwpw.settings.obj.invalid_email.length > 0) ? wpwKits.randomMsg(globalwpw.settings.obj.invalid_email) : "That doesn't look like an email address.") + " " + (globalwpw.settings.obj.email_retry_skip || "Try again, or type skip.");
                 }
                 if(validate != ""){
                     wpwMsg.single(validate);
                 }else{
+                    globalwpw.emailAskRetried = false;
                     var email = shopperEmail;
-                    $.cookie("shopperemail", email, { expires: 365 });
                     localStorage.setItem("shopperemail", email);
 
                     if (email != "") {
@@ -1220,9 +1398,8 @@ function qcldPushAiContext(role, content) {
 								}
                                 var ask_msg = wpwKits.randomMsg(globalwpw.settings.obj.asking_email);
 								var askEmail = (globalwpw.settings.obj.skip_wp_greetings=='1' || globalwpw.settings.obj.skip_greetings_and_menu =='1') ? wpwKits.randomMsg(globalwpw.settings.obj.hello)+' '+ ask_msg : wpwKits.randomMsg(globalwpw.settings.obj.hello)+' '+shopperName+'! '+ ask_msg;
-								wpwMsg.single(askEmail);
 								//Now updating the support part as .
-								globalwpw.supportStep='email'; 
+								globalwpw.supportStep = wpwKits.supportEmailStep(askEmail); 
 								globalwpw.wildCard=1;
 								//keeping value in localstorage
 								localStorage.setItem("wildCard",  globalwpw.wildCard);
@@ -1306,6 +1483,27 @@ function qcldPushAiContext(role, content) {
             }else{
                 //When intialize 1 and don't have cookies then keep  the name of shooper in in cookie
                 if(globalwpw.initialize==1 && !localStorage.getItem('shopper')  && globalwpw.wildCard==0){
+                    // A question/request or "no"/"skip" at the name prompt is answered/skipped through
+                    // the normal pipeline, not stored verbatim as the visitor's name.
+                    if(wpwKits.greetingSkipWord(msg) || !wpwKits.looksLikeNameReply(msg)){
+                        globalwpw.settings.obj.skip_wp_greetings = '1';
+                        localStorage.setItem('shopper', (wpwKits.render ? wpwKits.render(globalwpw.settings.obj.shopper_demo_name) : globalwpw.settings.obj.shopper_demo_name) || ' ');
+                        if(wpwKits.greetingSkipWord(msg)){
+                            // "no"/"skip": skip the name and show the start menu.
+                            globalwpw.wildCard = 0;
+                            var serviceOffer = wpwKits.randomMsg(globalwpw.settings.obj.wildcard_msg);
+                            if(globalwpw.wildcards && globalwpw.wildcards != ''){
+                                wpwMsg.double_nobg(serviceOffer, globalwpw.wildcards);
+                            }else{
+                                wpwMsg.single(serviceOffer);
+                            }
+                        }else{
+                            // A question/request: answer it through the normal pipeline.
+                            var _nmreply = msg;
+                            setTimeout(function(){ wpwAction.bot(_nmreply); }, 0);
+                        }
+                        return;
+                    }
                     msg=wpwKits.toTitlecase(msg);
                     msg1=wpwKits.toTitlecase(wpwKits.filterStopWords(msg));
                     $.cookie("shopper", msg, { expires : 365 });
@@ -1456,14 +1654,13 @@ function qcldPushAiContext(role, content) {
             } else if(globalwpw.wildCard==1 && globalwpw.supportStep=='email'){
                 globalwpw.shopperEmail=msg;
                 var validate = "";
-                var re = /^([\w-]+(?:\.[\w-]+)*)@((?:[\w-]+\.)*\w[\w-]{0,66})\.([a-z]{2,6}(?:\.[a-z]{2})?)$/i;
+                var re = /^([\w-]+(?:\.[\w-]+)*)@((?:[\w-]+\.)*\w[\w-]{0,66})\.([a-z]{2,}(?:\.[a-z]{2})?)$/i;
                 if( re.test(globalwpw.shopperEmail)!=true){
                     validate = validate+wpwKits.randomMsg(globalwpw.settings.obj.invalid_email) ;
                 }
                 if(validate == ""){
                     // Remember the address like the greeting's "ask for email" step, so the chat session
                     // gets it (the server adds it to User Data when the message is sent).
-                    $.cookie("shopperemail", globalwpw.shopperEmail, { expires: 365 });
                     localStorage.setItem("shopperemail", globalwpw.shopperEmail);
                     var askingMsg=wpwKits.randomMsg(globalwpw.settings.obj.asking_msg);
                     wpwMsg.single(askingMsg);
@@ -1477,7 +1674,7 @@ function qcldPushAiContext(role, content) {
                     localStorage.setItem("supportStep",  globalwpw.supportStep);
                 }
             }else if(globalwpw.wildCard==1 && globalwpw.supportStep=='message'){
-                var supportEmail = globalwpw.shopperEmail || localStorage.getItem('shopperemail') || '';
+                var supportEmail = globalwpw.shopperEmail || wpwKits.storedEmail();
                 var data = {'action':'qcld_wb_chatbot_support_email','name':globalwpw.hasNameCookie,'email':supportEmail,'message':msg,'url':window.location.href,'nonce':globalwpw.settings.obj.ajax_nonce};
                 wpwKits.ajax(data).done(function (response) {
                     var json=$.parseJSON(response);
@@ -1509,6 +1706,18 @@ function qcldPushAiContext(role, content) {
                     }
                 });
             }else if(globalwpw.wildCard==1 && globalwpw.supportStep=='phone'){
+                // A question or "no" typed at the callback number prompt leaves the step and is answered, and
+                // a second answer without a number stops asking (session review, 30 November 2026).
+                var phoneLeave = wpwKits.phoneStepLeave(msg);
+                if (phoneLeave) {
+                    wpwKits.leavePhoneStep();
+                    if (phoneLeave === 'answer') {
+                        setTimeout(function(){ wpwAction.bot(msg); }, 0);
+                    } else {
+                        wpwKits.wayBack();
+                    }
+                    return;
+                }
                 var data = {'action':'qcld_wb_chatbot_support_phone','name':globalwpw.hasNameCookie,'phone':msg,'nonce':globalwpw.settings.obj.ajax_nonce};
                 wpwKits.ajax(data).done(function (response) {
                     var json;
@@ -1522,6 +1731,7 @@ function qcldPushAiContext(role, content) {
                         // Not a phone number: ask again and stay on the phone step (QA, 18 November 2026:
                         // the flow ended and the next, valid number went to the AI).
                         wpwMsg.single(json.message);
+                        globalwpw.phoneStepRetried = true;
                         globalwpw.wildCard=1;
                         globalwpw.supportStep='phone';
                         localStorage.setItem("wildCard",  globalwpw.wildCard);
@@ -1531,6 +1741,7 @@ function qcldPushAiContext(role, content) {
                     if(json.status=='success'){
                         var sucMsg=json.message;
                         wpwMsg.single(sucMsg);
+                        wpwKits.leavePhoneStep();
                         //Asking email after showing answer.
                         setTimeout(function(){
                             if(globalwpw.settings.obj.call_sup=="") {
@@ -1543,6 +1754,7 @@ function qcldPushAiContext(role, content) {
                     }else{
                         var failMsg=json.message;
                         wpwMsg.single(failMsg);
+                        wpwKits.leavePhoneStep();
                         //Asking email after showing answer.
                         setTimeout(function(){
                             if(globalwpw.settings.obj.call_sup=="") {
@@ -1573,7 +1785,7 @@ function qcldPushAiContext(role, content) {
         },
 		formbuilder:function(msg){
             if(globalwpw.wildCard==7 && globalwpw.formStep=='welcome'){
-                var data = {'action':'wpbot_get_form','formid':msg, 'name': globalwpw.hasNameCookie, 'email': localStorage.getItem('shopperemail')};
+                var data = {'action':'wpbot_get_form','formid':msg, 'name': globalwpw.hasNameCookie, 'email': wpwKits.storedEmail()};
 				wpwKits.ajax(data).done(function (response) {
 					if(response!=''){
 						var json=$.parseJSON(response);  
@@ -1617,7 +1829,7 @@ function qcldPushAiContext(role, content) {
 					}
                 })
             }else if(globalwpw.wildCard==7 && globalwpw.formStep=='field'){
-                var data = {'action':'wpbot_capture_form_value','formid':globalwpw.formid, 'fieldid': globalwpw.formfieldid, 'answer': msg, 'entry':globalwpw.formentry, 'entry_nonce':globalwpw.formentrynonce,'session': localStorage.getItem('botsessionid'), 'name': globalwpw.hasNameCookie,'email':localStorage.getItem('shopperemail'), 'url': window.location.href};
+                var data = {'action':'wpbot_capture_form_value','formid':globalwpw.formid, 'fieldid': globalwpw.formfieldid, 'answer': msg, 'entry':globalwpw.formentry, 'entry_nonce':globalwpw.formentrynonce,'session': localStorage.getItem('botsessionid'), 'name': globalwpw.hasNameCookie,'email':wpwKits.storedEmail(), 'url': window.location.href};
 				wpwKits.ajax(data).done(function (response) {
                     var json=$.parseJSON(response);
                     if(json.status=='incomplete'){
@@ -1759,7 +1971,7 @@ function qcldPushAiContext(role, content) {
                 jQuery('#wp-chatbot-editor').removeAttr("minlength");
                 jQuery('#wp-chatbot-editor').removeAttr("maxlength");
                 if(globalwpw.wildCard==7 && globalwpw.formStep=='field'){
-                    var data = {'action':'wpbot_capture_form_value','formid':globalwpw.formid, 'fieldid': globalwpw.formfieldid, 'answer': msg, 'entry':globalwpw.formentry, 'entry_nonce':globalwpw.formentrynonce, 'session': localStorage.getItem('botsessionid'), 'name':globalwpw.hasNameCookie, 'email':localStorage.getItem('shopperemail'), 'url': window.location.href, 'do_complete': 1};
+                    var data = {'action':'wpbot_capture_form_value','formid':globalwpw.formid, 'fieldid': globalwpw.formfieldid, 'answer': msg, 'entry':globalwpw.formentry, 'entry_nonce':globalwpw.formentrynonce, 'session': localStorage.getItem('botsessionid'), 'name':globalwpw.hasNameCookie, 'email':wpwKits.storedEmail(), 'url': window.location.href, 'do_complete': 1};
                     globalwpw.formfieldid = '';
                     localStorage.setItem("formfieldid",  globalwpw.formfieldid);
                     globalwpw.formStep='welcome';
@@ -2429,8 +2641,7 @@ function qcldPushAiContext(role, content) {
                         }
                         var ask_msg = wpwKits.randomMsg(globalwpw.settings.obj.asking_email);
                         var askEmail = (globalwpw.settings.obj.skip_wp_greetings=='1' || globalwpw.settings.obj.skip_greetings_and_menu =='1') ? wpwKits.randomMsg(globalwpw.settings.obj.hello)+' '+ ask_msg : wpwKits.randomMsg(globalwpw.settings.obj.hello)+' '+shopperName+'! '+ ask_msg;
-                        wpwMsg.single(askEmail);
-                        globalwpw.supportStep='email';
+                        globalwpw.supportStep = wpwKits.supportEmailStep(askEmail);
                         globalwpw.wildCard=1;
                         localStorage.setItem("wildCard",  globalwpw.wildCard);
                         localStorage.setItem("supportStep",  globalwpw.supportStep);
@@ -2446,7 +2657,7 @@ function qcldPushAiContext(role, content) {
                                             $('#wbca_signup_fullname').val(localStorage.getItem('shopper'));
                                         }
                                         if(localStorage.getItem('shopperemail')!==null){
-                                            $('#wbca_signup_email').val(localStorage.getItem('shopperemail'));
+                                            $('#wbca_signup_email').val(wpwKits.storedEmail());
                                         }
                                     }
                                     $("#wp-chatbot-board-container").removeClass('active-chat-board');
@@ -2460,7 +2671,7 @@ function qcldPushAiContext(role, content) {
                                         $('#wbca_signup_fullname').val(localStorage.getItem('shopper'));
                                     }
                                     if(localStorage.getItem('shopperemail')!==null){
-                                        $('#wbca_signup_email').val(localStorage.getItem('shopperemail'));
+                                        $('#wbca_signup_email').val(wpwKits.storedEmail());
                                     }
                                 }
                                 $("#wp-chatbot-board-container").removeClass('active-chat-board');
@@ -3060,6 +3271,10 @@ function qcldPushAiContext(role, content) {
             }
             if(wildcardData=='back'){
                 globalwpw.wildCard=0;
+                // Back to Start leaves the AI Action: later messages are not sent as its answers.
+                globalwpw.is_in_ai_form = false;
+                globalwpw.active_ai_action = '';
+                globalwpw.qcld_ai_form_persisted_state = false;
                 //wpwAction.bot('start');
                 wpwAction.bot(wp_chatbot_obj.sys_key_help.toLowerCase());
                 //keeping value in localstorage
@@ -3072,7 +3287,11 @@ function qcldPushAiContext(role, content) {
                 globalwpw.productStep='asking';
                 localStorage.setItem("productStep",  globalwpw.productStep);
                 globalwpw.is_in_ai_form = true;
-                globalwpw.active_ai_action = shooperChoice;
+                // The form's own title by the button's key: the label can be renamed in the menu, and a label
+                // that matched no form made the AI restart and repeat its questions (session review, 30 November 2026).
+                var aiFormKey = $(this).attr('data-ai-form');
+                var aiFormTitles = (typeof qcld_chatbot_obj !== 'undefined' && qcld_chatbot_obj.ai_form_title_by_key) ? qcld_chatbot_obj.ai_form_title_by_key : {};
+                globalwpw.active_ai_action = (typeof aiFormKey !== 'undefined' && aiFormTitles[aiFormKey]) ? aiFormTitles[aiFormKey] : shooperChoice;
                 globalwpw.qcld_ai_form_persisted_state = true;
                 localStorage.setItem("wildCard",  globalwpw.wildCard);
                 // Straight to the AI, as in WPBot Pro (owner, 25 November 2026): through bot() the title
@@ -3112,6 +3331,15 @@ function qcldPushAiContext(role, content) {
             globalwpw.wildCard=0;            
             wpwAction.clickstr(id);
         })
+        // The form before the chat (lead capture) collected the name and email: start the conversation
+        // again so the greeting greets by name instead of asking for it (rule 2).
+        wpwKits.restartGreeting = function () {
+            $('#wp-chatbot-messages-container').html('');
+            localStorage.removeItem('wpwHitory');
+            globalwpw.wildCard = 0;
+            localStorage.setItem('wildCard', 0);
+            wpwWelcome.greeting();
+        };
         $(document).on('click','#wp-chatbot-desktop-reload',function (e) {
             e.preventDefault();
             var actionType=$(this).attr('reset-data');
@@ -3512,9 +3740,8 @@ function qcldPushAiContext(role, content) {
             }
             var ask_msg = wpwKits.randomMsg(globalwpw.settings.obj.asking_email);
             var askEmail = (globalwpw.settings.obj.skip_wp_greetings=='1' || globalwpw.settings.obj.skip_greetings_and_menu =='1') ? wpwKits.randomMsg(globalwpw.settings.obj.hello)+' '+ ask_msg : wpwKits.randomMsg(globalwpw.settings.obj.hello) + ' '+shopperName+'! '+ ask_msg;
-            wpwMsg.single(askEmail);
             //Now updating the support part as .
-            globalwpw.supportStep='email';
+            globalwpw.supportStep = wpwKits.supportEmailStep(askEmail);
             globalwpw.wildCard=1;
             //keeping value in localstorage
             localStorage.setItem("wildCard",  globalwpw.wildCard);
@@ -3858,7 +4085,7 @@ function qcldPushAiContext(role, content) {
         }
 
         // Prefill email from localStorage if available
-        let shopperEmail = localStorage.getItem("shopperemail");
+        let shopperEmail = wpwKits.storedEmail();
         modalElements.emailInput.value = shopperEmail ? shopperEmail : "";
 
         // Clear previous report text

@@ -12,7 +12,8 @@
  * - digest: whether a daily or weekly digest makes sense (event emails yes, scheduled reports no);
  * - locked: why the email is always sent instantly (emails to visitors and customers, emails the
  *   owner sends on purpose);
- * - instant: the note shown for an email that can be switched off but not digested.
+ * - instant: the note shown for an email that can be switched off but not digested;
+ * - default_freq: the frequency a digestible email starts with (else the group's).
  *
  * Filter qcld_wpbot_notification_catalog to add or change notifications (add-ons, other hosts).
  *
@@ -224,6 +225,13 @@ if ( ! class_exists( 'QCLD_WPBot_Notification_Catalog' ) ) {
 							'to'     => $staff,
 							'fn'     => array( 'qcld_wb_chatbot_support_email' ),
 							'digest' => true,
+						),
+						'chatbot_new_lead'        => array(
+							'label'        => __( 'New lead from the chat (name, email or phone)', 'chatbot' ),
+							'to'           => $staff,
+							'fn'           => array( 'qcld_wpbot_notify_new_lead' ),
+							'digest'       => true,
+							'default_freq' => 'daily',
 						),
 						'chatbot_callback'        => array(
 							'label'  => __( 'Call-back request (phone number)', 'chatbot' ),

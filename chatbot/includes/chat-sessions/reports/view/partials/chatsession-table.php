@@ -100,6 +100,10 @@
 				<td class="text-left">
 				<?php
 					echo esc_html( $row->email );
+					// What the chat knows about this lead (rule 8): email status, where it came from, subscribed.
+					if ( function_exists( 'qcld_wpbot_chat_lead_badges' ) && '' !== (string) $row->email ) {
+						echo ' ' . qcld_wpbot_chat_lead_badges( (string) $row->email ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the chatbot module.
+					}
 				?>
 				</td>
 				<td class="text-left">

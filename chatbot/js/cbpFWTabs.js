@@ -56,19 +56,21 @@
 	};
 
 	CBPFWTabs.prototype._show = function( idx ) {
+		// Only the "current" marks change: entries and sections keep their other classes (locked
+		// teasers, merged sections; lead capture plan, step 3).
 		if( this.current >= 0 ) {
-			this.tabs[ this.current ].className = '';
-			if( this.items[ this.current ] ) {
-				this.items[ this.current ].className = '';
-			}
+			this.tabs[ this.current ].classList.remove( 'tab-current' );
+			[].slice.call( this.el.querySelectorAll( '.content-wrap section.content-current' ) ).forEach( function( s ) {
+				s.classList.remove( 'content-current' );
+			} );
 		}
 		// change current
 		this.current = idx != undefined ? idx : this.options.start >= 0 && this.options.start < this.items.length ? this.options.start : 0;
-		this.tabs[ this.current ].className = 'tab-current';
+		this.tabs[ this.current ].classList.add( 'tab-current' );
 		var sectionSelector = this.tabs[ this.current ].getAttribute( 'data-section' );
 		var section = sectionSelector ? this.el.querySelector( sectionSelector ) : this.items[ this.current ];
 		if( section ) {
-			section.className = 'content-current';
+			section.classList.add( 'content-current' );
 		}
 	};
 

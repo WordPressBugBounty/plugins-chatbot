@@ -227,6 +227,8 @@ final class Forms {
 					'email'    => isset( $data['email'] ) ? $data['email'] : '',
 					'name'     => isset( $context['sender_name'] ) ? (string) $context['sender_name'] : '',
 					'language' => $locale,
+					'source'   => 'subscription',
+					'channel'  => $channel,
 				)
 			);
 			return 'success' === $result['status'] ? Parts::html_to_text( (string) $result['msg'] ) : __( 'Sorry, that did not work. Please try again later.', 'chatbot' );
@@ -237,6 +239,20 @@ final class Forms {
 					'name'     => isset( $data['name'] ) ? $data['name'] : '',
 					'phone'    => isset( $data['phone'] ) ? $data['phone'] : '',
 					'language' => $locale,
+					'source'   => 'callback',
+					'channel'  => $channel,
+				)
+			);
+		}
+		if ( 'send_email' === $form && ! empty( $data['email'] ) ) {
+			// A message with an email address is a contact lead (never a newsletter subscription).
+			Leads::subscribe(
+				array(
+					'name'     => isset( $data['name'] ) ? $data['name'] : '',
+					'email'    => $data['email'],
+					'language' => $locale,
+					'source'   => 'send_email',
+					'channel'  => $channel,
 				)
 			);
 		}

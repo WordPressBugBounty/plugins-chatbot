@@ -160,6 +160,7 @@ class Fresh {
 				$changed = self::replace_localized( $data, $anonymous );
 				if ( $changed !== $data ) {
 					$scripts->add_data( $handle, 'data', $changed );
+					$this->frontend->need_fresh();
 				}
 			}
 			// Inline "before" scripts of the form "window.name = {…};" (add-ons pass data this way).
@@ -171,6 +172,7 @@ class Fresh {
 				}
 				if ( $changed !== $before ) {
 					$scripts->add_data( $handle, 'before', $changed );
+					$this->frontend->need_fresh();
 				}
 			}
 		}

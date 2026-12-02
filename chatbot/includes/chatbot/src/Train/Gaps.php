@@ -30,6 +30,11 @@ final class Gaps {
 	const SOURCE = 'train';
 
 	/**
+	 * How an owner's answer is introduced in the knowledge base: the AI answers with it as written.
+	 */
+	const ANSWER_LABEL = 'Answer written by the business (reply with it as written: keep its wording, paragraphs and links; translate it only when the visitor writes in another language):';
+
+	/**
 	 * Statuses.
 	 */
 	const STATUSES = array( 'open', 'answered', 'article', 'ignored' );
@@ -358,7 +363,8 @@ final class Gaps {
 			'id'       => (string) (int) $gap['id'],
 			'title'    => (string) $gap['question'],
 			'url'      => '',
-			'content'  => 'Question: ' . $gap['question'] . "\n\nAnswer: " . $gap['answer'],
+			// The owner's own words: the AI keeps them and their paragraphs (support, 30 November 2026).
+			'content'  => 'Question: ' . $gap['question'] . "\n\n" . self::ANSWER_LABEL . "\n" . $gap['answer'],
 			'language' => isset( $gap['language'] ) ? (string) $gap['language'] : '',
 		);
 	}

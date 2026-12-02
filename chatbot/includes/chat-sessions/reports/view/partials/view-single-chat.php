@@ -44,7 +44,7 @@
 			</div>
 			<div class="wpbot-session-meta-item">
 				<span class="wpbot-session-meta-item__label"><?php echo esc_html__( 'User Email', 'chatbot' ); ?></span>
-				<span class="wpbot-session-meta-item__value"><?php echo ( $userinfo->email != '' ) ? esc_html( $userinfo->email ) : '---'; ?></span>
+				<span class="wpbot-session-meta-item__value"><?php echo ( $userinfo->email != '' ) ? esc_html( $userinfo->email ) : '---'; ?><?php echo ( '' !== (string) $userinfo->email && function_exists( 'qcld_wpbot_chat_lead_badges' ) ) ? ' ' . qcld_wpbot_chat_lead_badges( (string) $userinfo->email ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rule 8 badges, escaped by the chatbot module. ?></span>
 			</div>
 			<div class="wpbot-session-meta-item">
 				<span class="wpbot-session-meta-item__label"><?php echo esc_html__( 'Phone Number', 'chatbot' ); ?></span>

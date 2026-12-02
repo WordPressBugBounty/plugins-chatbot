@@ -104,18 +104,33 @@
 		};
 	}
 
+	// WPBot's asset cache fetches fresh values (visitor name and email, security tokens) for the chat
+	// objects. Objects defined here, after that answer came, would keep the cached page's values:
+	// apply the fresh ones again each time a script's settings are defined.
+	function fresh() {
+		var ao = window.wpbotAo;
+		if ( ao && 'function' === typeof ao.applyFresh ) {
+			try {
+				ao.applyFresh();
+			} catch ( e ) {}
+		}
+	}
+
 	function js( item, patch ) {
 		return new Promise( function ( done ) {
 			patch.jq();
 			inline( item.before );
+			fresh();
 			if ( ! item.src ) {
 				inline( item.after );
+				fresh();
 				done();
 				return;
 			}
 			var finish = function () {
 				patch.jq();
 				inline( item.after );
+				fresh();
 				done();
 			};
 			var add = function ( src, fallback ) {

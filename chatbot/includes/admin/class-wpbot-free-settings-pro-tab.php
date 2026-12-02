@@ -4,7 +4,8 @@
  * channels and add-ons that have no screen in WPBot Free (live chat, WooCommerce, WhatsApp,
  * Messenger, Telegram, tickets, white label, embed, activity hours, notifications, retargeting,
  * voice, CRM, extended search, multi-language), and the Pro list on the Performance tab
- * (owner, 12 November 2026).
+ * (owner, 12 November 2026). It also adds the WPBot Pro entries of the ChatBot settings menu as locked
+ * teasers (Chat Icon Messages, Context Aware, Site search, Embed & share: lead capture plan, step 3).
  *
  * @package Chatbot
  */
@@ -33,10 +34,82 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Settings_Pro_Tab' ) ) {
 		 * @return void
 		 */
 		public static function init() {
+			add_action( 'qcld_wpbot_settings_tabs_before_custom_css', array( __CLASS__, 'teaser_nav' ), 15 );
+			add_action( 'qcld_wpbot_settings_sections_before_custom_css', array( __CLASS__, 'teaser_sections' ), 15 );
 			add_action( 'qcld_wpbot_settings_tabs_before_custom_css', array( __CLASS__, 'nav' ), 20 );
 			add_action( 'qcld_wpbot_settings_sections_before_custom_css', array( __CLASS__, 'section' ), 20 );
 			add_action( 'qcld_wpbot_ao_render_settings', array( __CLASS__, 'performance' ), 50 );
 			add_action( 'qcld_wpbot_chat/spend_report_actions', array( __CLASS__, 'spend_export' ), 50 );
+		}
+
+		/**
+		 * WPBot Pro's ChatBot settings entries that WPBot Free shows as locked teasers, so the menu reads
+		 * the same in both editions (lead capture plan, step 3): entry => label, group heading (first
+		 * entry of a group only), catalogue feature, dashicon. The CSS `order` puts each in its group.
+		 *
+		 * @return array<string,array{label:string,group:string,feature:string,icon:string}>
+		 */
+		public static function teasers() {
+			return array(
+				'notification' => array(
+					'label'   => __( 'Chat Icon Messages', 'chatbot' ),
+					'group'   => '',
+					'feature' => 'notification_builder',
+					'icon'    => 'dashicons-format-chat',
+				),
+				'context'      => array(
+					'label'   => __( 'Context Aware', 'chatbot' ),
+					'group'   => '',
+					'feature' => 'context_aware',
+					'icon'    => 'dashicons-location-alt',
+				),
+				'sitesearch'   => array(
+					'label'   => __( 'Site search', 'chatbot' ),
+					'group'   => '',
+					'feature' => 'search',
+					'icon'    => 'dashicons-search',
+				),
+				'app'          => array(
+					'label'   => __( 'Embed & Click to Chat', 'chatbot' ),
+					'group'   => __( 'Embed & share', 'chatbot' ),
+					'feature' => 'embed',
+					'icon'    => 'dashicons-share',
+				),
+			);
+		}
+
+		/**
+		 * The locked entries in the settings navigation.
+		 *
+		 * @return void
+		 */
+		public static function teaser_nav() {
+			foreach ( self::teasers() as $id => $t ) {
+				printf(
+					'<li tab-data="%1$s" data-section="#section-flip-pro-%1$s" class="qcld-menu-locked"%2$s><a href="%3$s"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons %4$s" aria-hidden="true"></span> </span> <span class="wpwbot-admin-tab-name">%5$s</span> <span class="qcld-wpbot-pro-label">%6$s</span> </a></li>',
+					esc_attr( $id ),
+					'' !== $t['group'] ? ' data-group="' . esc_attr( $t['group'] ) . '"' : '',
+					esc_url( admin_url( 'admin.php?page=wpbot-panel&tab=' . $id ) ),
+					esc_attr( $t['icon'] ),
+					esc_html( $t['label'] ),
+					esc_html__( 'PRO', 'chatbot' )
+				);
+			}
+		}
+
+		/**
+		 * The locked entries' sections: what the WPBot Pro entry does.
+		 *
+		 * @return void
+		 */
+		public static function teaser_sections() {
+			foreach ( self::teasers() as $id => $t ) {
+				echo '<section id="section-flip-pro-' . esc_attr( $id ) . '" class="qcld-wpbot-settings-pro qcld-settings-locked">';
+				echo '<div class="top-section"><h3 class="qcld-wpbot-main-tabs-title">' . esc_html( $t['label'] ) . ' <span class="qcld-wpbot-pro-label">' . esc_html__( 'PRO', 'chatbot' ) . '</span></h3>';
+				echo '<p class="qc-opt-dcs">' . esc_html__( 'This part of the ChatBot settings is in WPBot Pro. Your WPBot Free settings and data stay when you upgrade.', 'chatbot' ) . '</p></div>';
+				qcld_wpbot_free_pro_lists( $t['feature'], array( 'compact' => true ) );
+				echo '</section>';
+			}
 		}
 
 		/**

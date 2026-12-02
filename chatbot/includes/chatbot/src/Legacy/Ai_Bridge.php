@@ -270,10 +270,10 @@ final class Ai_Bridge {
 		self::remember( $post, $reply );
 		if ( \QuantumCloud\Chatbot\Spend\Fallback::limited() && 'ai' !== $reply->source ) {
 			// AI paused by a spending limit: answer without AI, as a normal reply.
-			echo wp_json_encode( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON; the text is escaped.
+			echo wp_json_encode( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON; the reply HTML is filtered with wp_kses_post().
 				array(
 					'status'  => 'success',
-					'message' => esc_html( \QuantumCloud\Chatbot\Spend\Fallback::answer( $message ) ),
+					'message' => wp_kses_post( \QuantumCloud\Chatbot\Spend\Fallback::answer( $message ) ),
 				)
 			);
 			exit;
@@ -321,7 +321,10 @@ final class Ai_Bridge {
 	 * @return array
 	 */
 	public static function json_payload( Reply $reply ) {
-		if ( 'ai' !== $reply->source || '' === trim( $reply->text ) ) {
+		// An AI Action reply can be only the saved form (no text): it shows the "sent" card, not the
+		// AI error (session review, 30 November 2026).
+		$form_only = 'ai' === $reply->source && ! empty( $reply->data['form_entry'] );
+		if ( ! $form_only && ( 'ai' !== $reply->source || '' === trim( $reply->text ) ) ) {
 			// No AI could answer: the same contact buttons as a "not sure" answer, so the visitor
 			// is not left at a dead end (QA 9.1). Also on its own key, for hosts that replace the
 			// error text.
@@ -365,7 +368,7 @@ final class Ai_Bridge {
 		);
 		if ( 'ai' !== $reply->source && \QuantumCloud\Chatbot\Spend\Fallback::limited() ) {
 			// AI paused by a spending limit: answer without AI, never an error.
-			Sse::json( self::chunk( esc_html( \QuantumCloud\Chatbot\Spend\Fallback::answer( $message ) ) ) );
+			Sse::json( self::chunk( wp_kses_post( \QuantumCloud\Chatbot\Spend\Fallback::answer( $message ) ) ) );
 		} elseif ( 'ai' !== $reply->source ) {
 			Sse::json( self::chunk( self::error_html() . self::handoff_html() ) );
 		} elseif ( ! $sent && '' !== $reply->text ) {

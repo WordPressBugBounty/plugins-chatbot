@@ -50,6 +50,14 @@ final class Kb_Sources {
 	private static $resync = array();
 
 	/**
+	 * Posts among $resync that the owner included again (Kb_Exclude): synced with every
+	 * post type the knowledge base reads, also while automatic sync is off. Post id => true.
+	 *
+	 * @var array<int,bool>
+	 */
+	private static $include = array();
+
+	/**
 	 * Whether the end-of-request sync is hooked.
 	 *
 	 * @var bool
@@ -144,6 +152,15 @@ final class Kb_Sources {
 							'fields'         => 'ids',
 						)
 					);
+					$ids = array_map( 'intval', (array) $ids );
+					if ( array() !== $ids ) {
+						// One query for the posts and one for their meta (the "Leave out" box), not one per post.
+						if ( function_exists( '_prime_post_caches' ) ) {
+							_prime_post_caches( $ids, false, true );
+						} elseif ( function_exists( 'update_meta_cache' ) ) {
+							update_meta_cache( 'post', $ids );
+						}
+					}
 					return array_map( array( __CLASS__, 'sync_item' ), $ids );
 				},
 			);
@@ -224,7 +241,19 @@ final class Kb_Sources {
 	 */
 	public static function sync_item( $post_id ) {
 		$post = get_post( $post_id );
-		return $post && self::indexable( $post ) ? self::post_item( $post_id ) : array( 'id' => (string) $post_id );
+		return $post && self::included( $post ) ? self::post_item( $post_id ) : array( 'id' => (string) $post_id );
+	}
+
+	/**
+	 * Whether a post belongs in the knowledge base: indexable() and not left out
+	 * (Kb_Exclude: the post's "Leave out of the chatbot's knowledge base" box and the
+	 * qcld_wpbot_core/kb_post_excluded filter).
+	 *
+	 * @param \WP_Post|object $post Post.
+	 * @return bool
+	 */
+	public static function included( $post ) {
+		return self::indexable( $post ) && ! Kb_Exclude::is_excluded( $post );
 	}
 
 	/**
@@ -267,7 +296,10 @@ final class Kb_Sources {
 			return;
 		}
 		// Handled now: the end-of-request sync only runs again if WooCommerce saves it after this.
-		unset( self::$resync[ (int) $post_id ] );
+		// A post the owner included again in this request keeps its sync (automatic sync may be off).
+		if ( ! isset( self::$include[ (int) $post_id ] ) ) {
+			unset( self::$resync[ (int) $post_id ] );
+		}
 		self::sync_post( $post, self::post_types() );
 	}
 
@@ -282,7 +314,7 @@ final class Kb_Sources {
 		if ( ! in_array( $post->post_type, $types, true ) ) {
 			return;
 		}
-		if ( self::indexable( $post ) ) {
+		if ( self::included( $post ) ) {
 			self::store( 'post:' . $post->post_type, self::post_item( $post->ID ) );
 		} elseif ( Kb_Store::remove( 'post:' . $post->post_type, (string) $post->ID ) ) {
 			self::removed( 'post:' . $post->post_type, (string) $post->ID );
@@ -314,6 +346,23 @@ final class Kb_Sources {
 			self::$resync_hooked = true;
 			add_action( 'shutdown', array( __CLASS__, 'flush_resync' ) );
 		}
+	}
+
+	/**
+	 * Sync a post again at the end of this request because the owner included it again in the
+	 * knowledge base (Kb_Exclude). Like resync_later(), with the same status checks, but with
+	 * every post type the knowledge base reads, also while automatic sync is off.
+	 *
+	 * @param int $post_id Post id.
+	 * @return void
+	 */
+	public static function include_later( $post_id ) {
+		$post_id = (int) $post_id;
+		if ( $post_id <= 0 ) {
+			return;
+		}
+		self::$include[ $post_id ] = true;
+		self::resync_later( $post_id );
 	}
 
 	/**
@@ -363,17 +412,24 @@ final class Kb_Sources {
 	 * @return int Posts checked.
 	 */
 	public static function flush_resync() {
-		$ids          = array_keys( self::$resync );
-		self::$resync = array();
+		$ids           = array_keys( self::$resync );
+		$include       = self::$include;
+		self::$resync  = array();
+		self::$include = array();
 		if ( array() === $ids ) {
 			return 0;
 		}
-		$types = self::auto_sync_types();
-		if ( array() === $types ) {
+		$auto = self::auto_sync_types();
+		$all  = array() !== $include ? self::post_types() : array();
+		if ( array() === $auto && array() === $all ) {
 			return 0;
 		}
 		$checked = 0;
 		foreach ( $ids as $post_id ) {
+			$types = isset( $include[ $post_id ] ) ? $all : $auto;
+			if ( array() === $types ) {
+				continue;
+			}
 			$post = get_post( $post_id );
 			if ( ! $post || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
 				continue;
@@ -499,16 +555,32 @@ final class Kb_Sources {
 		if ( ! $source || ! is_callable( $source['items'] ) ) {
 			return array( 'skipped' => 'source_gone' );
 		}
-		$stored = 0;
+		$stored  = 0;
+		$removed = 0;
 		foreach ( (array) call_user_func( $source['items'], isset( $input['offset'] ) ? (int) $input['offset'] : 0, self::BATCH ) as $item ) {
-			if ( is_array( $item ) && 'stored' === Kb_Store::upsert( $id, isset( $item['id'] ) ? (string) $item['id'] : '', $item ) ) {
+			if ( ! is_array( $item ) || ! isset( $item['id'] ) ) {
+				continue;
+			}
+			$item_id = (string) $item['id'];
+			if ( ! isset( $item['content'] ) || '' === trim( (string) $item['content'] ) ) {
+				// Only the id (left out, password added): remove what was stored and announce it, like other removals.
+				if ( Kb_Store::remove( $id, $item_id ) ) {
+					self::removed( $id, $item_id );
+					++$removed;
+				}
+				continue;
+			}
+			if ( 'stored' === Kb_Store::upsert( $id, $item_id, $item ) ) {
 				++$stored;
 			}
 		}
 		if ( $stored > 0 ) {
 			Kb_Embedder::schedule();
 		}
-		return array( 'stored' => $stored );
+		return array(
+			'stored'  => $stored,
+			'removed' => $removed,
+		);
 	}
 
 	/**

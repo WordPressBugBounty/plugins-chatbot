@@ -241,6 +241,13 @@ final class Routes {
 					'url'        => (string) $request->get_param( 'url' ),
 					'language'   => (string) $request->get_param( 'language' ),
 					'user_agent' => (string) $request->get_header( 'user_agent' ),
+					// Where in the chat the visitor left it, and whether they ticked the consent box.
+					// Never "subscription" from outside (it would count as a newsletter opt-in: reviewer, round 2).
+					'source'     => 'subscription' === (string) $request->get_param( 'source' ) ? '' : (string) $request->get_param( 'source' ),
+					// A ticked box counts only when the site shows one (reviewer, 30 November 2026: any client
+					// could opt an address in to newsletters).
+					'consent'    => \QuantumCloud\Chatbot\Leads\Lead_Settings::get( 'consent' ) ? (string) $request->get_param( 'consent' ) : '',
+					'channel'    => 'web',
 				)
 			)
 		);

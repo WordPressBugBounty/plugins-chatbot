@@ -116,7 +116,16 @@ final class Ai_Step implements Step {
 		$on_text    = $context->on_text;
 		$flush      = null;
 		$safe_flush = null;
+		// Whether any of the AI's words reached the visitor (the owner's "not sure" reply then follows them).
+		$streamed = false;
 		if ( null !== $on_text ) {
+			$to_visitor                   = $on_text;
+			$on_text                      = static function ( $piece ) use ( $to_visitor, &$streamed ) {
+				if ( '' !== trim( (string) $piece ) ) {
+					$streamed = true;
+				}
+				call_user_func( $to_visitor, $piece );
+			};
 			list( $on_text, $safe_flush ) = Safe_Answer::stream_guard( $on_text );
 		}
 		$next_flush = null;
@@ -174,6 +183,15 @@ final class Ai_Step implements Step {
 			'grounded'   => $grounded,
 			'confidence' => $safe['not_sure'] ? 'low' : ( $grounded ? 'high' : 'medium' ),
 		);
+		$own      = $safe['not_sure'] && null === $form['form'] && ! $outcomes && '' === trim( $message->extra( 'ai_action' ) ) ? Safe_Answer::reply_text( (string) $message->language ) : '';
+		if ( '' !== $own ) {
+			// The owner's own reply instead of the AI's "not sure" words (after them when they were streamed).
+			if ( $streamed && '' !== trim( $form['text'] ) ) {
+				call_user_func( $context->on_text, "\n\n" . $own );
+			}
+			$form['text']      = Safe_Answer::with_reply( $form['text'], $own, $streamed );
+			$data['own_reply'] = true;
+		}
 		if ( $safe['not_sure'] ) {
 			$data['not_sure']   = true;
 			$data['next_steps'] = array_map(
@@ -298,7 +316,7 @@ final class Ai_Step implements Step {
 		if ( ! empty( $context->notes['knowledge'] ) ) {
 			// The same wording as Safe_Answer::rule(): a different "say you don't know" sentence made
 			// models leave out the marker, so Train never saw the gap (QA 9.1).
-			$parts[] = 'Answer from this VERIFIED KNOWLEDGE from the website. Do not invent facts, prices or links. If it does not cover the question, say so briefly and end your reply with ' . Safe_Answer::MARKER . ".\n\n" . $context->notes['knowledge'];
+			$parts[] = 'Answer from this VERIFIED KNOWLEDGE from the website. Do not invent facts, prices or links. If it does not cover the question, ' . Safe_Answer::when_not_covered() . "\n\n" . $context->notes['knowledge'];
 		}
 		if ( is_array( $actions ) ) {
 			$parts[] = Actions::instructions( $actions, $message->extra( 'ai_action' ), $message->text );

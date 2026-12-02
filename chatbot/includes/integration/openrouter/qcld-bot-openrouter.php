@@ -473,11 +473,11 @@ if(!class_exists('qcld_wpopenrouter_addons')){
                 $relevant_post_link = maybe_unserialize(get_option('qlcd_wp_chatbot_relevant_post_link_openai'));
                 $locale = ( function_exists('get_locale') ) ? get_locale() : 'en_US';
                 if ( isset($relevant_post_link[$locale]) && is_array($relevant_post_link[$locale]) ) {
-                    $relevant_pagelinks = '<br><br><p><em>' . implode('', $relevant_post_link[$locale]) . '</em><p>' . implode("</br>", $relevant_pagelink);
+                    $relevant_pagelinks = qcld_wpbot_relevant_links_html( implode('', $relevant_post_link[$locale]), $relevant_pagelink );
                 } elseif ( isset($relevant_post_link[$locale]) ) {
-                    $relevant_pagelinks = '<br><br><p><em>' . $relevant_post_link[$locale] . '</em><p>' . implode("</br>", $relevant_pagelink);
+                    $relevant_pagelinks = qcld_wpbot_relevant_links_html( $relevant_post_link[$locale], $relevant_pagelink );
                 } else {
-                    $relevant_pagelinks = '<br><br><p><em></em><p>' . implode("</br>", $relevant_pagelink);
+                    $relevant_pagelinks = qcld_wpbot_relevant_links_html( '', $relevant_pagelink );
                 }
             } else {
                 $relevant_pagelinks = '';

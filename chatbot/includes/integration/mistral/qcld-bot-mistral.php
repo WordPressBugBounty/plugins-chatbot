@@ -511,9 +511,9 @@ if ( ! class_exists( 'qcld_wpmistral_addons' ) ) {
 
 				if ( is_array( $relevant_post_link[ get_wpbot_locale() ] ) ) {
 
-					$relevant_pagelinks = '<br><br><p><em>' . implode( '', $relevant_post_link[ get_wpbot_locale() ] ) . '</em><p>' . implode( '</br>', $relevant_pagelink );
+					$relevant_pagelinks = qcld_wpbot_relevant_links_html( implode( '', $relevant_post_link[ get_wpbot_locale() ] ), $relevant_pagelink );
 				} else {
-					$relevant_pagelinks = '<br><br><p><em>' . $relevant_post_link[ get_wpbot_locale() ] . '</em><p>' . implode( '</br>', $relevant_pagelink );
+					$relevant_pagelinks = qcld_wpbot_relevant_links_html( $relevant_post_link[ get_wpbot_locale() ], $relevant_pagelink );
 				}
 			} else {
 				$relevant_pagelinks = '';

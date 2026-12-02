@@ -236,7 +236,7 @@ final class Kb_Panel {
 		if (b.dataset.kbConfirm && !window.confirm(b.dataset.kbConfirm)) { return; }
 		var p = b.closest(".qcld-wpbot-chat-kb-panel"), what = b.dataset.kbDo, polling = false;
 		b.disabled = true;
-		send({"do": what}).then(function(r){
+		send(b.dataset.kbId ? {"do": what, id: b.dataset.kbId, type: b.dataset.kbType || ""} : {"do": what}).then(function(r){
 			show(p, r);
 			if (r && r.success && r.data.job && "sync" === what) {
 				polling = true;
@@ -366,7 +366,8 @@ QCLD_JS;
 			admin_url( 'admin.php' )
 		);
 		?>
-		<div class="qcld-wpbot-chat-kb-items" style="margin-top:14px;">
+		<div class="qcld-wpbot-chat-kb-items qcld-wpbot-chat-kb-panel" style="margin-top:14px;">
+			<p class="qcld-wpbot-chat-kb-result" role="status" aria-live="polite"></p>
 			<h4 style="margin:0 0 6px;"><?php esc_html_e( 'Items in the knowledge base', 'chatbot' ); ?></h4>
 			<p class="description" style="margin:0 0 8px;"><?php esc_html_e( 'Pages and posts appear here when they are published or updated with Auto Sync on, or after Sync now. Answers come from this list.', 'chatbot' ); ?></p>
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="qcld-wpbot-chat-kb-filters" style="margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
@@ -420,7 +421,17 @@ QCLD_JS;
 								echo esc_html( sprintf( __( '%1$d of %2$d pieces', 'chatbot' ), $item['ready'], $item['chunks'] ) );
 								?>
 							</td>
-							<td><?php echo esc_html( self::status_label( $item ) ); ?></td>
+							<td>
+								<?php echo esc_html( self::status_label( $item ) ); ?>
+								<?php
+								// Leave a page or post out of the knowledge base, like the editor's checkbox (owner, 30 November 2026).
+								$post_id = ctype_digit( (string) $item['source_id'] ) ? (int) $item['source_id'] : 0;
+								// Only this site's own posts (reviewer, round 2: hub items and other sources have ids too).
+								if ( $post_id && function_exists( 'qcld_wpbot_core_kb_exclude_post' ) && self::is_local_post( (string) $item['source_type'], $post_id ) && current_user_can( 'edit_post', $post_id ) ) :
+									?>
+									<button type="button" class="button-link qcld-wpbot-chat-kb-leave" data-kb-do="leave_out" data-kb-id="<?php echo esc_attr( (string) $post_id ); ?>" data-kb-type="<?php echo esc_attr( (string) $item['source_type'] ); ?>"><?php esc_html_e( 'Leave out', 'chatbot' ); ?></button>
+								<?php endif; ?>
+							</td>
 							<td><?php echo esc_html( '' !== $item['updated_at'] ? mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $item['updated_at'] ) : '' ); ?></td>
 						</tr>
 					<?php endforeach; ?>
@@ -444,7 +455,47 @@ QCLD_JS;
 					?>
 				</p>
 			<?php endif; ?>
+			<?php self::render_left_out(); ?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Pages and posts left out of the knowledge base, with a link to each editor where the box can be
+	 * unticked (reviewer, round 2: an owner had no way to find them again).
+	 *
+	 * @return void
+	 */
+	public static function render_left_out() {
+		if ( ! function_exists( 'qcld_wpbot_core_kb_excluded_posts' ) ) {
+			return;
+		}
+		$posts = (array) qcld_wpbot_core_kb_excluded_posts( array( 'per_page' => 50 ) );
+		if ( ! $posts ) {
+			return;
+		}
+		?>
+		<details class="qcld-wpbot-chat-kb-left-out" style="margin-top:16px;">
+			<summary>
+				<?php
+				/* translators: %d: number of pages and posts left out. */
+				echo esc_html( sprintf( _n( 'Left out of the chatbot\'s knowledge base (%d)', 'Left out of the chatbot\'s knowledge base (%d)', count( $posts ), 'chatbot' ), count( $posts ) ) );
+				?>
+			</summary>
+			<p class="description"><?php esc_html_e( 'The chatbot does not answer from these. Untick "Leave out of the chatbot\'s knowledge base" in the editor to bring one back.', 'chatbot' ); ?></p>
+			<ul>
+				<?php foreach ( $posts as $post ) : ?>
+					<li>
+						<?php if ( ! empty( $post['edit_link'] ) ) : ?>
+							<a href="<?php echo esc_url( (string) $post['edit_link'] ); ?>"><?php echo esc_html( '' !== (string) $post['title'] ? (string) $post['title'] : '#' . (int) $post['id'] ); ?></a>
+						<?php else : ?>
+							<?php echo esc_html( (string) $post['title'] ); ?>
+						<?php endif; ?>
+						<span class="description">(<?php echo esc_html( (string) $post['post_type'] ); ?>)</span>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		</details>
 		<?php
 	}
 
@@ -493,6 +544,15 @@ QCLD_JS;
 			}
 			/* translators: %d: items removed from the knowledge base. */
 			$message         = sprintf( _n( 'The knowledge base is empty: %d item was removed.', 'The knowledge base is empty: %d items were removed.', $removed, 'chatbot' ), $removed );
+			$extra['reload'] = true;
+		} elseif ( 'leave_out' === $do ) {
+			$post_id = isset( $_POST['id'] ) ? absint( wp_unslash( $_POST['id'] ) ) : 0;
+			$type    = isset( $_POST['type'] ) ? sanitize_text_field( wp_unslash( $_POST['type'] ) ) : '';
+			if ( ! $post_id || ! function_exists( 'qcld_wpbot_core_kb_exclude_post' ) || ! self::is_local_post( $type, $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
+				wp_send_json_error( array( 'message' => __( 'You cannot change that page.', 'chatbot' ) ), 403 );
+			}
+			qcld_wpbot_core_kb_exclude_post( $post_id, true );
+			$message         = __( 'Left out: the chatbot no longer answers from this page. Untick "Leave out of the chatbot\'s knowledge base" in its editor to bring it back.', 'chatbot' );
 			$extra['reload'] = true;
 		} elseif ( 'embed' === $do ) {
 			$job     = \QuantumCloud\WPBotCore\Knowledge\Kb_Embedder::schedule();
@@ -602,5 +662,18 @@ QCLD_JS;
 		// Newer WPBot Core fires qcld_wpbot_core/kb_emptied, which clears it; here it is done directly.
 		\QuantumCloud\Chatbot\Knowledge\Kb_Bridge::emptied();
 		return $removed;
+	}
+
+	/**
+	 * Whether a knowledge base item is this site's own post: source type "post:<its post type>" and
+	 * the post exists.
+	 *
+	 * @param string $source_type Source type.
+	 * @param int    $post_id     Source id.
+	 * @return bool
+	 */
+	public static function is_local_post( $source_type, $post_id ) {
+		$post = $post_id ? get_post( (int) $post_id ) : null;
+		return $post && 'post:' . $post->post_type === (string) $source_type;
 	}
 }

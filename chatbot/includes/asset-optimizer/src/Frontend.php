@@ -113,6 +113,14 @@ class Frontend {
 	private $footer_started = false;
 
 	/**
+	 * Whether this page view carries logged-out visitor values in place of the user's own
+	 * (Fresh::anonymise()), so ao-fresh.js must print to fetch the real ones.
+	 *
+	 * @var bool
+	 */
+	private $fresh_needed = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Module $module The module.
@@ -516,7 +524,7 @@ class Frontend {
 		// A live-rules hold is released only by ao-fresh.js, so it prints even
 		// when no WPBot file is on the page (the chatbot's launcher loads the
 		// widget later).
-		if ( ! $guard && '' === $this->held ) {
+		if ( ! $guard && '' === $this->held && ! $this->fresh_needed ) {
 			return;
 		}
 		$styles = array();
@@ -573,6 +581,26 @@ class Frontend {
 	 */
 	public function can_release() {
 		return $this->on() && ! $this->footer_started && false !== has_action( 'wp_print_footer_scripts', array( $this, 'footer' ) );
+	}
+
+	/**
+	 * Fresh replaced the user's visitor values on this page view: the footer pass must print
+	 * ao-fresh.js, even when no WPBot file is served here (the chatbot's launcher loads the
+	 * widget later and applies the fetched values then).
+	 *
+	 * @return void
+	 */
+	public function need_fresh() {
+		$this->fresh_needed = true;
+	}
+
+	/**
+	 * Whether ao-fresh.js must print for the user's own visitor values.
+	 *
+	 * @return bool
+	 */
+	public function fresh_needed() {
+		return $this->fresh_needed;
 	}
 
 	/**

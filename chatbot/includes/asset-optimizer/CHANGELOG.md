@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.7 — fresh visitor details for logged-in users
+
+- Fix (lead capture review, 30 November 2026): with the asset cache on, logged-in visitors were asked for their name and email. Pages printed for a logged-in user carry the logged-out visitor values (`Fresh::anonymise()`), and only `ao-fresh.js` fetches the real ones, but it printed only with a cached WPBot file or a live-rules hold on the page; with the chatbot's launcher loading the widget later, neither is there. `Fresh::anonymise()` now tells the front end (`Frontend::need_fresh()`) and `Frontend::footer()` prints the guard config and `ao-fresh.js` whenever visitor values were replaced. The launcher (WPBot chatbot module) applies the fetched values once the chat's objects exist (`wpbotAo.applyFresh()`).
+- Tests: `FooterRulesTest::test_fresh_prints_when_visitor_values_were_replaced`.
+
 ## 0.7.6 — help link; live show/hide hold fix
 
 - The Help link (`wpbot_asset_cache_kb_url`) goes to https://www.wpbot.pro/help/, the new WPBot documentation home (was https://wpbot.pro/docs/).

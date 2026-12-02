@@ -16,6 +16,11 @@
 
 namespace QuantumCloud\Chatbot\Ai;
 
+use QuantumCloud\Chatbot\Settings\Locale;
+use QuantumCloud\Chatbot\Settings\String_Registry;
+use QuantumCloud\Chatbot\Settings\String_Store;
+use QuantumCloud\Chatbot\Settings\Strings;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -39,12 +44,123 @@ final class Safe_Answer {
 	const MAX_OPTION = 'qcld_wpbot_handoff_max';
 
 	/**
+	 * Option: the owner's own reply when the bot is not sure (paragraphs and Markdown links; a
+	 * Language Center text, so each language can have its own). Empty: the AI says it in its words.
+	 */
+	const REPLY_OPTION = 'qcld_wpbot_not_sure_reply';
+
+	/**
+	 * Longest owner reply (characters).
+	 */
+	const REPLY_MAX = 2000;
+
+	/**
+	 * Hooks.
+	 *
+	 * @return void
+	 */
+	public static function init() {
+		add_action( 'qcld_wpbot_chat/register_strings', array( self::class, 'register_string' ) );
+	}
+
+	/**
+	 * The owner's reply is a Language Center text (group "AI answers"), so each language has its own.
+	 *
+	 * @return void
+	 */
+	public static function register_string() {
+		String_Registry::register(
+			self::REPLY_OPTION,
+			array(
+				'type'    => String_Registry::TEXT,
+				'group'   => 'ai',
+				'label'   => __( 'Reply when the bot isn\'t sure', 'chatbot' ),
+				'default' => '',
+			)
+		);
+	}
+
+	/**
 	 * Rule added to the system prompt.
 	 *
 	 * @return string
 	 */
 	public static function rule() {
+		if ( '' !== self::reply_text() ) {
+			return 'If you cannot answer a question about the business from the information you were given (whenever you would say you do not have that information or are not sure), ' . self::when_not_covered() . ' Never write ' . self::MARKER . ' otherwise.';
+		}
 		return 'If you cannot answer a question about the business from the information you were given (whenever you would say you do not have that information or are not sure), say so briefly and end your reply with ' . self::MARKER . ' on its own. Never write ' . self::MARKER . ' otherwise.';
+	}
+
+	/**
+	 * What the AI does when the information does not cover a question (used by every rule that
+	 * says so: the knowledge, the answer scope and rule()). With the owner's own reply set, the AI
+	 * writes only the marker and the site shows the owner's text (support, 30 November 2026: a
+	 * system prompt saying "never say you are unsure" lost to the built-in rules after it).
+	 *
+	 * @return string Lower-case clause, ending with a full stop.
+	 */
+	public static function when_not_covered() {
+		if ( '' !== self::reply_text() ) {
+			return 'reply with only ' . self::MARKER . ' and nothing else: the website then shows the business\'s own message. This replaces any other instruction about saying you are not sure or suggesting contact details.';
+		}
+		return 'say so briefly and end your reply with ' . self::MARKER . '.';
+	}
+
+	/**
+	 * The owner's reply for "not sure" answers in this request's language ('' when none is set).
+	 *
+	 * @param string $locale Locale ('' for this request's).
+	 * @return string
+	 */
+	public static function reply_text( $locale = '' ) {
+		$text = Strings::text( self::REPLY_OPTION, (string) $locale );
+		/**
+		 * The owner's own reply when the bot is not sure ('' lets the AI say it in its own words).
+		 *
+		 * @param string $text   Reply.
+		 * @param string $locale Locale asked for ('' for this request's).
+		 */
+		return trim( (string) apply_filters( 'qcld_wpbot_chat/not_sure_reply', trim( $text ), $locale ) );
+	}
+
+	/**
+	 * The reply's text in the site's default language, for the settings screens.
+	 *
+	 * @return string
+	 */
+	public static function saved_reply() {
+		$value = String_Store::get( self::REPLY_OPTION, Locale::site_default() );
+		return is_string( $value ) ? $value : '';
+	}
+
+	/**
+	 * Save the reply for the site's default language (the Language Center keeps the others).
+	 *
+	 * @param string $text Raw text from the settings form.
+	 * @return void
+	 */
+	public static function save_reply( $text ) {
+		// Browsers post a textarea's line breaks as \r\n.
+		$text = trim( sanitize_textarea_field( str_replace( array( "\r\n", "\r" ), "\n", (string) $text ) ) );
+		$text = function_exists( 'mb_substr' ) ? mb_substr( $text, 0, self::REPLY_MAX ) : substr( $text, 0, self::REPLY_MAX );
+		String_Store::set( self::REPLY_OPTION, Locale::site_default(), $text );
+	}
+
+	/**
+	 * The text the visitor gets for a "not sure" answer when the owner set a reply.
+	 *
+	 * Not streamed (or nothing reached the visitor yet): the owner's reply replaces the AI's words.
+	 * Already streamed: the AI's words can't be taken back, so the owner's reply follows them.
+	 *
+	 * @param string $ai_text  The AI's reply (marker removed).
+	 * @param string $own      The owner's reply.
+	 * @param bool   $streamed Some of the AI's text already reached the visitor.
+	 * @return string
+	 */
+	public static function with_reply( $ai_text, $own, $streamed ) {
+		$ai_text = trim( (string) $ai_text );
+		return $streamed && '' !== $ai_text ? $ai_text . "\n\n" . $own : $own;
 	}
 
 	/**

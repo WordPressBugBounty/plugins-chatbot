@@ -8,10 +8,13 @@
  *         'name' => …, 'email' => …, 'phone' => …, 'url' => …, 'language' => …,
  *         'channel' => 'web|messenger|instagram|whatsapp|telegram|live_chat|ticket|hub:<site>',
  *         'consent' => 'marketing' (asked to subscribe) | 'contact' (only asked to be contacted),
+ *         'source' => optional, where in the chat: greeting|chat_form|after_help|thumbs_up|
+ *                     email_answer|transcript|exit_survey|subscription|send_email|callback|
+ *                     live_chat|ai_action|form|store|ticket (shown as a "Source: …" tag),
  *         'conversation_id' => …,
  *     ) );
- *   Without "consent" the lead counts as a subscription (the chatbot module's
- *   subscribe route fires it without one).
+ *   Without "consent" (or with an unknown value) the lead is only a contact
+ *   request: consent first, a subscription is never assumed.
  * - "marketing" leads become subscribed (or pending with double opt-in);
  *   "contact" leads become leads: in the list, never emailed until they opt in.
  * - Each contact is tagged with its channel and the reason is kept.
@@ -46,6 +49,17 @@ final class Chatbot {
 	const BACKFILL       = 'qcld_wpbot_marketing_chatbot_backfill';
 	const BATCH          = 200;
 	const CHANNEL_PREFIX = 'chatbot_';
+	const SOURCE_PREFIX  = 'chatbot_source_';
+
+	/**
+	 * System key of the "Email: risky (not emailed)" tag.
+	 */
+	const RISKY_KEY = 'chatbot_email_risky';
+
+	/**
+	 * Most exit survey answers that become tags (the chatbot module offers at most 6).
+	 */
+	const MAX_EXIT_ANSWERS = 6;
 
 	/**
 	 * Leads handled on this request (email|phone => true), so one lead fired twice counts once.
@@ -85,6 +99,32 @@ final class Chatbot {
 	}
 
 	/**
+	 * Where in the chat the lead came from (the hook's optional "source" key), with labels.
+	 * Shown as a tag next to the channel tag.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function sources() {
+		return array(
+			'greeting'     => __( 'Greeting', 'chatbot' ),
+			'chat_form'    => __( 'Chat form', 'chatbot' ),
+			'after_help'   => __( 'After a helpful answer', 'chatbot' ),
+			'thumbs_up'    => __( 'Thumbs up', 'chatbot' ),
+			'email_answer' => __( 'Email me this answer', 'chatbot' ),
+			'transcript'   => __( 'Chat transcript', 'chatbot' ),
+			'exit_survey'  => __( 'Exit survey', 'chatbot' ),
+			'subscription' => __( 'Email subscription', 'chatbot' ),
+			'send_email'   => __( 'Send us a message', 'chatbot' ),
+			'callback'     => __( 'Callback', 'chatbot' ),
+			'live_chat'    => __( 'Live chat message', 'chatbot' ),
+			'ai_action'    => __( 'AI Action', 'chatbot' ),
+			'form'         => __( 'Conversational form', 'chatbot' ),
+			'store'        => __( 'Shop: back-in-stock or cart email', 'chatbot' ),
+			'ticket'       => __( 'Support ticket', 'chatbot' ),
+		);
+	}
+
+	/**
 	 * Normalize a lead from the hook (pure; unit tested).
 	 *
 	 * @param mixed $lead Hook argument.
@@ -112,8 +152,14 @@ final class Chatbot {
 		if ( ! array_key_exists( $channel, self::channels() ) ) {
 			$channel = 'web';
 		}
-		$consent = isset( $lead['consent'] ) ? sanitize_key( (string) $lead['consent'] ) : 'marketing';
-		$consent = in_array( $consent, array( 'marketing', 'contact' ), true ) ? $consent : 'marketing';
+		// Consent first: a missing or unknown consent is a contact request, never a subscription.
+		$consent = isset( $lead['consent'] ) ? sanitize_key( (string) $lead['consent'] ) : 'contact';
+		$consent = in_array( $consent, array( 'marketing', 'contact' ), true ) ? $consent : 'contact';
+		$source  = isset( $lead['source'] ) ? sanitize_key( (string) $lead['source'] ) : '';
+		if ( 'after_answers' === $source ) {
+			$source = 'after_help'; // Earlier name in the spec.
+		}
+		$source = array_key_exists( $source, self::sources() ) ? $source : '';
 		return array(
 			'name'            => isset( $lead['name'] ) ? sanitize_text_field( (string) $lead['name'] ) : '',
 			'email'           => $email,
@@ -122,8 +168,12 @@ final class Chatbot {
 			'language'        => isset( $lead['language'] ) ? sanitize_text_field( (string) $lead['language'] ) : '',
 			'channel'         => $channel,
 			'consent'         => $consent,
+			'source'          => $source,
 			'site'            => sanitize_text_field( $site ),
 			'conversation_id' => isset( $lead['conversation_id'] ) ? sanitize_text_field( (string) $lead['conversation_id'] ) : '',
+			// The chatbot's email check (valid, risky, verified) and an exit survey answer (lead capture plan).
+			'email_status'    => isset( $lead['email_status'] ) && in_array( $lead['email_status'], array( 'valid', 'risky', 'verified' ), true ) ? (string) $lead['email_status'] : '',
+			'answer'          => isset( $lead['answer'] ) ? substr( sanitize_title( (string) $lead['answer'] ), 0, 40 ) : '',
 		);
 	}
 
@@ -186,6 +236,37 @@ final class Chatbot {
 		if ( $tag_id ) {
 			$groups[ $tag_id ] = trim( $reason );
 		}
+		$source = isset( $lead['source'] ) ? (string) $lead['source'] : '';
+		$labels = self::sources();
+		if ( '' !== $source && isset( $labels[ $source ] ) ) {
+			$source_tag = Lists::ensure_system( self::SOURCE_PREFIX . $source, sprintf( /* translators: %s: where in the chat, e.g. Chat form. */ __( 'Source: %s', 'chatbot' ), $labels[ $source ] ), 'tag' );
+			if ( $source_tag ) {
+				$groups[ $source_tag ] = trim( $reason );
+			}
+		}
+		$status = isset( $lead['email_status'] ) ? (string) $lead['email_status'] : '';
+		if ( 'risky' === $status ) {
+			// Risky addresses (temporary, role, catch-all) are kept in their own segment and never emailed
+			// unless the admin chooses: an opt-in is held as a contact (lead capture plan).
+			$risky_tag = Lists::ensure_system( self::RISKY_KEY, __( 'Email: risky (not emailed)', 'chatbot' ), 'tag' );
+			if ( $risky_tag ) {
+				$groups[ $risky_tag ] = trim( $reason );
+			}
+			$lead['consent'] = 'contact';
+			$own_opt_in      = false;
+		}
+		// Only answers the owner configured make a tag (at most MAX_EXIT_ANSWERS): a visitor can't create tags.
+		$answer  = isset( $lead['answer'] ) ? (string) $lead['answer'] : '';
+		$allowed = self::exit_answers();
+		if ( '' !== $answer && isset( $allowed[ $answer ] ) ) {
+			/* translators: %s: the answer the visitor picked, e.g. Price. */
+			$answer_tag = Lists::ensure_system( 'exit_' . $answer, sprintf( __( 'Exit survey: %s', 'chatbot' ), $allowed[ $answer ] ), 'tag' );
+			if ( $answer_tag ) {
+				$groups[ $answer_tag ] = trim( $reason );
+			}
+		} else {
+			$answer = '';
+		}
 		$data   = array_merge(
 			self::split_name( $lead['name'] ),
 			array(
@@ -195,9 +276,12 @@ final class Chatbot {
 				'attributes'   => array_filter(
 					array(
 						'chat_channel'      => $lead['channel'],
+						'chat_source'       => $source,
 						'chat_page'         => $lead['url'],
 						'chat_site'         => $lead['site'],
 						'chat_conversation' => $lead['conversation_id'],
+						'email_status'      => $status,
+						'exit_answer'       => $answer,
 					)
 				),
 				'consent_text' => $reason,
@@ -209,7 +293,14 @@ final class Chatbot {
 				// Later chat events of this conversation (unanswered question, handoff) find the person.
 				\QuantumCloud\AiMarketing\Audience\Identities::link( (int) $result['id'], 'chat_session', $lead['conversation_id'] );
 			}
-			Links::event( (int) $result['id'], null, 'chat_lead', array_intersect_key( $lead, array_flip( array( 'channel', 'consent', 'url', 'site', 'conversation_id' ) ) ) );
+			if ( self::clears_risky( $status ) ) {
+				// The address was checked again and is fine now: it leaves the risky segment.
+				$risky_id = Lists::system_id( self::RISKY_KEY );
+				if ( $risky_id ) {
+					Lists::remove_member( $risky_id, (int) $result['id'] );
+				}
+			}
+			Links::event( (int) $result['id'], null, 'chat_lead', array_intersect_key( $lead, array_flip( array( 'channel', 'consent', 'source', 'url', 'site', 'conversation_id' ) ) ) );
 			/**
 			 * A chatbot lead was saved in AI Marketing.
 			 *
@@ -220,6 +311,54 @@ final class Chatbot {
 			do_action( 'qcld_wpbot_marketing/chatbot_lead', (int) $result['id'], $lead, $result );
 		}
 		return $result;
+	}
+
+	/**
+	 * Exit survey answers that may become a tag: slug => label. The chatbot module passes its
+	 * configured answers through the filter; without it, its saved setting is read (comma or
+	 * newline separated). At most MAX_EXIT_ANSWERS.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function exit_answers() {
+		/**
+		 * Exit survey answers the owner configured in the chatbot (labels, at most 6 are used).
+		 * Only these become "Exit survey: …" tags.
+		 *
+		 * @param string[] $answers Answers.
+		 */
+		$answers = apply_filters( 'qcld_wpbot_marketing/exit_answers', array() );
+		if ( ! is_array( $answers ) || array() === $answers ) {
+			$settings = get_option( 'qcld_wpbot_lead_settings', array() );
+			$raw      = is_array( $settings ) && isset( $settings['exit_answers'] ) && is_string( $settings['exit_answers'] ) ? $settings['exit_answers'] : '';
+			$answers  = preg_split( '/[\r\n,]+/', $raw );
+		}
+		$out = array();
+		foreach ( (array) $answers as $label ) {
+			if ( ! is_scalar( $label ) ) {
+				continue;
+			}
+			$label = sanitize_text_field( (string) $label );
+			$slug  = substr( sanitize_title( $label ), 0, 40 );
+			if ( '' === $slug || isset( $out[ $slug ] ) ) {
+				continue;
+			}
+			$out[ $slug ] = $label;
+			if ( count( $out ) >= self::MAX_EXIT_ANSWERS ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Whether a capture's email check takes the contact out of the risky segment (pure).
+	 *
+	 * @param string $status Email status (valid, risky, verified, '').
+	 * @return bool
+	 */
+	public static function clears_risky( $status ) {
+		return in_array( (string) $status, array( 'valid', 'verified' ), true );
 	}
 
 	/**

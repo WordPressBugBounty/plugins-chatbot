@@ -464,7 +464,7 @@ final class Menu_Items {
 		if ( '' !== $id && ! empty( $builtins[ $id ]['label'] ) ) {
 			$variants = self::setting_variants( $builtins[ $id ]['label'], $locale );
 			$lower    = array_map( array( __CLASS__, 'lower' ), $variants );
-			if ( '' !== $saved && ( ! $variants || in_array( self::lower( $saved ), $lower, true ) ) ) {
+			if ( '' !== $saved && ( ! $variants || in_array( self::lower( $saved ), $lower, true ) || self::old_default( $builtins[ $id ]['label'], $lower ) ) ) {
 				// The setting still says the same thing (a fresh site stores "faq" in the setting and
 				// "FAQ" in the menu): keep the menu's own label.
 				$label = $saved;
@@ -484,6 +484,25 @@ final class Menu_Items {
 		 * @param string $locale Locale.
 		 */
 		return trim( (string) apply_filters( 'qcld_wpbot_chat/menu_item_label', $label, $item, $locale ) );
+	}
+
+	/**
+	 * Whether a text setting still holds only an old built-in default that the default menu
+	 * has since renamed (existing sites keep "Send Us Email" in qlcd_wp_send_us_email, while
+	 * the default card says "Send us a message"): the menu's own label is kept then.
+	 *
+	 * @param string   $option Option.
+	 * @param string[] $lower  The setting's variants, lower case.
+	 * @return bool
+	 */
+	private static function old_default( $option, array $lower ) {
+		$old = array(
+			'qlcd_wp_send_us_email' => array( 'send us email', 'send us an email' ),
+		);
+		if ( ! isset( $old[ $option ] ) || ! $lower ) {
+			return false;
+		}
+		return array() === array_diff( $lower, $old[ $option ] );
 	}
 
 	/**

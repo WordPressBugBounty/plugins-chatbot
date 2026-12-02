@@ -206,7 +206,7 @@ final class Kb_Store {
 		$sources = Kb_Schema::table( Kb_Schema::SOURCES );
 		$chunks  = Kb_Schema::table( Kb_Schema::CHUNKS );
 		$row     = $wpdb->get_row( $wpdb->prepare( "SELECT id, source_type, source_id, title, url, language, access, source_modified, updated_at FROM {$sources} WHERE url_hash = %s ORDER BY updated_at DESC LIMIT 1", $hash ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Own table.
-		if ( ! $row || ! Kb_Access::allows( '', (string) $row['access'], $labels ) ) {
+		if ( ! $row || ! Kb_Access::allows( '', (string) $row['access'], $labels ) || Kb_Exclude::is_left_out_item( (string) $row['source_type'], (string) $row['source_id'] ) ) {
 			return null;
 		}
 		$pieces = (array) $wpdb->get_results( $wpdb->prepare( "SELECT content, access FROM {$chunks} WHERE source_ref = %d ORDER BY chunk_index ASC", (int) $row['id'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Own table.

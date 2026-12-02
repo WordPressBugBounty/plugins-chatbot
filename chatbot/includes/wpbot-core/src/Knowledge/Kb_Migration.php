@@ -6,7 +6,10 @@
  * for again: when the old vector has the size of the current embedding model it
  * is kept; otherwise the piece waits for embedding (the settings screen shows the
  * cost first). Items are re-split the next time their content changes. The old
- * table is left in place (removed in a later major version).
+ * table is left in place (removed in a later major version). Rows of posts that
+ * may not be in the knowledge base (left out with the post's box, unpublished,
+ * password protected or deleted) are skipped, also when they are caught up again
+ * after the knowledge base was emptied.
  *
  * @package QuantumCloud\WPBotCore
  */
@@ -252,7 +255,7 @@ final class Kb_Migration {
 		foreach ( $rows as $row ) {
 			$out['last'] = (int) $row['id'];
 			$item        = self::item( $row, $profile );
-			if ( null === $item ) {
+			if ( null === $item || self::skip( $item ) ) {
 				continue;
 			}
 			Kb_Store::upsert( $item['source'], $item['id'], $item );
@@ -263,6 +266,22 @@ final class Kb_Migration {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Whether an item made from an old row must not be stored: a post (source "post:<type>")
+	 * that does not belong in the knowledge base now (Kb_Sources::included(): published,
+	 * no password, not left out), or that no longer exists. Other items are kept.
+	 *
+	 * @param array $item Item from item().
+	 * @return bool
+	 */
+	public static function skip( array $item ) {
+		if ( ! isset( $item['source'], $item['id'] ) || 0 !== strpos( (string) $item['source'], 'post:' ) ) {
+			return false;
+		}
+		$post = get_post( (int) $item['id'] );
+		return ! $post || ! Kb_Sources::included( $post );
 	}
 
 	/**

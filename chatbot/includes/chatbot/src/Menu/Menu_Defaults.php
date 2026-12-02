@@ -125,9 +125,10 @@ final class Menu_Defaults {
 				__( 'Messenger', 'chatbot' )
 			);
 		}
-		$out[] = $span( array( 'class' => 'qcld-chatbot-suggest-email' ), __( 'Send us email', 'chatbot' ), true );
+		// One card for messages and feedback (lead capture plan: "Send us a message"); a menu the owner
+		// saved keeps its own items.
+		$out[] = $span( array( 'class' => 'qcld-chatbot-suggest-email' ), __( 'Send us a message', 'chatbot' ), true );
 		$out[] = $span( array( 'class' => 'qcld-chatbot-suggest-phone' ), __( 'Leave your number. We will call you back!', 'chatbot' ), true );
-		$out[] = $span( array( 'class' => 'qcld-chatbot-suggest-email wpbd_feedback' ), __( 'Leave a Feedback', 'chatbot' ), true );
 
 		// Starters first, then the ones behind "More options".
 		usort(

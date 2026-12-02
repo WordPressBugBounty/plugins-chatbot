@@ -74,7 +74,7 @@ Never edit the synced copy inside a host. Change this repository, then run the h
 | `qcld_wpbot_chat/channel_reply_sent` | action | Fired by WPBot Pro's channel add-ons: the channel bot sent any reply to an inbound item (`$event_id`, `$channel`, `$account_remote_id`), once per item. |
 | `qcld_wpbot_chat/ai_context` | filter | Extra system text parts sent to the AI with a question. |
 | `qcld_wpbot_chat/session_saved` | action | A session's legacy rows were written (`$session_id`, `$wpbot_user_id`, `$is_new`). |
-| `qcld_wpbot_chat/lead_captured` | action | A lead was saved (`name`, `email`, `phone`, `url`); `qcld_mailing_list_subscription_success` still fires. |
+| `qcld_wpbot_chat/lead_captured` | action | A lead was saved (`name`, `email`, `phone`, `url`, `language`, `channel` = `web` or the messaging channel, `consent` = `marketing` only when the visitor asked to subscribe or ticked the consent box, else `contact`, and optional `source` = where in the chat: `greeting`, `chat_form`, `after_help`, `thumbs_up`, `email_answer`, `transcript`, `exit_survey`, `subscription`, `send_email`, `callback`, `live_chat`, `ai_action`, `form`, `store`, `ticket`, or `''` when unknown). Optional `email_status` = `valid`, `risky` or `verified` when the address was checked (lead capture asks). Optional `answer` (the visitor's exit survey answer) and `consent_proof` (`time`, `url`, `text`) on a newsletter opt-in. Also fires for an existing subscriber who opts in again (`consent` = `marketing`). `qcld_mailing_list_subscription_success` still fires for new subscribers only. The REST `lead` route takes `source` and `consent` from the browser. |
 | `qcld_wpbot_chat/ai_form_saved` | action | An AI Actions form entry was saved (`$post_id`, `$title`, `$fields`). |
 | `qcld_wpbot_chat/actions` | filter | Actions the AI may run (`id => { id, name, description, tool, fields, steps, availability, reply, … }`). AI Actions forms become Actions; a form's or Action's `reply` (AI Actions screen: "Reply when done") tells the AI how to answer once the Action has run, for example a recommendation built from the answers. Without it the AI confirms in one short sentence. |
 | `qcld_wpbot_chat/sessions_enabled` | filter | Whether sessions are saved (default: the Chat Sessions save handler is loaded). |
@@ -82,6 +82,15 @@ Never edit the synced copy inside a host. Change this repository, then run the h
 | `qcld_wpbot_chat/rate_limit` | filter | `[ requests, seconds ]` per bucket: `ai` (default 60 per day, option `qcld_wpbot_chat_ai_day_limit`), `message`, `session`, `lead`, `feedback`, `report`, `token`. |
 | `qcld_wpbot_chat/rate_limit_text` | filter | Text shown when the AI limit is reached. |
 | `qcld_wpbot_chat/visitor_ip` | filter | IP used for rate limits (sites behind a trusted proxy). |
+| `qcld_wpbot_chat/lead_feature` | filter | Whether a Pro-only lead capture part is available (`$enabled` default false, `$feature` = `coupon`, `coupon_picker` (WooCommerce coupons to pick from), `form_pages`, `phone`, `exit_survey`, `checker`, `gdpr` (the host's greeting privacy notice on Leads & visitor details)). WPBot Pro answers by edition; the module never checks the edition. |
+| `qcld_wpbot_chat/lead_settings` | filter | The lead capture settings used on a request (`Leads\Lead_Settings::all()`: preset values, then the stored option `qcld_wpbot_lead_settings`). Preset option: `qcld_wpbot_lead_preset` (`answers_first`, `recommended`, `leads_first`, `custom`). |
+| `qcld_wpbot_chat/lead_texts` | filter | Visitor-facing texts of the lead capture asks. |
+| `qcld_wpbot_chat/email_domain_ok` | filter | Return true or false to skip the DNS check of an email domain (`$ok` null, `$domain`). |
+| `qcld_wpbot_chat/disposable_domains` | filter | The disposable domain set (`domain => true`, from `data/disposable-domains.txt`). |
+| `qcld_wpbot_chat/lead_mail_send` | filter | Whether to send a lead capture email to a visitor (`$send`, `$email`, `$kind` = `answer`, `transcript`, `coupon`, `$body`). |
+| `qcld_wpbot_chat_lead_info( $email )` / `qcld_wpbot_chat_lead_badges( $email )` | function | What the chat knows about a lead (rule 8): name, email status (valid, risky, verified), source, consent, channel; badges as escaped HTML. Table `qcld_wpbot_chat_leads` (migration option `qcld_wpbot_chat_leads_db_version`), privacy eraser. Live chat summaries carry `lead_status` and `lead_source`. |
+| `qcld_wpbot_chat_web_keep_days` | option | Days to keep website chats (Leads & visitor details; 0 = keep, the default). Daily clean-up `qcld_wpbot_chat_web_prune`. |
+| `qcld_wpbot_chat/email_checkers` | filter | Email checking services (`id => { label, check( email, key ) }`, ZeroBounce built in; Professional and Master through `lead_feature` `checker`). Key in `qcld_wpbot_lead_checker` (autoload off, shown masked). |
 
 ### Launcher
 
@@ -113,6 +122,8 @@ Visitor routes need the token (header `X-WPBot-Token` or `token`) and are rate l
 - The legacy `wpbot_user` / `wpbot_conversation` rows are written from it, so the Sessions screens and CSV export are unchanged. Privacy exporter and eraser are registered.
 
 ### Legacy AJAX actions
+
+`Leads\Lead_Capture` answers the lead capture script (`assets/leads/lead-capture.js`, loaded with the chat window): `qcld_wpbot_lead_check` (Email_Check layers 1-2), `qcld_wpbot_lead_code` (a 6-digit code through `Visitor\Verification`), `qcld_wpbot_lead_save` (`Leads::subscribe` after the checks and, when required, the code) `qcld_wpbot_lead_mail` (the answer, transcript or coupon code to the visitor, plain text) and `qcld_wpbot_lead_exit` (counts an exit survey answer; results in option `qcld_wpbot_exit_results`). Public, the widget nonce `qcsecretbotnonceval123qc`, rate limits `lead_check` (60/h), `lead` (10/h), `verify` (5/h) and `lead_mail` (6/h).
 
 `Legacy\Ajax_Shims` answers the old widget's `wpbo_search_response`, `wpbo_search_site`, `wpbo_failed_response`, `wpbot_save_feedback` and `wpbot_save_report` with the engine (same JSON), counts visits once per 30 minutes, stores structured copies of saved transcripts, and guards the AI and DialogFlow actions (requests from other sites refused, guest AI limit). STR Pro, Extended Search and provider extras keep their own handlers until they move into the Pro module.
 

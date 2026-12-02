@@ -235,7 +235,7 @@ if ( ! class_exists( 'Qcld_WPBot_DeepSeek' ) ) {
 			$locale = get_wpbot_locale();
 			$label  = is_array( $label ) && isset( $label[ $locale ] ) ? $label[ $locale ] : $label;
 			$label  = is_array( $label ) ? implode( '', $label ) : (string) $label;
-			return '<br><br><p><em>' . esc_html( $label ) . '</em><p>' . implode( '</br>', $links );
+			return qcld_wpbot_relevant_links_html( esc_html( $label ), $links );
 		}
 	}
 

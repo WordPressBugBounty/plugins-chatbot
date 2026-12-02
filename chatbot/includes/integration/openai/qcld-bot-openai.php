@@ -803,9 +803,9 @@ if(!class_exists('qcld_wpopenai_addons')){
                     
                     if(is_array($relevant_post_link )){
                        
-                        $relevant_pagelinks = '<br><br><p><em>'. implode('', $relevant_post_link) .'</em></p><ul style="list-style: disc;padding-left: 10px;">'. implode(" ", $relevant_pagelink). '</ul>';
+                        $relevant_pagelinks = qcld_wpbot_relevant_links_html( implode('', $relevant_post_link), $relevant_pagelink );
                    }else{
-                    $relevant_pagelinks = '<br><br><p><em>'. $relevant_post_link .'</em></p><ul style="list-style: disc;padding-left: 10px;">'. implode(" ", $relevant_pagelink) .'</ul>';
+                    $relevant_pagelinks = qcld_wpbot_relevant_links_html( $relevant_post_link, $relevant_pagelink );
                    }
                 }else{
                     $relevant_pagelinks = '';
@@ -862,6 +862,12 @@ if(!class_exists('qcld_wpopenai_addons')){
                             // "success" that showed nothing. Visitors get the friendly message; admins see this text.
                             $why = isset( $mess->error->message ) ? $mess->error->message : ( is_string( $res ) && '' !== $res ? wp_strip_all_tags( substr( $res, 0, 300 ) ) : 'No answer from OpenAI' );
                             wp_send_json( array( 'status' => 'error', 'message' => esc_html( 'OpenAI Error: ' . $why ) ) );
+                        }
+                        // An AI Action's data block is read before Markdown: Markdown turned __AI_FORM_DATA__ and
+                        // _keys_ into <strong>/<em>, the JSON failed and the raw block reached the chat (session
+                        // review, 30 November 2026).
+                        if ($is_ai_action || strpos($msg, 'AI_FORM_DATA') !== false) {
+                            $msg = $this->format_and_save_ai_form_response($msg);
                         }
                         $msg = $Qcld_Parsedown->text($msg);
                   
@@ -1429,6 +1435,10 @@ if(!class_exists('qcld_wpopenai_addons')){
 				if (preg_match('/\{[\s\S]*\}/', $block, $json_matches)) {
 					$json_str = trim($json_matches[0]);
 					$data = json_decode($json_str, true);
+					if (!is_array($data)) {
+						// Markup added around the JSON (Markdown, <br>) is removed before a second try.
+						$data = json_decode(html_entity_decode(wp_strip_all_tags(str_ireplace(array('<br>', '<br/>', '<br />'), "\n", $json_str)), ENT_QUOTES), true);
+					}
 
 					if ($data && isset($data['form_title'])) {
 						$post_title = sanitize_text_field($data['form_title']) . ' - ' . current_time('mysql');
@@ -1511,6 +1521,10 @@ if(!class_exists('qcld_wpopenai_addons')){
 
 						$msg = preg_replace($pattern, $summary_html, $msg);
 					}
+				}
+				// A block that could not be read is never shown to the visitor as raw data.
+				if (strpos($msg, 'AI_FORM_DATA') !== false) {
+					$msg = trim(preg_replace($pattern, '', $msg));
 				}
 			}
 

@@ -52,6 +52,29 @@ $(document).ready(function () {
 
     });
 
+    // Merged entries (lead capture plan, step 3): Behaviour shows inside Start & greeting, the icons
+    // inside Customize ChatBot Design. The merged section moves into its target (same form, same
+    // fields, same id); its entry stays hidden. Old links and remembered entries open the target.
+    var qcldTabs = $(".wp-chatbot-tabs nav ul li");
+    qcldTabs.filter("[data-merge-into]").each(function () {
+        var from = $($(this).attr("data-section"));
+        var to = $(qcldTabs.filter("[tab-data='" + $(this).attr("data-merge-into") + "']").attr("data-section"));
+        if (from.length && to.length && from[0] !== to[0] && !$.contains(from[0], to[0])) {
+            to.append(from.removeClass("content-current").addClass("qcld-merged-section"));
+        }
+    });
+    try {
+        var qcldOld = new URLSearchParams(window.location.search).get('tab');
+        var qcldInto = qcldOld ? qcldTabs.filter("[tab-data='" + qcldOld + "'][data-merge-into]").attr("data-merge-into") : "";
+        if (qcldInto) {
+            window.history.replaceState(null, "", window.location.href.replace("tab=" + qcldOld, "tab=" + qcldInto));
+        }
+        var qcldSaved = localStorage.getItem('tabData');
+        if (qcldSaved && qcldTabs.filter("[tab-data='" + qcldSaved + "'][data-merge-into]").length) {
+            localStorage.setItem('tabData', qcldTabs.filter("[tab-data='" + qcldSaved + "']").attr("data-merge-into"));
+        }
+    } catch (e) {}
+
     // A link that names a settings entry (&tab=design, &tab=themes...) opens it (owner, 21 November
     // 2026). Entries removed from the menu have no tab-data, so their old links open Basics.
     try {

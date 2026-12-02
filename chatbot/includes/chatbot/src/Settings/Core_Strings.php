@@ -246,7 +246,7 @@ final class Core_Strings {
 				'type'    => 'list',
 				'group'   => 'leads',
 				'label'   => 'After the visitor\'s email address',
-				'default' => array( 'Thank you for email address. Please write your message now.' ),
+				'default' => array( 'Thanks! Please write your message now.' ),
 			),
 			'qlcd_wp_chatbot_asking_phone'              => array(
 				'type'    => 'list',
@@ -701,7 +701,7 @@ final class Core_Strings {
 			'qlcd_wp_chatbot_valid_phone_number'        => array( __( 'Please provide a valid phone number', 'chatbot' ) ),
 			'qlcd_wp_chatbot_invalid_email'             => array( __( 'Sorry, Email address is not valid! Please provide a valid email.', 'chatbot' ) ),
 			'qlcd_wp_chatbot_asking_email'              => array( __( 'Please provide your email address', 'chatbot' ) ),
-			'qlcd_wp_chatbot_asking_msg'                => array( __( 'Thank you for email address. Please write your message now.', 'chatbot' ) ),
+			'qlcd_wp_chatbot_asking_msg'                => array( __( 'Thanks! Please write your message now.', 'chatbot' ) ),
 			'qlcd_wp_chatbot_asking_phone'              => array( __( 'Please provide your Phone number', 'chatbot' ) ),
 			'qlcd_wp_chatbot_thank_for_phone'           => array( __( 'Thank you for Phone number', 'chatbot' ) ),
 			'qlcd_wp_chatbot_is_typing'                 => array( __( 'is typing...', 'chatbot' ) ),

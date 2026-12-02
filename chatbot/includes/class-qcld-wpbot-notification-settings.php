@@ -102,6 +102,18 @@ if ( ! class_exists( 'QCLD_WPBot_Notification_Settings' ) ) {
 		}
 
 		/**
+		 * A notification's own starting frequency: the catalog's default_freq (for example a daily digest
+		 * for "New lead from the chat"), else the group's.
+		 *
+		 * @param array $item Catalog item.
+		 * @return string
+		 */
+		public static function item_default( array $item ) {
+			$freq = isset( $item['default_freq'] ) ? (string) $item['default_freq'] : '';
+			return ( '' !== $freq && ! empty( $item['digest'] ) && isset( self::frequencies()[ $freq ] ) ) ? $freq : self::INHERIT;
+		}
+
+		/**
 		 * The defaults: everything on and instant (today's behaviour).
 		 *
 		 * @return array
@@ -158,7 +170,7 @@ if ( ! class_exists( 'QCLD_WPBot_Notification_Settings' ) ) {
 				);
 				foreach ( $group['items'] as $nid => $item ) {
 					$i    = isset( $raw_items[ $nid ] ) && is_array( $raw_items[ $nid ] ) ? $raw_items[ $nid ] : array();
-					$freq = isset( $i['freq'] ) ? (string) $i['freq'] : self::INHERIT;
+					$freq = isset( $i['freq'] ) ? (string) $i['freq'] : self::item_default( $item );
 					if ( self::INHERIT !== $freq && ! isset( self::frequencies()[ $freq ] ) ) {
 						$freq = self::INHERIT;
 					}
@@ -200,7 +212,7 @@ if ( ! class_exists( 'QCLD_WPBot_Notification_Settings' ) ) {
 			);
 			$own   = isset( $prefs['items'][ $nid ] ) ? $prefs['items'][ $nid ] : array(
 				'on'   => true,
-				'freq' => self::INHERIT,
+				'freq' => self::item_default( $item ),
 			);
 			if ( empty( $group['on'] ) || empty( $own['on'] ) ) {
 				return self::OFF;

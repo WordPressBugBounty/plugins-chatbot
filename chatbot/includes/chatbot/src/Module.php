@@ -100,9 +100,15 @@ final class Module {
 		add_action( 'admin_init', array( Visitor\Visitor::class, 'identify_ajax' ), 1 );
 		// Messaging channels (WPBot Pro registers the adapters): channel messages are kept for the owner's period.
 		Channels\Retention::init();
+		// Website chats: kept until the owner sets a period on Leads & visitor details.
+		Sessions\Web_Retention::init();
+		// What the chat knows about each lead (rule 8).
+		Leads\Lead_Records::init();
 		Train\Gaps::init();
 		Train\Feedback_Gaps::init();
 		Ai\Routing::init();
+		// The owner's own reply when the bot is not sure (a Language Center text).
+		Ai\Safe_Answer::init();
 		// The old keyword-search "related pages" links: replaced by knowledge base source links.
 		Ai\Related_Pages::init();
 		Ai\Budget::init();
@@ -121,6 +127,7 @@ final class Module {
 		Widget\Launcher_Position::init();
 		Admin\Window_Settings::preview_init();
 		Window\Window::init();
+		Leads\Lead_Capture::init();
 		Window\Window_Guidance::init();
 		add_action( 'init', array( Window\Window_Theme::class, 'ensure_stored' ), 5 );
 		Legacy\Shortcodes::init();
@@ -153,6 +160,7 @@ final class Module {
 			Admin\Removed_Settings_Notice::init();
 			Diagnostics\Error_Alert::init();
 			Admin\Train_Page::init();
+			Admin\Leads_Page::init();
 			Admin\Features_Page::init();
 			Admin\Connected_Sites_Teaser::init();
 			Admin\Launcher_Settings::init();

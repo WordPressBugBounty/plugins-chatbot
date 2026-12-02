@@ -770,7 +770,13 @@ if ( ! function_exists( 'qcld_wb_chatbot_conversation_save' ) ) {
 			set_transient( $new_session_key, $new_session_count + 1, HOUR_IN_SECONDS );
 
 			$lock_key = 'wpcs_lock_' . md5( $session_id );
-			if ( add_option( $lock_key, '1', '', 'no' ) ) {
+			// The value is the time the lock was taken: a lock older than 30 seconds was left by a request
+			// that died, and is freed (reviewer, 30 November 2026; same rule as the chatbot module).
+			$lock_at = (string) get_option( $lock_key, '' );
+			if ( ctype_digit( $lock_at ) && (int) $lock_at > 1000000000 && (int) $lock_at < time() - 30 ) {
+				delete_option( $lock_key );
+			}
+			if ( add_option( $lock_key, (string) time(), '', 'no' ) ) {
 				$interaction = (int) substr_count( $conversation, 'wp-chat-user-msg' );
 				if ( $interaction == 0 ) {
 					$interaction = (int) substr_count( $conversation, 'woo-chat-user-msg' );

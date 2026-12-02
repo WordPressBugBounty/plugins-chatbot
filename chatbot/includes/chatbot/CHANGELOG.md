@@ -1,5 +1,85 @@
 # Changelog
 
+## Unreleased (lead capture plan, step 1: lead source and honest consent)
+Owner's lead capture and settings plan, 30 November 2026.
+- **`qcld_wpbot_chat/lead_captured` (additive):** every lead now carries `channel`, `consent` and an optional `source` (where in the chat it came from). `consent` is `marketing` only when the visitor asked to subscribe or ticked the consent box; everything else is `contact`, so AI Marketing keeps it as a lead and never emails newsletters to it (`Leads::consent_for()`). Before, leads fired without a consent and counted as subscriptions. An existing subscriber who opts in again is passed on too. The REST `lead` route reads `source` and `consent`.
+- **More paths reach User Data and AI Marketing:** the channel forms' subscription (`subscription`), callback (`callback`, phone only) and "Send us email" (`send_email`, a contact) and AI Actions entries with an email or phone (`ai_action`, `Ai_Forms::lead_from_fields()`).
+- **Message reports** go to the ChatBot's "Emails will be sent to" address (`qlcd_wp_chatbot_admin_email`), else the site admin.
+- Tests: `LeadSourceTest`.
+
+### Step 2: the visitor record and the new asks
+- **Email checks** (`Leads\Email_Check`): the format rules of `is_email()` (long domains such as `.marketing` pass), a typo hint ("Did you mean john@gmail.com?"), obvious fakes (test@test.com, anything @example.com), a DNS check that the domain can receive mail (MX, else A; cached 7 days), the bundled disposable list (`data/disposable-domains.txt`, CC0, about 10,500 domains) and role addresses. Statuses `valid`, `risky`, `invalid`; `verified` after a code. Mail servers are never probed.
+- **Lead settings with presets** (`Leads\Lead_Settings`, option `qcld_wpbot_lead_settings`, preset option `qcld_wpbot_lead_preset`): Answers first, Recommended, Leads first, Custom. New installs (the hosts' `qcld_wpbot_chat_new_install` marker) start on Recommended; existing sites on Custom with every new ask off. Pro-only parts through the new filter `qcld_wpbot_chat/lead_feature`.
+- **The asks** (`assets/leads/lead-capture.js`, on top of either host's chat script): one visitor record (ask once; "No thanks" pauses the bot's asks for 30 days; at most one bot ask per visit; never during a flow), ask after the bot has helped (Nth good answer or a thumbs up), "Email me this answer" under long answers, the transcript when the chat closes, a coupon after a thumbs up (Pro), the form before the chat with "any / a valid / a verified email". Every address: one retry, then it counts as No thanks.
+- **Endpoints** (`Leads\Lead_Capture`): `qcld_wpbot_lead_check`, `_code`, `_save`, `_mail`; new rate limit buckets `lead_check` and `lead_mail`.
+- **`lead_captured` (additive):** optional `email_status`.
+- **"Email me this chat" in WPBot Free:** the window menu item showed only when the sessions function returned `true`; Free returns `1`. It shows now, and the lead capture script sends the transcript.
+- Tests: `EmailCheckTest`, `LeadCaptureTest`.
+
+### Step 3 and 4, and the review
+- **Leads & visitor details** (ChatBot menu): presets, what to ask, when to ask, reasons to share, consent and checks, the email checking service, the exit survey (with results) and where leads go. New installs start on Recommended; existing sites get a one-time notice. The greeting's own email question is switched off when the email is asked another way.
+- **Email checking service** (`Leads\Email_Checker`, layer 4): ZeroBounce (confirmed → Valid; catch-all and unknown → Risky; invalid, spam trap, abuse, do-not-mail → Invalid), cached 30 days; filter `qcld_wpbot_chat/email_checkers` for other services.
+- **Exit survey** (Pro, `lead_feature` `exit_survey`): one question with answer buttons when the visitor is leaving (desktop), then the email ask; answers counted (`qcld_wpbot_exit_results`) and passed as `answer` on `lead_captured`.
+- **Consent:** a ticked box counts only when the site shows one; opt-ins carry `consent_proof`.
+- **Settings-review bugs 10 and 13:** Leave a message follows the Send us Email switch; Behaviour shows Context Aware's buttons after answers on new Pro sites.
+- **What the chatbot knows:** a Leave out button on page and post items (wpbot-core's per-post flag).
+- Tests: `LeadCaptureTest` (checker, exit survey), `LiveEscalationTest`, `MenuBehaviourTest`.
+
+### Website session review (30 November, evening)
+- Verify levels: "Only before giving something of value" asks for a code before the coupon is emailed; "For every address" before every email to the visitor.
+- "To start the chat, the visitor needs: Any email" lets temporary addresses in (tagged Risky).
+- The exit survey keeps the one-ask-per-visit rule.
+- One transcript switch drives "Email me this chat", the copy on close and the GoodBye transcript; "Welcome email to new subscribers" and the greeting's email, phone and GDPR notice moved to Leads & visitor details.
+- "Keep website chats for N days" (`Sessions\Web_Retention`, 0 = keep).
+- Live preview on Leads & visitor details; "Prefer not to share? Contact us" link and "Chatting as …" line on the form before the chat; WooCommerce coupon picker (`lead_feature` `coupon_picker`).
+- Rule 8: `Leads\Lead_Records`, `qcld_wpbot_chat_lead_info()`, `qcld_wpbot_chat_lead_badges()`; live chat summaries carry `lead_status` and `lead_source`.
+- Field matching: `Ai_Forms::is_phone_field()` / `is_name_field()` (whole words); the placeholder name is never stored (`Leads::real_name()`).
+
+### Reviewer, round 2 (30 November, night)
+- Security: the transcript and answer emails use only the chat the visitor's own browser posts, never a saved session looked up by id (channel ids such as whatsapp-<phone> could be guessed). Each email kind is sent only while its switch is on. Rate limits run before any address check, also for logged-in users, plus 5 emails an hour per recipient. Codes only while a code setting is on (bucket `lead_code`). The public `qcld_wpbot_lead_check` endpoint is removed.
+- Consent: the save endpoint and the REST lead route never take source "subscription". The legacy `qcld_mailing_list_subscription_success` hook (CRM add-on: Mailchimp, HubSpot, FluentCRM, webhooks) fires only for a newsletter opt-in. The exact consent text shown, time and page are stored in the lead record (schema 2), with a personal-data exporter. An unsubscribe clears "Subscribed".
+- A failed DNS lookup is kept an hour, not a week; the big providers never fail on DNS. The checking service's refusals get one more try and a clear message.
+- lead-capture.js no longer writes a logged-in user's account email or name to the browser, and never writes the email to a cookie.
+- Website chat retention works in batches until done. The thumbs-up coupon is emailed once per address and per browser. The code email says what the code is for.
+- Leads & visitor details: saving without a change keeps the preset; the transcript box changes the host transcript only when toggled.
+- Badges in words, with an explanation for "Email: risky". "Name of your business" is not a person's name. The exit survey answer must be one of the owner's answers. The "Leave out" button only on this site's own posts.
+
+### Website session, last screenshots (30 November, late night)
+- **Logged-in visitors with the asset cache on:** the launcher applies the asset cache's fresh values (`wpbotAo.applyFresh()`) each time a chat script's settings are defined, so `wp_chatbot_obj` carries the account's name and email and the greeting doesn't ask again. Needs WPBot Asset Cache 0.7.7, which now fetches those values on pages without cached WPBot files.
+- **"Send Us Email" on the default card:** existing sites still hold the old default in `qlcd_wp_send_us_email`; the default "Send us a message" card keeps its own label then (`Menu_Items::old_default()`). A label the owner typed still wins. Nothing stored changes.
+- Tests: `MenuItemsTest::test_old_default_setting_keeps_the_menu_label`.
+
+### Session review chat fixes
+Website session's review of three months of wpbot.pro chats (30 November 2026).
+- **Transcripts keep related page titles apart:** a saved transcript reads block elements (`p`, `li`, `div`, `br` …) as their own lines (`Session_Store::tidy_text()`), so "Check the relevant pages" no longer runs the titles together. Line breaks in a message now round-trip.
+- **No admin debug block in transcripts:** `<details class="qcld-wpbot-debug">` (model, tokens, cost) is skipped when a widget transcript is read; the details stay in the reply's stored data.
+- **AI Actions never show raw data:** a reply whose `AI_FORM_DATA` block has no end marker (cut off, or left out by the AI) shows only the text before it (`Ai_Forms::extract()`); a reply that is only a saved form shows the "sent" card instead of the AI error (`Ai_Bridge::json_payload()`).
+- **No escaped HTML in answers paused by a spending limit:** the no-AI answer is filtered with `wp_kses_post()`, as other replies are, instead of `esc_html()` (it showed `&lt;span class="qcld-chatbot-default…"&gt;`).
+- Tests: `SessionReviewBugsTest`; `ServicesTest` keeps the line break.
+
+### Train > Changes: bulk approve
+Owner, 30 November 2026: "Add a bulk approve option".
+- **Bulk actions:** a checkbox on each waiting change, Select all, Approve selected, Reject selected and Approve all waiting (with a confirm that shows the count). Filters by type and source narrow the list first. Each row shows its result: applied, rejected, skipped with the reason, or failed. One failure does not stop the rest, and undo per change stays.
+- **Newest wins:** when an article (or a knowledge gap) has more than one waiting change of the same type, only the newest is applied. The older ones are marked `superseded` (new status), never applied in sequence (`Changes::supersede_older()`, `Changes::bulk()`, `Changes::target_key()`). A change kind may give its own `target` callable.
+- **No silent failures:** a page left open until its nonce expired answered `-1`, which looked like "nothing happened", and the change stayed waiting. The handler now answers in JSON with a plain message, shown in red.
+- **Review fixes (R18–R22):**
+  - *Approve all* now means every waiting change that matches the type and source filters, on every page, never one a filter hides. The server selects them (`Changes::bulk( [], 'approve_all', $filters )`, `Changes::pending_ids()`), the button shows the true count (`Changes::count_pending( $filters )`, per type and source from `Changes::pending_groups()`), and selected ids that a filter hides are skipped.
+  - *Newest wins* runs only after the newer change is applied, never at proposal time, and only within the same type of change (an applied article edit no longer replaces a waiting unpublish of the same article). A failed apply replaces nothing. A replaced change stores `superseded_by` and waits again when the change that replaced it is undone, rejected or fails (`Changes::restore_superseded()`). Approving an older change after a newer one of the same type was applied is refused with a plain message and marks it replaced, also for a single Approve. The row shows "Replaced by #id".
+  - Errors from an expired page or a missing permission (HTTP 403) now show the server's message (or the "open too long" text) instead of the generic error.
+  - Bulk actions run in batches of 20 per request, newest first, with progress; each change's target is read once per request, and the 1000-row `pending_rows()` scan is gone. A change stuck in `applying` for more than 10 minutes (the request was killed) waits again with a note when the list is read, and one stuck in `undoing` goes back to applied (`Changes::recover_stale()`).
+  - After a bulk action the tab count, the Approve all count and Select all update, applied rows get their Undo button, and rows replaced along the way show "Replaced by #id" without buttons. Reject selected asks first.
+- Tests: `AbilitiesTest::test_target_key_groups_changes_to_the_same_item`, `test_supersede_happens_after_apply`, `test_failed_apply_supersedes_nothing`, `test_supersede_same_type_only`, `test_superseded_changes_wait_again_on_undo_or_reject`, `test_older_change_is_not_applied_over_a_newer_one`, `test_approve_all_respects_filters`, `test_approve_all_in_batches`, `test_bulk_applies_the_newest_of_an_item`, `test_stale_applying_changes_are_recovered` (on an in-memory SQLite `$wpdb`, `Qcld_Test_Sqlite_Wpdb`); E2E `137-train-changes-bulk` in botmaster.
+
+## 0.66.0 (Your own reply when the bot isn't sure; round chat button ring on phones; Train answers keep their words)
+Support report, 30 November 2026 (keystone-cable.com, WPBot Pro Master 16.1.0, mobile Chrome): "The glass bezel's outer ring has become an oval", "could we add some formatting on bot training … paragraphs on answers which the bot is unsure of", and "The bot is not following our system prompt … It is still saying 'unsure of...' when the prompt says to omit and reply with something else".
+- **Chat button ring on phones:** the hosts' mobile full-screen mode (`.wp-chatbot-mobile-full-screen { width: 100% }` at 480px and below) made the chat container as wide as the screen while the chat was closed. The ring finish's frosted bezel, the sweep ring and the orb are sized from it, so once the chat had loaded they became wide ovals across the page. Closed, the container now wraps the button as on larger screens (`launcher-design.css`); open, the hosts' `wp-chatbot-mobile-chat-open` rule makes it full screen as before.
+- **Reply when the bot isn't sure** (AI Settings → Answers, and the Answer scope panel): the owner's own text, with paragraphs and Markdown links or bold, shown word for word instead of the AI's "I'm not sure" answer. Empty (the default) keeps today's behaviour. Why a setting: WPBot's built-in rules come after the owner's system prompt, and three of them told the AI to say it was not sure (the answer scope, the knowledge and `Safe_Answer::rule()`), so prompt wording could not stop it.
+  - With a reply set, every one of those rules tells the AI to write only the `[[NOT_SURE]]` marker (`Safe_Answer::when_not_covered()`). The stream guard already holds the marker back, so nothing reaches the visitor, and the site shows the owner's text. When the AI still writes words (or says it is not sure without the marker), the owner's text replaces them; if they were already streamed, it follows them, because streamed text can't be taken back (`Safe_Answer::with_reply()`).
+  - Not during an AI Action, a form or a tool result. The handoff buttons, Questions Not Answered and the knowledge gap work as before.
+  - A Language Center text (`qcld_wpbot_not_sure_reply`, group "AI answers", registered on `qcld_wpbot_chat/register_strings`), so each language can have its own; the settings screens edit the default language and keep the others. Filter `qcld_wpbot_chat/not_sure_reply`.
+- **Train answers keep their words:** an owner's answer goes into the knowledge base introduced as "Answer written by the business (reply with it as written: keep its wording, paragraphs and links …)" (`Gaps::ANSWER_LABEL`), so the AI stops rewording it. The answer box is bigger, explains paragraphs and Markdown links, and answered questions show their paragraphs. Answers saved before this update get the new wording on the next knowledge base sync (Knowledge Base → Sync now).
+- Tests: `NotSureReplyTest` (rules with and without a reply, saving keeps other languages and paragraphs, the swap while streaming or not, the Language Center text), `GapsTest::test_kb_item`.
+
 ## 0.65.0 (Photos and PDFs on messaging channels reach the AI)
 Asked by the owner (26 and 29 November 2026: "Telegram photos").
 - `Answer::respond()` takes `images` (mime + base64 data), which channels pass for a photo or PDF the person sent. The message carries them (`Message::$images`, set by channels only; the website chat's request never fills it). The answer comes from the AI step only, because Simple Text Responses, the knowledge base and intents can't see a picture (`Answer::image_steps()`, filter `qcld_wpbot_chat/channel_image_steps`). A photo without a caption is asked about as "What can you tell me about this?".

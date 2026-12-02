@@ -226,14 +226,14 @@ if(!class_exists('qcld_wpgemini_addons')){
 				// Always use get_locale() to avoid undefined function error
 				$locale = get_locale();
 				if ( is_array( $relevant_post_link ) && isset( $relevant_post_link[ $locale ] ) && is_array( $relevant_post_link[ $locale ] ) ) {
-					$relevant_pagelinks = '<br><br><p><em>' . implode( '', $relevant_post_link[ $locale ] ) . '</em><p>' . implode( '</br>', $relevant_pagelink );
+					$relevant_pagelinks = qcld_wpbot_relevant_links_html( implode( '', $relevant_post_link[ $locale ] ), $relevant_pagelink );
 				} else {
 					// Fallback: try to use $locale, but check if key exists
 					$em_text = '';
 					if ( is_array( $relevant_post_link ) && isset( $relevant_post_link[ $locale ] ) ) {
 						$em_text = is_array( $relevant_post_link[ $locale ] ) ? implode( '', $relevant_post_link[ $locale ] ) : $relevant_post_link[ $locale ];
 					}
-					$relevant_pagelinks = '<br><br><p><em>' . $em_text . '</em><p>' . implode( '</br>', $relevant_pagelink );
+					$relevant_pagelinks = qcld_wpbot_relevant_links_html( $em_text, $relevant_pagelink );
 				}
 			} else {
 				$relevant_pagelinks = '';
@@ -385,13 +385,13 @@ if(!class_exists('qcld_wpgemini_addons')){
 				$relevant_post_link = maybe_unserialize( get_option( 'qlcd_wp_chatbot_relevant_post_link_openai' ) );
 				$locale = get_locale();
 				if ( !$is_playground && is_array( $relevant_post_link ) && isset( $relevant_post_link[ $locale ] ) && is_array( $relevant_post_link[ $locale ] ) ) {
-					$relevant_pagelinks = '<br><br><p><em>' . implode( '', $relevant_post_link[ $locale ] ) . '</em><p>' . implode( '</br>', $relevant_pagelink );
+					$relevant_pagelinks = qcld_wpbot_relevant_links_html( implode( '', $relevant_post_link[ $locale ] ), $relevant_pagelink );
 				} else {
 					$em_text = '';
 					if ( !$is_playground && is_array( $relevant_post_link ) && isset( $relevant_post_link[ $locale ] ) ) {
 						$em_text = is_array( $relevant_post_link[ $locale ] ) ? implode( '', $relevant_post_link[ $locale ] ) : $relevant_post_link[ $locale ];
 					}
-					$relevant_pagelinks = '<br><br><p><em>' . $em_text . '</em><p>' . implode( '</br>', $relevant_pagelink );
+					$relevant_pagelinks = qcld_wpbot_relevant_links_html( $em_text, $relevant_pagelink );
 				}
 			} else {
 				$relevant_pagelinks = '';

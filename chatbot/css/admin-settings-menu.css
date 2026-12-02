@@ -98,6 +98,20 @@
 /* Removed entries (owner, 21 November 2026) stay in the markup, hidden. */
 .wp-chatbot-tabs.qcld-settings-menu nav > ul > li.qcld-menu-retired { display: none !important; }
 
+/* Merged entries (lead capture plan, step 3): Behaviour shows inside Start & greeting, the icons inside
+   Customize ChatBot Design. Their entries stay in the markup, hidden; their sections move into the
+   target section (js/qcld-wp-chatbot-admin.js), keeping their ids and fields. */
+.wp-chatbot-tabs.qcld-settings-menu nav > ul > li[data-merge-into] { display: none !important; }
+.content-wrap section.content-current > section.qcld-merged-section {
+	display: block;
+	margin-top: 28px;
+	padding: 0;
+}
+
+/* WPBot Pro entries shown as locked teasers in WPBot Free. */
+.wp-chatbot-tabs.qcld-settings-menu nav > ul > li.qcld-menu-locked .wpwbot-admin-tab-name { opacity: 0.8; }
+.wp-chatbot-tabs.qcld-settings-menu nav > ul > li.qcld-menu-locked .qcld-wpbot-pro-label { margin-left: auto; }
+
 .wp-chatbot-tabs.qcld-settings-menu nav [data-nav="reset"] .submit-button {
 	width: 100%;
 	white-space: normal;
@@ -106,8 +120,10 @@
 
 
 /* WPBot Free tabs. */
-.qcld-settings-menu nav > ul > [tab-data="language"] { order: 12; }
-.qcld-settings-menu nav > ul > [tab-data$="rpl"] { order: 32; }
+.qcld-settings-menu nav > ul > [data-nav="leads"] { order: 12; }
+.qcld-settings-menu nav > ul > [tab-data="language"] { order: 13; }
+/* Conversational Form sits in Advanced, as in WPBot Pro (lead capture plan, step 3). */
+.qcld-settings-menu nav > ul > [tab-data$="rpl"] { order: 73; }
 .qcld-settings-menu nav > ul > [tab-data="custom_css"] { order: 70; }
 .qcld-settings-menu nav > ul > [data-nav="ai-actions"] { order: 76; }
 
@@ -730,3 +746,8 @@ html.qa-theme.qa-dark .qcld-sm-behaviour .qcld-sm-question {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+/* Sentence case like WPBot Pro (the old tabs stylesheet capitalised every word), and the WPBot Pro
+   tab last in Advanced (website session, 30 November). */
+.wp-chatbot-tabs.qcld-settings-menu nav a span.wpwbot-admin-tab-name { text-transform: none; letter-spacing: 0; }
+.qcld-settings-menu nav > ul > [tab-data="pro"] { order: 79; }

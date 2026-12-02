@@ -165,12 +165,15 @@ final class Menu_Behaviour {
 			$on_open = $get( 'show_menu_after_greetings' ) && ! $no_menu ? 'name_menu' : 'name_only';
 		}
 
+		// Context Aware's buttons after answers win over the Back to Start switch: the chat shows them
+		// (and skips the start menu) whenever they are on. A new Pro site has both on, and Behaviour said
+		// "Only a Back to Start button" (lead capture plan, bug 13).
 		if ( $get( 'qcld_disable_repited_startmenu' ) ) {
 			$after = 'nothing';
-		} elseif ( $get( 'wpbot_disable_repeatative' ) ) {
-			$after = 'back';
 		} elseif ( ! empty( $options['context_after_answers'] ) ) {
 			$after = 'related';
+		} elseif ( $get( 'wpbot_disable_repeatative' ) ) {
+			$after = 'back';
 		} else {
 			$after = 'menu';
 		}

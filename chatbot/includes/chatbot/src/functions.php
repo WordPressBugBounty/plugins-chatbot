@@ -41,3 +41,43 @@ if ( ! function_exists( 'qcld_wpbot_chat_scope_system' ) ) {
 		return \QuantumCloud\Chatbot\Ai\Answer_Scope::apply( (string) $system );
 	}
 }
+
+if ( ! function_exists( 'qcld_wpbot_chat_lead_info' ) ) {
+	/**
+	 * What the chat knows about a lead (lead capture plan, rule 8): name, status (valid, risky,
+	 * verified), source (where in the chat it came from), consent (contact, marketing) and channel; ''
+	 * each when unknown. For Sessions, live chat and User Data.
+	 *
+	 * @param string $email Email.
+	 * @return array
+	 */
+	function qcld_wpbot_chat_lead_info( $email ) {
+		return \QuantumCloud\Chatbot\Leads\Lead_Records::get( (string) $email );
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_chat_lead_badges' ) ) {
+	/**
+	 * Escaped badges for a lead (status, source, subscribed), '' when nothing is known.
+	 *
+	 * @param string $email Email.
+	 * @return string
+	 */
+	function qcld_wpbot_chat_lead_badges( $email ) {
+		return \QuantumCloud\Chatbot\Leads\Lead_Records::badges( (string) $email );
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_chat_email_needs_code' ) ) {
+	/**
+	 * Whether an email to this visitor must wait for a 6-digit code ("Verify with a 6-digit code: For
+	 * every address" on Leads & visitor details, and the address not yet verified in this browser). The
+	 * hosts' own transcript emails check it before sending.
+	 *
+	 * @param string $email Visitor's address.
+	 * @return bool
+	 */
+	function qcld_wpbot_chat_email_needs_code( $email ) {
+		return 'all' === \QuantumCloud\Chatbot\Leads\Lead_Settings::get( 'verify_code' ) && ! \QuantumCloud\Chatbot\Visitor\Visitor::is_verified( (string) $email );
+	}
+}

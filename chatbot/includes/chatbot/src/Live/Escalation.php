@@ -289,8 +289,10 @@ final class Escalation {
 	 */
 	public static function offer_html( $reason, $department = '' ) {
 		if ( ! Routing::available( $department ) ) {
-			return '<div class="qcld-wpbot-live-offer qcld-wpbot-live-offline"><p class="qcld-wpbot-live-offer-title">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_away' ) ) . '</p>'
-				. '<span class="qcld-chatbot-suggest-email">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'leave_message' ) ) . '</span></div>';
+			// "Leave a message" is the Send us Email flow: not offered when the owner switched it off
+			// (lead capture plan, bug 10).
+			$leave = \QuantumCloud\Chatbot\Settings\Options::on( 'disable_wp_chatbot_feedback' ) ? '' : '<span class="qcld-chatbot-suggest-email">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'leave_message' ) ) . '</span>';
+			return '<div class="qcld-wpbot-live-offer qcld-wpbot-live-offline"><p class="qcld-wpbot-live-offer-title">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_away' ) ) . '</p>' . $leave . '</div>';
 		}
 		return '<div class="qcld-wpbot-live-offer"><p class="qcld-wpbot-live-offer-title">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_offer' ) ) . '</p>'
 			. '<span class="qcld-chatbot-live" data-live="start" data-reason="' . esc_attr( $reason ) . '">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_offer_yes' ) ) . '</span>'
