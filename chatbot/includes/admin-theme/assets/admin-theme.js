@@ -42,7 +42,7 @@
 	}
 
 	// Newer color syntaxes (Tailwind 4 writes oklch(), browsers report it as written): painted on one
-	// pixel and read back as sRGB. Without this the Automator's cards and texts were never mapped, so
+	// pixel and read back as sRGB. Without this some modules' cards and texts were never mapped, so
 	// Dark showed light text on its white cards (QA, 18 November 2026).
 	var COLOR_FN_RE = /(?:rgba?|oklch|oklab|lab|lch|hsla?|hwb|color)\([^)]+\)/g;
 	var rgbCache = new Map();
@@ -585,7 +585,7 @@
 	// reads each element at rest, so those states kept the plugin's colors next to mapped text and the
 	// label could not be read (QA, 18 November 2026). While a control is hovered or focused, its part
 	// of the page is mapped again with the state's colors, and once more when the state ends.
-	// Rows people drag (the Automator's app list, cursor "grab") count as controls too: their hover
+	// Rows people drag (cursor "grab") count as controls too: their hover
 	// tint stayed pale behind light text in Dark (QA, 19 November 2026).
 	var CONTROL = 'a, button, label, summary, li, tr, [role="tab"], [role="button"], [role="menuitem"], [role="option"], [draggable="true"], .nav-tab, input[type="submit"], input[type="button"]';
 	var CONTROL_CURSORS = [ 'pointer', 'grab' ];

@@ -218,6 +218,36 @@ final class Target_Store {
 	}
 
 	/**
+	 * Whether any target is in one of these states (one indexed query, LIMIT 1).
+	 *
+	 * @param string[] $states States.
+	 * @return bool
+	 */
+	public static function has_work( array $states ) {
+		global $wpdb;
+		$states = array_values( array_filter( array_map( 'sanitize_key', $states ) ) );
+		if ( array() === $states ) {
+			return false;
+		}
+		$table = Schema::table( 'post_targets' );
+		$in    = implode( ',', array_fill( 0, count( $states ), '%s' ) );
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$table} WHERE state IN ({$in}) LIMIT 1", $states ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Own table; $in holds placeholders only.
+	}
+
+	/**
+	 * A target was put back in the queue by the owner: make sure the tick runs.
+	 *
+	 * @param bool $changed Whether the row changed.
+	 * @return bool The same value.
+	 */
+	private static function queued( $changed ) {
+		if ( $changed ) {
+			Scheduler::ensure();
+		}
+		return $changed;
+	}
+
+	/**
 	 * Owner's "Fix & retry" or "It went out" after Check and confirm, and
 	 * "Mark as posted" or "Skip" for Post yourself targets.
 	 *
@@ -231,21 +261,21 @@ final class Target_Store {
 		$table = Schema::table( 'post_targets' );
 		$now   = current_time( 'mysql', true );
 		if ( 'retry' === $action ) {
-			return 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET state = 'retry', attempts = 0, next_attempt_at = %s, error_code = '', error_message = '' WHERE id = %d AND state IN ('failed','check')", $now, (int) $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
+			return self::queued( 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET state = 'retry', attempts = 0, next_attempt_at = %s, error_code = '', error_message = '' WHERE id = %d AND state IN ('failed','check')", $now, (int) $id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
 		}
 		if ( 'posted' === $action ) {
 			$url = esc_url_raw( (string) $url );
 			return 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET state = 'done', done_at = %s, remote_url = %s, error_code = 'confirmed_by_owner', error_message = '' WHERE id = %d AND state IN ('check','manual')", $now, $url, (int) $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
 		}
 		if ( 'post_now' === $action ) {
-			return 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET state = 'retry', attempts = 0, next_attempt_at = %s, error_code = '', error_message = '' WHERE id = %d AND state = 'missed'", $now, (int) $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
+			return self::queued( 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET state = 'retry', attempts = 0, next_attempt_at = %s, error_code = '', error_message = '' WHERE id = %d AND state = 'missed'", $now, (int) $id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
 		}
 		if ( 'reschedule' === $action ) {
 			$when = (string) $url;
 			if ( ! preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $when ) || strtotime( $when . ' UTC' ) < time() ) {
 				return false;
 			}
-			return 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET state = 'scheduled', attempts = 0, next_attempt_at = %s, error_code = '', error_message = '' WHERE id = %d AND state = 'missed'", $when, (int) $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
+			return self::queued( 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET state = 'scheduled', attempts = 0, next_attempt_at = %s, error_code = '', error_message = '' WHERE id = %d AND state = 'missed'", $when, (int) $id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
 		}
 		if ( 'skip' === $action ) {
 			return 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET state = 'skipped', done_at = %s, error_code = 'skipped_by_owner', error_message = '' WHERE id = %d AND state IN ('manual','missed')", $now, (int) $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.

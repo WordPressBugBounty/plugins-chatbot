@@ -1,6 +1,23 @@
 # Changelog
 
-## Unreleased (lead capture plan, step 1: lead source and honest consent)
+## 0.67.2 (Automator removed)
+
+Owner, 2 December 2026: "remove automator completely from WPBot free and pro".
+- Saving a chat session no longer schedules Automator's delayed trigger (`wpbot_automator_delayed_trigger`, `Session_Store::after_save()`). `qcld_wpbot_chat/session_saved` fires as before.
+
+## 0.67.1 (Message box: two rows for long text)
+
+Owner, 2 December 2026 (via the Voice rebuild session): a long message wrapped in the left part of the box only, beside Try asking, the upload button, the mic and Send.
+- **Two rows once the text wraps:** `window.js` `size()` measures the text in the one-row layout and adds `.qcw-multi` when it needs more than one line; the text then takes the full width and every button after it goes to a row underneath, on the right (`window.css`). Short or empty text keeps one row. Floating island's pill becomes a rounded box in two rows.
+- **Try asking hides while typing** (owner's option 1): it only helps on an empty box (`.qcw-typing`). The upload button and the mic stay.
+
+## 0.67.0 (Lead capture, session-review fixes, Train bulk approve; owner's 1 December list)
+
+### Owner's bug list (1 December 2026)
+- **Language item without a picker:** the window menu showed "Language" whenever the site had two or more languages, but the picker is printed only when the host turns it on (the page decides the language by default), so a click emptied the menu. The item now shows only when there is a picker (`templates/window.php` keeps the source only when the picker printed something; `window.js` checks for it). The copied picker has no ids and passes a change on once.
+- **Google Calendar beside the window:** the calendar panel of Conversational Forms' calendar field opened at the bottom of the page (its stylesheet was written for the old floating windows). It now floats beside the window, on the side facing the page; full screen on phones (`window.css`).
+
+### Lead capture plan, step 1: lead source and honest consent
 Owner's lead capture and settings plan, 30 November 2026.
 - **`qcld_wpbot_chat/lead_captured` (additive):** every lead now carries `channel`, `consent` and an optional `source` (where in the chat it came from). `consent` is `marketing` only when the visitor asked to subscribe or ticked the consent box; everything else is `contact`, so AI Marketing keeps it as a lead and never emails newsletters to it (`Leads::consent_for()`). Before, leads fired without a consent and counted as subscriptions. An existing subscriber who opts in again is passed on too. The REST `lead` route reads `source` and `consent`.
 - **More paths reach User Data and AI Marketing:** the channel forms' subscription (`subscription`), callback (`callback`, phone only) and "Send us email" (`send_email`, a contact) and AI Actions entries with an email or phone (`ai_action`, `Ai_Forms::lead_from_fields()`).

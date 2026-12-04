@@ -53,7 +53,7 @@ The WPBot "Build test zip" GitHub Action runs this step automatically before zip
 1. Copy this folder to `includes/insights/` in the host (WPBot Free uses `includes/insights/`).
 2. Write an adapter that extends `QuantumCloud\Insights\Host\Abstract_Host_Adapter` (see WPBot's `includes/class-wpbot-insights-adapter.php`).
    To offer the host's AI keys, return them from `get_ai_import()`: `array( 'active' => 'claude', 'providers' => array( 'claude' => array( 'key' => '…', 'model' => '…' ) ) )`.
-   The adapter also names the menu item (`get_menu_title()`, WPBot uses "Site Insight") and places it (`get_menu_before()`: submenu slugs to sit above, first match wins; WPBot puts it above Automator).
+   The adapter also names the menu item (`get_menu_title()`, WPBot uses "Site Insight") and places it (`get_menu_before()`: submenu slugs to sit above, first match wins).
 3. Load it:
 
 ```php

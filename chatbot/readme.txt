@@ -1,10 +1,10 @@
-=== WPBot - AI Chatbot for WordPress & SEO, Social, Marketing ===
+=== WPBot - AI Chatbot & Growth Suite ===
 Contributors: quantumcloud
 Donate link: https://www.wpbot.pro/
 Tags: chatbot, AI chatbot, AI marketing, SEO analyzer, social media marketing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 9.6
+Stable tag: 9.7
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -17,9 +17,11 @@ AI chatbot trained on your Website. Answers 24/7, captures leads, hands off when
 
 Around the AI chatbot sits a full Growth Suite: SEO & AI Search, AI Writer, Social Media scheduling, AI Marketing for email marketing and Site Insight heatmaps. Every feature works on its own, and each one shares what it learns with the others, so your AI chatbot and your website get better over time.
 
-> 🔥 **Need more?** [Upgrade to WPBot Pro](https://www.wpbot.pro/) for advanced features
->
-> 💬 **Need help?** [Support, bug reports and feature requests](https://wordpress.org/support/plugin/chatbot/)
+> 🔥 <strong>for more Advanced Features Upgrade to [ChatBot for WordPress WPBot Pro](https://www.wpbot.pro/) now!</strong>
+> 🎨 <strong>Try it live: [Design your ChatBot](https://www.wpbot.pro/chatbot-design/)</strong> in your brand colours, then chat with it. Nothing to install.
+> 
+> 💬 [Support, Bug Report, Feature Requests](https://wordpress.org/support/plugin/chatbot/)
+
 
 = An AI chatbot trained on your website =
 
@@ -81,7 +83,7 @@ An AI SEO analyzer that gives you a clear to-do list, ordered by what will bring
 
 **Integrations:** Google Search Console, Google Analytics, Google Ads, Google Business Profile, Google PageSpeed Insights, YouTube Data API, Bing Webmaster Tools, DataForSEO, Keywords Everywhere, Semrush, Yoast SEO, Rank Math, All in One SEO and WooCommerce.
 
-= AI Writer =
+= AI Writer and AI Content Generator =
 
 Articles, pages, WooCommerce product descriptions and social posts in your voice, from your real facts, including your AI chatbot's knowledge base. It replaces the old AI Content Generator.
 
@@ -111,7 +113,7 @@ AI Marketing is email marketing that turns visitors into subscribers and custome
 
 Session recordings and click and scroll heatmaps, stored on your own server, with rage clicks, dead clicks and JavaScript errors marked on the replay. Form inputs are masked in the browser, and Site Insight follows the WP Consent API, Do Not Track and Global Privacy Control.
 
-= Why WPBot =
+= Why WPBot ChatBot =
 
 * **No caps on features.** No limits on AI chatbot conversations, articles, keywords, scans or social accounts.
 * **Your AI, your key, your price.** Monthly budgets per feature, and a different model per feature if you like.
@@ -137,6 +139,22 @@ Session recordings and click and scroll heatmaps, stored on your own server, wit
 * **Social:** LinkedIn, X, Pinterest, TikTok, YouTube Shorts, Bluesky and more, plus trends, a social inbox, analytics and approvals.
 * **Site Insight:** funnels, goals, segments and WooCommerce events.
 * **Agencies:** white label and use on many sites.
+
+= Live Chat: your AI chatbot and your team in one conversation =
+
+WPBot Pro Live Chat brings a real person into the same chat window as your AI chatbot. The bot answers first, and when it can't help, it offers your team. Visitors never start over: the agent sees the whole bot conversation, with an AI summary at the top, and replies in the same message list.
+
+**Bot first, people when it matters.** Most questions don't need a person. WPBot offers live chat when the bot isn't sure for a second time, when an answer gets a thumbs down, or when a visitor asks for a person and the bot's answer still doesn't help. You can also offer it from a start menu button or a trigger word. Outside office hours, or when nobody is free, the offer becomes "Leave a message", so every visitor still gets a reply.
+
+**An Inbox built for agents.** Agents work from the Inbox in the WordPress dashboard, which also installs on a phone as an app. They claim chats from the queue or get them automatically by department, transfer a chat with a note, add internal notes and close the chat. Sound and browser notifications make sure nobody waits unseen, and saved replies handle the questions that come up every day. With WPBot Master, you can watch the bot's conversations as they happen and take one over.
+
+**Live human chat from WordPress dashboard, Slack, Telegram or Microsoft Teams.** Each Live chat becomes a WordPress inbox, Slack thread, a Telegram topic or a Teams message, and agents' replies appear in the visitor's chat window. Departments and office hours work the same everywhere.
+
+**AI that helps your agents.** The AI assistant suggests a reply from your knowledge base, summarizes long conversations, rewrites a reply to make it shorter or friendlier, and translates both ways, so any agent can help visitors in any language. A good agent answer can go straight into Train, so the bot answers that question itself next time.
+
+**Light on your server.** Live chat used to slow sites down. The new Live Chat adds nothing to an ordinary page view: its script loads only when a visitor asks for a person, and a waiting chat checks a tiny static file instead of running PHP.
+
+**Ratings and reports.** Visitors rate the chat when it ends. Reports show how many conversations the bot solved on its own, how many it handed to your team, and why.
 
 == Frequently Asked Questions ==
 
@@ -250,7 +268,6 @@ WPBot connects to the services below only when you enable them and enter your ow
 * DeepSeek – https://platform.deepseek.com/downloads/DeepSeek%20Open%20Platform%20Terms%20of%20Service.html , https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html
 * Mistral – https://mistral.ai/terms
 * ip-api.com (email marketing: subscriber IP sent to get the country on opens and clicks) – https://ip-api.com/docs/legal
-* Groq, Telegram, Facebook, mailboxlayer – only for Automator workflows saved before Automator was discontinued in 9.4 (Automator can no longer be opened or set up, but saved workflows still run until it is removed from the plugin) – https://groq.com/terms-of-use , https://telegram.org/tos , https://www.facebook.com/terms , https://apilayer.com/terms
 
 Site Insight sends nothing outside your site unless you turn on AI summaries: then a short text digest of a visit (pages, clicked elements, frustration signals; no typed values, with emails, phone and card-like numbers removed) goes to the AI provider you choose. Email reports are sent with WordPress's own email function.
 
@@ -323,6 +340,13 @@ Some parts of the plugin's features and code were inspired by other people's wor
 24. The Chat window menu.
 
 == Changelog ==
+
+= 9.7 =
+# Removed Automator completely: its files are no longer included, and after the update its workflows, email templates, logs, tables and settings are deleted.
+# Added a Social switch in ChatBot > Features. Social's background task now runs only when it has something to post.
+# Changed the message box grows to two rows for long text, and "Try asking" hides while the visitor types.
+# Fixed the chat window menu shows "Language" only when there is a language picker.
+# Fixed the Conversational Forms calendar opens beside the chat window, not at the bottom of the page.
 
 = 9.6 =
 # Added Leads & visitor details (ChatBot menu): choose what the chatbot asks for and when, with presets, honest consent, email checks with typo hints and a live preview. The chatbot asks at most once per visit.

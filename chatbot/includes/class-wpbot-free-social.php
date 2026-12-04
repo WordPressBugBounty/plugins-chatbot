@@ -27,6 +27,68 @@ if ( version_compare( PHP_VERSION, '7.4', '<' ) || ! file_exists( __DIR__ . '/wp
 require_once __DIR__ . '/wpbot-core/wpbot-core.php';
 require_once __DIR__ . '/social/social.php';
 
+if ( ! function_exists( 'qcld_wpbot_free_social_enabled' ) ) {
+	/**
+	 * The on/off switch for Social on ChatBot → Features (customer report, 1 December 2026: "can
+	 * Social be switched off?"). Stored with the other feature switches; on until the owner
+	 * switches it off. Off: Social does not start (no menus, REST or cron events), data is kept.
+	 */
+	define( 'QCLD_WPBOT_FREE_SOCIAL_SWITCH', 'social/social.php' );
+
+	/**
+	 * Register the switch with the chatbot module's feature registry.
+	 *
+	 * @param \QuantumCloud\Chatbot\Modules\Registry $registry Registry.
+	 * @return void
+	 */
+	function qcld_wpbot_free_social_register_switch( $registry ) {
+		$registry->register(
+			array(
+				'id'          => 'social',
+				'name'        => __( 'Social', 'wpchatbot' ),
+				'description' => __( 'Plan and publish posts to your social accounts. Off: no Social menus or background checks; your posts and accounts are kept.', 'wpchatbot' ),
+				'default'     => true,
+				'path'        => QCLD_WPBOT_FREE_SOCIAL_SWITCH,
+				'order'       => 90,
+			)
+		);
+	}
+	add_action( 'qcld_wpbot_chat/register_modules', 'qcld_wpbot_free_social_register_switch' );
+
+	/**
+	 * Whether Social is switched on.
+	 *
+	 * @return bool
+	 */
+	function qcld_wpbot_free_social_enabled() {
+		$on = true;
+		if ( function_exists( 'qcld_wpbot_chat_modules' ) && qcld_wpbot_chat_modules() && null !== qcld_wpbot_chat_modules()->get( 'social' ) ) {
+			$on = qcld_wpbot_chat_modules()->is_active( 'social' );
+		}
+		/**
+		 * Whether Social runs on this site (the Features switch).
+		 *
+		 * @param bool $on On.
+		 */
+		return (bool) apply_filters( 'qcld_wpbot_free/social_enabled', $on );
+	}
+
+	/**
+	 * Switched off: remove every Social cron event at once. Data is kept.
+	 *
+	 * @param mixed $old   Previous state.
+	 * @param mixed $value New state.
+	 * @return void
+	 */
+	function qcld_wpbot_free_social_switch_changed( $old, $value ) {
+		$off = is_array( $value ) && isset( $value['inactive'] ) && is_array( $value['inactive'] ) && array_key_exists( QCLD_WPBOT_FREE_SOCIAL_SWITCH, $value['inactive'] );
+		if ( $off && function_exists( 'qcld_wpbot_free_social_deactivate' ) ) {
+			qcld_wpbot_free_social_deactivate();
+		}
+	}
+	add_action( 'update_option_wpbot_master_addons', 'qcld_wpbot_free_social_switch_changed', 10, 2 );
+}
+
 if ( ! function_exists( 'qcld_wpbot_free_core_register' ) ) {
 	/**
 	 * Register WPBot Free as the WPBot Core host (shared with AI Writer and

@@ -77,6 +77,10 @@ final class Post_Store {
 				)
 			);
 		}
+		if ( 'scheduled' === $status ) {
+			// The one-minute tick runs only while a post is waiting (Scheduler::ensure()).
+			Scheduler::ensure();
+		}
 		return $post_id;
 	}
 

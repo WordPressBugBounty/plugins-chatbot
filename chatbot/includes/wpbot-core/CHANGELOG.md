@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (Automator removed)
+Owner, 2 December 2026: "remove automator completely from WPBot free and pro" (owner's go to remove the public pieces outright, no deprecation round).
+- **Removed:** the `automator` spending group (`Spend\Features::all()`, `group_of_module()`) and the `automator` path group in `Spend\Net::group_of_file()`. Calls from a file under an `automator` folder now count as other AI calls.
+- Spending report: a group that no longer exists (old Automator rows) is labelled "Other AI calls" instead of its raw id (`Spend\Report`).
+- Tests: `SpendNetTest` uses the Voice add-on's path.
+
 ## Unreleased (Knowledge base: per-post "Leave out" option)
 Owner, 30 November 2026: a published page could only be kept out of the chatbot's knowledge base by unpublishing it (15 pages on wpbot.pro were set to Draft) or with the developer filter `qcld_wpbot_core/kb_post_text`. Additive: one new class, three functions, two filters, one post meta key.
 - New `Knowledge\Kb_Exclude`: a "Leave out of the chatbot's knowledge base" box in the editor sidebar of every post type the knowledge base reads (`qcld_wpbot_core/kb_post_types`), in the block and classic editor (nonce and `edit_post` checked). List tables get the bulk actions "Leave out of the chatbot's knowledge base" / "Include in the chatbot's knowledge base" and a "Left out of the chatbot's knowledge base" post state.

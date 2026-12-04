@@ -1780,7 +1780,7 @@ if ( ! function_exists( 'qcld_wpbot_gemini_reply_text' ) ) {
 
 if ( ! function_exists( 'qcld_wpbot_free_move_permissions_menu' ) ) {
 	/**
-	 * Show Permissions just below Automator (above Upgrade to Pro) in the WPBot menu. The Permissions page is added by the
+	 * Show Permissions just below AI Marketing (above Upgrade to Pro) in the WPBot menu. The Permissions page is added by the
 	 * synced WPBot Core module (admin_menu priority 60), so it is moved here, after every item is in.
 	 */
 	function qcld_wpbot_free_move_permissions_menu() {
@@ -1803,7 +1803,7 @@ if ( ! function_exists( 'qcld_wpbot_free_move_permissions_menu' ) ) {
 		$entry = $items[ $permissions ];
 		array_splice( $items, $permissions, 1 );
 		foreach ( $items as $index => $item ) {
-			if ( isset( $item[2] ) && 'wpbot-automator' === $item[2] ) {
+			if ( isset( $item[2] ) && 'wpbot-marketing' === $item[2] ) {
 				array_splice( $items, $index + 1, 0, array( $entry ) );
 				$submenu[ $parent ] = $items; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 				return;

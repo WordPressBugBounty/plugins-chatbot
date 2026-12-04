@@ -198,7 +198,7 @@ final class Composer {
 
 	/**
 	 * Save for someone who is not the person at the screen: auto-share (the
-	 * WordPress post's author) and Automator (the workflow's owner). The same
+	 * WordPress post's author). The same
 	 * approval rules apply as in Create post (QA #77). With no actor (0), only
 	 * the rules that don't depend on a person apply (networks that always need
 	 * approval). An actor without Publish gets a draft to review, never an error.

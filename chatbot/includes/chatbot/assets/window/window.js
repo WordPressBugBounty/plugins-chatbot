@@ -162,13 +162,28 @@
 			if ( ! editor ) {
 				return;
 			}
-			// Hidden (window closed) or empty: back to the stylesheet's one-line height.
+			var box = editor.parentNode;
+			// Hidden (window closed) or empty: back to the stylesheet's one-line height and one row.
 			if ( '' === editor.value || null === editor.offsetParent ) {
 				editor.style.height = '';
 				editor.style.overflowY = 'hidden';
+				box.classList.remove( 'qcw-typing', 'qcw-multi' );
 				return;
 			}
+			// Try asking only helps on an empty box (owner, 2 December 2026).
+			box.classList.toggle( 'qcw-typing', '' !== editor.value.trim() );
+			// Once the text wraps, it gets the full width and the buttons go underneath (owner, 2 December
+			// 2026: a long message used only the left part of the box). Measured in the one-row layout every
+			// time, so the layout never flips back and forth at the edge.
+			box.classList.remove( 'qcw-multi' );
 			editor.style.height = 'auto';
+			var cs = window.getComputedStyle( editor );
+			var line = parseFloat( cs.lineHeight ) || 1.3 * parseFloat( cs.fontSize ) || 21;
+			var pad = ( parseFloat( cs.paddingTop ) || 0 ) + ( parseFloat( cs.paddingBottom ) || 0 );
+			if ( editor.scrollHeight > pad + line * 1.5 ) {
+				box.classList.add( 'qcw-multi' );
+				editor.style.height = 'auto';
+			}
 			var h = Math.max( editor.scrollHeight, 0 );
 			editor.style.height = Math.min( 110, h ) + 'px';
 			editor.style.overflowY = h > 110 ? 'auto' : 'hidden';
@@ -473,7 +488,8 @@
 				return list.indexOf( k ) > -1;
 			} );
 			var group2 = [ 'sound', 'text', 'lang' ].filter( function ( k ) {
-				return list.indexOf( k ) > -1 && ( 'lang' !== k || langSource() );
+				// The Language item only when there is a picker to show.
+				return list.indexOf( k ) > -1 && ( 'lang' !== k || ( langSource() && langSource().firstElementChild ) );
 			} );
 			group1.forEach( function ( k ) {
 				html += mi( k, { new: T.newChat, email: T.email, download: T.download }[ k ] );
@@ -636,16 +652,27 @@
 					if ( src ) {
 						menu.innerHTML = '';
 						var box = el( 'div', { class: 'qcw-lang' } );
-						box.appendChild( src.firstElementChild ? src.firstElementChild.cloneNode( true ) : document.createTextNode( '' ) );
+						if ( ! src.firstElementChild ) {
+							closeMenu();
+							return;
+						}
+						var copy = src.firstElementChild.cloneNode( true );
+						// The copy has no ids: the page keeps one #wpbot_language, so the add-on's handler runs once.
+						copy.removeAttribute( 'id' );
+						Array.prototype.forEach.call( copy.querySelectorAll( '[id]' ), function ( n ) {
+							n.removeAttribute( 'id' );
+						} );
+						box.appendChild( copy );
 						menu.appendChild( box );
-						// Changes on the copy are passed to the add-on's own control.
+						// Changes on the copy are passed to the add-on's own control, once.
 						box.addEventListener( 'change', function ( ev ) {
 							var orig = src.querySelector( 'select' );
 							if ( orig && 'SELECT' === ev.target.tagName ) {
 								orig.value = ev.target.value;
-								orig.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 								if ( window.jQuery ) {
 									window.jQuery( orig ).trigger( 'change' );
+								} else {
+									orig.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 								}
 								closeMenu();
 							}

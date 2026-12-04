@@ -593,24 +593,18 @@ if ( ! class_exists( 'QCLD_WPBot_Notification_Catalog' ) ) {
 					),
 				),
 				'other'     => array(
-					'label' => __( 'Automations and other emails', 'chatbot' ),
-					'about' => __( 'Automator rules that email you or your team, and any other WPBot email.', 'chatbot' ),
+					'label' => __( 'Other emails', 'chatbot' ),
+					'about' => __( 'Any other WPBot email to you or your team.', 'chatbot' ),
 					'items' => array(
-						'automator_email' => array(
-							'label'  => __( 'Automator "Send email" actions to staff', 'chatbot' ),
-							'to'     => __( 'The addresses in the rule', 'chatbot' ),
-							'files'  => array( 'addons/automator/includes/actions/email-actions.php' ),
-							'digest' => true,
-						),
-						self::OTHER       => array(
+						self::OTHER    => array(
 							'label'  => __( 'Other WPBot notifications to staff', 'chatbot' ),
 							'to'     => $staff,
 							'digest' => true,
 						),
-						'support_sent'    => array(
+						'support_sent' => array(
 							'label'  => __( 'Support reports and contact forms you send to WPBot', 'chatbot' ),
 							'to'     => __( 'WPBot support', 'chatbot' ),
-							'files'  => array( 'includes/wpbot-core/src/Diagnostics/Support_Report.php', 'qc-support-promo-page/class-qc-support-promo-page.php', 'addons/automator/includes/core/plugin.php' ),
+							'files'  => array( 'includes/wpbot-core/src/Diagnostics/Support_Report.php', 'qc-support-promo-page/class-qc-support-promo-page.php' ),
 							'locked' => $asked,
 						),
 					),

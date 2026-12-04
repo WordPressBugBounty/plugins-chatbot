@@ -40,7 +40,6 @@ final class Features {
 			'seo'            => __( 'SEO & AI Search', 'chatbot' ),
 			'social'         => __( 'Social', 'chatbot' ),
 			'insights'       => __( 'Site Insight and AI Marketing', 'chatbot' ),
-			'automator'      => __( 'Automator', 'chatbot' ),
 		);
 
 		/**
@@ -145,7 +144,6 @@ final class Features {
 			'social'           => 'social',
 			'insights'         => 'insights',
 			'ai_marketing'     => 'insights',
-			'automator'        => 'automator',
 		);
 		return isset( $by_module[ $module ] ) ? $by_module[ $module ] : self::OTHER;
 	}

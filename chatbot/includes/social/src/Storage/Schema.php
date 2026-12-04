@@ -17,7 +17,7 @@ final class Schema {
 	/**
 	 * Current schema version.
 	 */
-	const VERSION = 1;
+	const VERSION = 2;
 
 	/**
 	 * Schema version option.
@@ -48,11 +48,28 @@ final class Schema {
 	 * @return void
 	 */
 	public static function maybe_migrate() {
-		if ( (int) get_option( self::OPTION, 0 ) >= self::VERSION ) {
+		$from = (int) get_option( self::OPTION, 0 );
+		if ( $from >= self::VERSION ) {
 			return;
 		}
 		self::create();
+		self::upgrade_steps( $from );
 		update_option( self::OPTION, self::VERSION, false );
+	}
+
+	/**
+	 * Steps for sites updating from an older schema (forward only, safe to run twice).
+	 *
+	 * @param int $from Stored schema version (0: a new site, nothing to clean up).
+	 * @return void
+	 */
+	public static function upgrade_steps( $from ) {
+		$from = (int) $from;
+		if ( $from > 0 && $from < 2 ) {
+			// 2: the one-minute tick runs only while a post is waiting. Sites that scheduled it on
+			// every request lose it now when nothing is waiting.
+			\QuantumCloud\Social\Posts\Scheduler::stop_if_idle();
+		}
 	}
 
 	/**

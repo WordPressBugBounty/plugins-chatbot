@@ -41,8 +41,24 @@ final class Health {
 		add_action( self::EVENT, array( __CLASS__, 'run' ) );
 		// WPBot Core refreshes Instagram Login tokens and reports problems here.
 		add_action( 'qcld_wpbot_core/connection_status_changed', array( __CLASS__, 'core_status' ), 10, 4 );
+		// Safety net: the one-minute tick runs again if a post is waiting and nothing is scheduled
+		// (whatever the token check setting says).
+		add_action( self::EVENT, array( \QuantumCloud\Social\Posts\Scheduler::class, 'ensure_if_work' ), 5 );
 		if ( ! wp_next_scheduled( self::EVENT ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::EVENT );
+			// Social starts again (first run, or after a pause): pick up posts that are waiting.
+			\QuantumCloud\Social\Posts\Scheduler::ensure_if_work();
+		}
+	}
+
+	/**
+	 * Remove the daily check (Social is off on this site; its data is kept).
+	 *
+	 * @return void
+	 */
+	public static function clear() {
+		if ( wp_next_scheduled( self::EVENT ) ) {
+			wp_clear_scheduled_hook( self::EVENT );
 		}
 	}
 

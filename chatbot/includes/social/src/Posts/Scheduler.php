@@ -38,7 +38,18 @@ final class Scheduler {
 	const PER_TICK = 10;
 
 	/**
+	 * Target states the tick works on: due or retrying, claimed or sending (recovered when stale),
+	 * and unknown or reconciling (checked with the network). Any other state needs no tick.
+	 */
+	const WORK_STATES = array( 'scheduled', 'retry', 'queued', 'sending', 'unknown', 'reconciling' );
+
+	/**
 	 * Hook the tick and the job handlers.
+	 *
+	 * The one-minute tick is scheduled only while a target needs it (ensure(), called when a post
+	 * is scheduled, retried or rescheduled, and by the daily check) and removes itself when nothing
+	 * is left (customer report, 1 December 2026: a tick every minute on a site with no accounts,
+	 * 1,440 cron saves a day).
 	 *
 	 * @return void
 	 */
@@ -46,8 +57,60 @@ final class Scheduler {
 		add_filter( 'cron_schedules', array( __CLASS__, 'schedules' ) ); // phpcs:ignore WordPress.WP.CronInterval -- One minute, so posts go out on time.
 		add_action( self::EVENT, array( __CLASS__, 'tick' ) );
 		add_filter( 'qcld_wpbot_core/job_handlers', array( Publisher::class, 'handlers' ) );
-		if ( ! wp_next_scheduled( self::EVENT ) ) {
-			wp_schedule_event( time() + 60, self::SCHEDULE, self::EVENT );
+	}
+
+	/**
+	 * Schedule the tick if it is not scheduled yet (a post is waiting).
+	 *
+	 * @return bool Whether the tick is scheduled now.
+	 */
+	public static function ensure() {
+		if ( wp_next_scheduled( self::EVENT ) ) {
+			return true;
+		}
+		$schedules = wp_get_schedules();
+		if ( ! isset( $schedules[ self::SCHEDULE ] ) ) {
+			// The filter is added by hook(); a direct call (a migration) adds it too.
+			add_filter( 'cron_schedules', array( __CLASS__, 'schedules' ) ); // phpcs:ignore WordPress.WP.CronInterval -- One minute, so posts go out on time.
+		}
+		return true === wp_schedule_event( time() + 60, self::SCHEDULE, self::EVENT );
+	}
+
+	/**
+	 * Schedule the tick when a target is waiting and nothing is scheduled (the daily safety net,
+	 * and Social starting again after a pause).
+	 *
+	 * @return bool Whether work is waiting.
+	 */
+	public static function ensure_if_work() {
+		if ( ! Target_Store::has_work( self::WORK_STATES ) ) {
+			return false;
+		}
+		self::ensure();
+		return true;
+	}
+
+	/**
+	 * Remove the tick when no target needs it.
+	 *
+	 * @return bool Whether it was removed (nothing waiting).
+	 */
+	public static function stop_if_idle() {
+		if ( Target_Store::has_work( self::WORK_STATES ) ) {
+			return false;
+		}
+		self::clear();
+		return true;
+	}
+
+	/**
+	 * Remove the tick (nothing waiting, or Social is off on this site).
+	 *
+	 * @return void
+	 */
+	public static function clear() {
+		if ( wp_next_scheduled( self::EVENT ) ) {
+			wp_clear_scheduled_hook( self::EVENT );
 		}
 	}
 
@@ -100,6 +163,8 @@ final class Scheduler {
 				++$reconciling;
 			}
 		}
+		// Nothing left to do: the tick stops until a post is scheduled again.
+		self::stop_if_idle();
 		return array(
 			'claimed'     => $claimed,
 			'reconciling' => $reconciling,
@@ -142,6 +207,7 @@ final class Scheduler {
 	 * @return void
 	 */
 	public static function kick() {
+		self::ensure();
 		if ( class_exists( Cron_Runner::class ) && method_exists( Cron_Runner::class, 'kick' ) ) {
 			Cron_Runner::kick();
 		}

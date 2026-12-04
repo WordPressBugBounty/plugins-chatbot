@@ -4,7 +4,7 @@
  * Plugin URI: https://www.wpbot.pro/
  * Description: ChatBot is a native WordPress ChatBot plugin to provide live chat support and lead generation
  * Donate link: https://www.wpbot.pro/
- * Version: 9.6
+ * Version: 9.7
  * @author    QuantumCloud
  * Author: ChatBot for WordPress - WPBot
  * Author URI: https://www.wpbot.pro/
@@ -49,7 +49,7 @@ if ( isset($_REQUEST['action']) ) {
 }
 
 if ( ! defined( 'QCLD_wpCHATBOT_VERSION' ) ) {
-    define('QCLD_wpCHATBOT_VERSION', '9.6');
+    define('QCLD_wpCHATBOT_VERSION', '9.7');
 }
 if ( ! defined( 'QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION' ) ) {
     define('QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION', 2.2);
@@ -175,10 +175,9 @@ require_once('qc-rating-feature/qc-rating-class.php');
 require_once( QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/chat-sessions/wpbot-chat-sessions.php' );
 
 
-// Load Automator addon if it exists
-if ( file_exists( QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'addons/automator/wpbot-automator.php' ) ) {
-    require_once( QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'addons/automator/wpbot-automator.php' );
-}
+// Automator is removed: its data is deleted once after the update (owner, 2 December 2026).
+require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-qcld-wpbot-automator-cleanup.php';
+QCLD_WPBot_Automator_Cleanup::hook();
 /**
  * Whether this request is a plain front-end page view (not admin, AJAX, REST, cron, CLI or a form POST).
  */
@@ -409,9 +408,6 @@ class qcld_wb_Chatbot_free
             $content_gen_callback
         );
         
-		// Automator is being discontinued (owner, 26 November 2026): no menu item. The addon's files
-		// are still bundled for now and will be removed later; nothing adds it to the menu here.
-
 		// The following items have moved into General Settings as top Tabs:
 		// Registered with parent '' so individual pages work cleanly via direct URL & capability check,
 		// without cluttering the WordPress sidebar submenu.

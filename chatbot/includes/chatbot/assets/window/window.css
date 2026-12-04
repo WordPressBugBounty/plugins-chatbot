@@ -1103,6 +1103,27 @@ html.qcld-wpbot-ball-left .qcw.qcw-side-left {
 	flex: none;
 	color: color-mix(in srgb, var(--qcw-fg) 60%, var(--qcw-composer)) !important;
 }
+/* Owner, 2 December 2026: a long message wrapped in the left part of the box only, beside the buttons.
+   Try asking only helps on an empty box, so it hides while the visitor types. Once the text wraps
+   (window.js size() adds .qcw-multi), the text takes the full width and every button after it goes to a
+   row underneath, on the right. */
+.qcw #wp-chatbot-editor-container.qcw-typing .qcw-try {
+	display: none !important;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container.qcw-multi {
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	row-gap: 2px;
+	padding-top: 6px !important;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container.qcw-multi #wp-chatbot-editor {
+	flex: 1 0 100%;
+	padding: 4px 8px 0 0 !important;
+}
+/* Floating island's pill becomes a rounded box with two rows. */
+.qcw.qcw-d-island #wp-chatbot-board-container #wp-chatbot-editor-container.qcw-multi {
+	border-radius: 22px !important;
+}
 /* The buttons beside the message: the AI file upload (the hosts' js/qcld-wp-chatbot-plugin.js) and the
    Voice add-on's mic (#botstartvoice / #botstartvoicemicro, a Font Awesome glyph nothing styled). Owner,
    24 November 2026: "The file upload button looks hideous ... the mic icon should match the size with it",
@@ -1292,6 +1313,43 @@ html.qcld-wpbot-ball-left .qcw.qcw-side-left {
 .qcw.qcw-side-left .wp-chatbot-product-container.qcw-pp-over.active-chatbot-product-details {
 	clip-path: inset(0 0 0 0);
 }
+/* ---------- Google Calendar (Conversational Forms' calendar field). Its own stylesheet places the
+   panel beside the old floating windows (position:absolute; right:100%); in this window
+   .wp-chatbot-container is in the page flow, so the panel ended up at the bottom of the page (owner,
+   1 December 2026). It now floats beside the window, on the side facing the page, like the product
+   details; full screen on phones. ---------- */
+.qcw .wp-chatbot-gcal-container.active-chatbot-gcal-details {
+	position: fixed !important;
+	top: auto !important;
+	right: calc(var(--qcw-edge) + var(--qcw-w) + 12px) !important;
+	bottom: var(--qcw-lift) !important;
+	left: auto !important;
+	z-index: 9999998 !important;
+	width: min(600px, calc(100vw - var(--qcw-w) - 2 * var(--qcw-edge) - 12px)) !important;
+	max-height: calc(100vh - var(--qcw-lift) - 24px) !important;
+	margin: 0 !important;
+	overflow: auto !important;
+}
+.qcw.qcw-side-left .wp-chatbot-gcal-container.active-chatbot-gcal-details {
+	right: auto !important;
+	left: calc(var(--qcw-edge) + var(--qcw-w) + 12px) !important;
+}
+.qcw .wp-chatbot-gcal-container .wp-chatbot-gcal-details {
+	width: auto !important;
+	margin: 0 !important;
+}
+@media (max-width: 768px) {
+	.qcw .wp-chatbot-gcal-container.active-chatbot-gcal-details {
+		top: 0 !important;
+		right: 0 !important;
+		bottom: 0 !important;
+		left: 0 !important;
+		width: auto !important;
+		max-height: none !important;
+		z-index: 10000000 !important;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.qcw .wp-chatbot-product-container,
 	.qcw .wp-chatbot-product-container.active-chatbot-product-details {

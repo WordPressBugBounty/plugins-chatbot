@@ -62,12 +62,12 @@ class QCLD_WPBot_Free_AI_Writer_Adapter extends \QuantumCloud\AiWriter\Host\Abst
 	}
 
 	/**
-	 * Where the old AI Content Generator was: above Automator, else last.
+	 * Where the old AI Content Generator was: last.
 	 *
 	 * @return string[]
 	 */
 	public function get_menu_before() {
-		return array( 'wpbot-automator' );
+		return array();
 	}
 
 	/**

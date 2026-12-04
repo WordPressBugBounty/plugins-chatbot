@@ -60,7 +60,6 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Pro_Catalogue' ) ) {
 				__( 'Social', 'chatbot' ),
 				__( 'Site Insight', 'chatbot' ),
 				__( 'AI Marketing', 'chatbot' ),
-				__( 'Automator', 'chatbot' ),
 				__( 'Permissions', 'chatbot' ),
 				__( 'Spending limits and error log', 'chatbot' ),
 			);

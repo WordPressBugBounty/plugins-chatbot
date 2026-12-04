@@ -92,6 +92,10 @@ class QCLD_WPBot_Free_Social_Adapter extends \QuantumCloud\Social\Host\Abstract_
 	 * @return string
 	 */
 	public function get_social_mode() {
+		// Switched off on ChatBot → Features: Social does not start and removes its cron events.
+		if ( function_exists( 'qcld_wpbot_free_social_enabled' ) && ! qcld_wpbot_free_social_enabled() ) {
+			return 'off';
+		}
 		return 'free';
 	}
 }

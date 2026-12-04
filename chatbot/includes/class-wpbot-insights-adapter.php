@@ -52,13 +52,12 @@ class QCLD_WPBot_Insights_Adapter extends \QuantumCloud\Insights\Host\Abstract_H
 	}
 
 	/**
-	 * Sit just above Automator. When the Automator add-on is not loaded,
-	 * fall back to the items that follow it so the position stays the same.
+	 * Sit just above Chat Sessions, else Simple Text Responses.
 	 *
 	 * @return string[]
 	 */
 	public function get_menu_before() {
-		return array( 'wpbot-automator', 'wbcs-botsessions-page', 'simple-text-response' );
+		return array( 'wbcs-botsessions-page', 'simple-text-response' );
 	}
 
 	/**

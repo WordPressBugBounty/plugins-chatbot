@@ -58,7 +58,6 @@ $qcsoc_sources = array(
 	'ai_writer'  => __( 'From AI Writer', 'chatbot' ),
 	'auto_share' => __( 'Auto-share', 'chatbot' ),
 	'ai'         => __( 'Written with AI', 'chatbot' ),
-	'automator'  => __( 'From Automator', 'chatbot' ),
 );
 ?>
 <?php $qcsoc_tiles = \QuantumCloud\Social\Posts\Overview::current( \QuantumCloud\Social\Support\Brand_Access::allowed() ); ?>

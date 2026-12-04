@@ -246,7 +246,7 @@ final class Abilities {
 			),
 		);
 		/**
-		 * The chatbot's abilities (Pro adds store, Automator, channels and settings changes).
+		 * The chatbot's abilities (Pro adds store, channels and settings changes).
 		 *
 		 * @param array $defs name => label, description, input, execute, permission, readonly.
 		 */

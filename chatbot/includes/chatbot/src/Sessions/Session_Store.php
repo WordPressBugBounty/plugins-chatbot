@@ -454,11 +454,6 @@ final class Session_Store {
 		if ( $is_new && 'checked' === get_option( 'session_email_notification_update' ) && function_exists( 'wpbot_schedule_delayed_session_email_notification' ) ) {
 			wpbot_schedule_delayed_session_email_notification( $session_id );
 		}
-		$args = array( $session_id );
-		if ( wp_next_scheduled( 'wpbot_automator_delayed_trigger', $args ) ) {
-			wp_clear_scheduled_hook( 'wpbot_automator_delayed_trigger', $args );
-		}
-		wp_schedule_single_event( time() + 3 * MINUTE_IN_SECONDS, 'wpbot_automator_delayed_trigger', $args );
 
 		/**
 		 * A chat session was saved.

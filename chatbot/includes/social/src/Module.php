@@ -143,7 +143,14 @@ final class Module {
 	 * @return void
 	 */
 	public function start() {
-		if ( $this->started || ! $this->licensed() ) {
+		if ( $this->started ) {
+			return;
+		}
+		if ( ! $this->licensed() ) {
+			// Off on this site (switched off by the host, or the license is paused): no cron events
+			// either. Data is kept; the daily check picks up waiting posts when Social starts again.
+			Posts\Scheduler::clear();
+			Accounts\Health::clear();
 			return;
 		}
 		$this->started = true;
@@ -156,7 +163,6 @@ final class Module {
 		Posts\Notifications::hook();
 		Posts\Auto_Share::hook();
 		Integrations\Ai_Writer::hook();
-		Integrations\Automator::hook();
 		Calendar\Calendar_Items::hook();
 		Admin\Admin_Controller::hook();
 		Admin\Google_Card::hook();

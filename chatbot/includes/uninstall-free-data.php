@@ -9,7 +9,7 @@
  * meta and scheduled events. Other plugins' options are never touched: only the names below.
  *
  * Kept on purpose: the email marketing CRM (wpbot_crm_*, contacts and campaigns: its own feature),
- * the Automator (its own block in uninstall.php), the SEO & AI marketing tables (qcld_wpbot_ai_seo_*:
+ * the removed Automator (its own cleanup in uninstall.php), the SEO & AI marketing tables (qcld_wpbot_ai_seo_*:
  * generated articles) and settings other QuantumCloud plugins may share (qcld_plugin_info_*).
  *
  * @package WPBot
@@ -132,7 +132,7 @@ if ( ! function_exists( 'qcld_wpbot_free_uninstall_option_excluded' ) ) {
 	 */
 	function qcld_wpbot_free_uninstall_option_excluded() {
 		return array(
-			'wpbot_automator_',   // The Automator's own block in uninstall.php.
+			'wpbot_automator_',   // The removed Automator: QCLD_WPBot_Automator_Cleanup in uninstall.php.
 			'wpbot_crm_',         // Email marketing CRM: contacts and campaigns are kept.
 			'wpbot_asset_cache_', // WPBot Asset Cache's uninstall helper.
 		);
@@ -344,7 +344,7 @@ if ( ! function_exists( 'qcld_wpbot_free_uninstall_data' ) ) {
 		) . ')';
 		$found  = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE " . implode( ' OR ', $like ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- Built from prepare() fragments, uninstall only.
 		foreach ( (array) $found as $option ) {
-			// The same check again in PHP: the excluded prefixes (CRM, Automator, Asset Cache) stay.
+			// The same check again in PHP: the excluded prefixes (CRM, Asset Cache) stay.
 			if ( qcld_wpbot_free_uninstall_is_free_option( $option, $roles ) ) {
 				delete_option( $option );
 			}

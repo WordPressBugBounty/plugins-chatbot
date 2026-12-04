@@ -146,7 +146,8 @@ final class Report {
 
 		$labels = Features::all();
 		foreach ( $groups as &$row ) {
-			$row['label'] = isset( $labels[ $row['grp'] ] ) ? $labels[ $row['grp'] ] : $row['grp'];
+			// A group that no longer exists (Automator, removed 2 December 2026) is shown as other AI calls.
+			$row['label'] = isset( $labels[ $row['grp'] ] ) ? $labels[ $row['grp'] ] : $labels[ Features::OTHER ];
 		}
 		unset( $row );
 		foreach ( $features as &$row ) {

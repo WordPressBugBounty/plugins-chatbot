@@ -869,13 +869,6 @@ if ( ! function_exists( 'qcld_wb_chatbot_conversation_save' ) ) {
 			wpbot_schedule_delayed_session_email_notification( $session_id );
 		}
 
-		// WPBot Automator Trigger - Debounced by 3 minutes
-		$cron_args = array( $session_id );
-		if ( wp_next_scheduled( 'wpbot_automator_delayed_trigger', $cron_args ) ) {
-			wp_clear_scheduled_hook( 'wpbot_automator_delayed_trigger', $cron_args );
-		}
-		wp_schedule_single_event( time() + 3 * MINUTE_IN_SECONDS, 'wpbot_automator_delayed_trigger', $cron_args );
-
 		echo wp_json_encode( $response );
 		die();
 	}

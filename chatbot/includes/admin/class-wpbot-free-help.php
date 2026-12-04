@@ -320,7 +320,6 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Help' ) ) {
 					),
 					'open'  => array( __( 'Open AI Marketing', 'chatbot' ), 'wpbot-marketing' ),
 				),
-				// Automator is being discontinued (owner, 26 November 2026): no Help card or link.
 				'permissions' => array(
 					'title' => __( 'Permissions', 'chatbot' ),
 					'icon'  => 'dashicons-groups',

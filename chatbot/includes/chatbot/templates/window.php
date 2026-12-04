@@ -78,9 +78,15 @@ if ( 'embedded' === $data['context'] ) {
 				</span>
 				<?php
 				if ( function_exists( 'qcld_wpbotml' ) && count( qcld_wpbotml()->languages ) > 1 ) {
-					echo '<span class="qcw-lang-source" hidden>';
+					// The language picker is printed only when the host turns it on (the page decides the
+					// language by default). Without a picker there is no Language item (owner, 1 December
+					// 2026: "Langue" did nothing).
+					ob_start();
 					do_action( 'ml_render_lan_dropdown' );
-					echo '</span>';
+					$qcw_lang_picker = trim( (string) ob_get_clean() );
+					if ( '' !== $qcw_lang_picker ) {
+						echo '<span class="qcw-lang-source" hidden>' . $qcw_lang_picker . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Printed by the host's language picker.
+					}
 				}
 				?>
 			</div>

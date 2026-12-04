@@ -18,7 +18,7 @@ if ( ! function_exists( 'qcld_wpbot_spend_allow' ) ) {
 	/**
 	 * Whether an AI call may run now.
 	 *
-	 * @param string $module   Module id (chatbot, knowledge_base, voice, ai_studio, automator…).
+	 * @param string $module   Module id (chatbot, knowledge_base, voice, ai_studio…).
 	 * @param string $feature  Feature id.
 	 * @param float  $estimate Expected cost in USD (0 when unknown).
 	 * @return true|WP_Error WP_Error code qcld_wpbot_core_budget_reached when a limit stops it.

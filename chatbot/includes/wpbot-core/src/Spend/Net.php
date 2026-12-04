@@ -265,7 +265,6 @@ final class Net {
 			'social'               => 'social',
 			'insights'             => 'insights',
 			'ai-marketing'         => 'insights',
-			'automator'            => 'automator',
 			'integration/'         => 'chatbot',
 			'messenger'            => 'chatbot',
 			'whatsapp'             => 'chatbot',

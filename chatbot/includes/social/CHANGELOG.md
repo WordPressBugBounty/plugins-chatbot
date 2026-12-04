@@ -1,6 +1,24 @@
 # Changelog
 
-## 0.2.6 (unreleased)
+## 0.2.8 (unreleased)
+### Removed
+- Automator (owner, 2 December 2026: "remove automator completely from WPBot free and pro"): the Automator trigger and action (`Integrations\Automator`, `Integrations\Automator\Social_Action`, `Social_Trigger`) and the "From Automator" source label. Posts made by old workflows keep their content; the Posts list no longer names their source.
+
+## 0.2.7 (unreleased)
+### Fixed
+- The one-minute tick (`qcld_wpbot_social_tick`) ran on every site, every minute, even with no accounts and nothing to post (customer report, 1 December 2026: 1,440 cron saves a day and "could_not_set" errors in the log). It now runs only while a post needs it:
+  - `Scheduler::hook()` no longer schedules it on every request.
+  - `Scheduler::ensure()` schedules it when a post is scheduled (`Post_Store::create()`), when the owner retries, posts now or reschedules (`Target_Store::owner_action()`), and on `kick()`.
+  - At the end of each tick, `Scheduler::stop_if_idle()` removes it when no target is scheduled, retrying, queued, sending, unknown or reconciling (`Target_Store::has_work()`).
+  - Safety net: the daily check (`qcld_wpbot_social_daily`) schedules it again when a post is waiting and nothing is scheduled, and so does Social starting again after a pause.
+  - Updating sites: schema 2 removes the tick when nothing is waiting (`Schema::upgrade_steps()`).
+- When the host switches Social off (mode `off`: switched off, or the license paused), Social removes its cron events. Data is kept.
+- With a `pre_schedule_event` filter that refuses the tick, nothing breaks: the tick is simply never scheduled.
+### Changed
+- Loader version 0.2.7.
+- Tests: `TickScheduleTest`.
+
+## 0.2.6
 ### Fixed
 - Connect › "Choose what WPBot may do": the Master-only choices (for example "Answer comments in the Inbox") never showed, because the screen checked `has_action( 'qcld_wpbot_social_pro/loaded' )` instead of `did_action()`. Reported by the WPBOT.PRO website session.
 - Telegram: bots connected in ChatBot › Channels weren't shared with Social, which read only the old add-on option `tg_access_token`. `Connector::chatbot_telegram_token()` now asks the ChatBot module first, through the filter `qcld_wpbot_chat/telegram_bot_token` (server side only), and falls back to the old option.
