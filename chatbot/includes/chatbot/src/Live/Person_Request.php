@@ -1,0 +1,194 @@
+<?php
+/**
+ * A visitor asks for a person (owner's spec, 3 December 2026, from the WPBOT.PRO website session).
+ *
+ * One pattern finds the request, whether or not live chat is on and in every handoff mode. When
+ * someone can take the chat (live chat on and an agent available), the live chat offer works as
+ * before (Escalation). When nobody can, the bot says so at once and shows the buttons the owner
+ * chose for "When the bot isn't sure, show these buttons" (else "Leave a message"); a message that
+ * only asks for a person gets this instead of an AI or product search answer
+ * (`wp_ajax(_nopriv)_qcld_wpbot_chat_person_request`), and a message that also asks a question
+ * gets its answer with the buttons under it (Escalation::reply_extras()).
+ *
+ * @package wpbot-chatbot
+ */
+
+namespace QuantumCloud\Chatbot\Live;
+
+use QuantumCloud\Chatbot\Settings\Options;
+use QuantumCloud\Chatbot\Settings\Ui_Texts;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Requests for a person.
+ */
+final class Person_Request {
+
+	/**
+	 * AJAX action of the chat scripts.
+	 */
+	const ACTION = 'qcld_wpbot_chat_person_request';
+
+	/**
+	 * Words around a request that are not a question of their own.
+	 */
+	const FILLER = array( 'i', 'id', "i'd", 'im', "i'm", 'want', 'wanna', 'need', 'would', 'like', 'to', 'please', 'pls', 'can', 'could', 'may', 'let', 'me', 'connect', 'get', 'put', 'through', 'talk', 'speak', 'chat', 'with', 'a', 'an', 'the', 'your', 'some', 'someone', 'somebody', 'person', 'people', 'human', 'humans', 'real', 'live', 'agent', 'agents', 'operator', 'representative', 'rep', 'staff', 'support', 'team', 'customer', 'service', 'now', 'right', 'just', 'hi', 'hello', 'hey', 'there', 'thanks', 'thank', 'you', 'is', 'anyone', 'anybody', 'available', 'actual', 'not', 'bot', 'robot', 'no', 'yes', 'ok', 'okay', 'instead' );
+
+	/**
+	 * Hooks.
+	 *
+	 * @return void
+	 */
+	public static function init() {
+		add_action( 'wp_ajax_' . self::ACTION, array( __CLASS__, 'ajax' ) );
+		add_action( 'wp_ajax_nopriv_' . self::ACTION, array( __CLASS__, 'ajax' ) );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'script_data' ), 9999 );
+	}
+
+	/**
+	 * The pattern for the hosts' chat script (handle qcld-wp-chatbot-plugin), so a filtered pattern
+	 * applies in the browser too. The script keeps a copy of the default for when this is missing.
+	 *
+	 * @return void
+	 */
+	public static function script_data() {
+		if ( wp_script_is( 'qcld-wp-chatbot-plugin', 'registered' ) ) {
+			wp_add_inline_script( 'qcld-wp-chatbot-plugin', 'window.qcldWpbotPersonRequest = ' . wp_json_encode( self::js_pattern() ) . ';', 'before' );
+		}
+	}
+
+	/**
+	 * The pattern that finds a visitor asking for a person (lower-case text). The filter
+	 * `qcld_wpbot_chat/person_request_pattern` changes it.
+	 *
+	 * @return string Regular expression.
+	 */
+	public static function pattern() {
+		$pattern = '/\b(talk|speak|chat|connect me)\s+(to|with)\s+(a |an |the |your |some )?(real |live )?(person|human|agent|operator|representative|someone|somebody|staff|support team|support|customer service)\b'
+			. '|\b(real|live)\s+(person|human|agent|operator|chat)\b'
+			. '|\b(need|want)\s+(a |an )?(human|person|agent|operator|representative)\b'
+			. '|\bsomeone real\b'
+			. '|^\s*(human|agent|operator|representative|customer service|live chat)\s*[.!?]*\s*$/';
+		/**
+		 * The pattern that finds a visitor asking for a person (lower-case text).
+		 *
+		 * @param string $pattern Regular expression.
+		 */
+		return (string) apply_filters( 'qcld_wpbot_chat/person_request_pattern', $pattern );
+	}
+
+	/**
+	 * Whether a message asks for a person.
+	 *
+	 * @param string $text Message.
+	 * @return bool
+	 */
+	public static function asks( $text ) {
+		$text = strtolower( trim( wp_strip_all_tags( (string) $text ) ) );
+		if ( '' === $text ) {
+			return false;
+		}
+		return (bool) @preg_match( self::pattern(), $text ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A filtered pattern may be invalid.
+	}
+
+	/**
+	 * Whether a message only asks for a person (no question of its own): "Can I talk to a person?",
+	 * "I want a real agent please". "Can a person tell me the price of the blue mug?" also asks
+	 * something else.
+	 *
+	 * @param string $text Message.
+	 * @return bool
+	 */
+	public static function only_asks( $text ) {
+		if ( ! self::asks( $text ) ) {
+			return false;
+		}
+		$words = preg_split( '/[^a-z\']+/', strtolower( (string) $text ), -1, PREG_SPLIT_NO_EMPTY );
+		$rest  = array_diff( (array) $words, self::FILLER );
+		return count( $rest ) <= 1;
+	}
+
+	/**
+	 * Whether nobody can take the chat now: live chat is off, or no agent is available.
+	 *
+	 * @return bool
+	 */
+	public static function nobody_available() {
+		$nobody = ! Live::enabled() || ! Routing::available();
+		/**
+		 * Whether nobody can take a chat now (the bot then shows the handoff buttons).
+		 *
+		 * @param bool $nobody Default.
+		 */
+		return (bool) apply_filters( 'qcld_wpbot_chat/nobody_available', $nobody );
+	}
+
+	/**
+	 * The reply when nobody can take the chat: a short line and the owner's handoff buttons, else
+	 * "Leave a message" (not when the owner switched the email form off).
+	 *
+	 * @return string HTML.
+	 */
+	public static function away_html() {
+		$buttons = \QuantumCloud\Chatbot\Legacy\Ai_Bridge::handoff_html();
+		if ( '' === $buttons && ! Options::on( 'disable_wp_chatbot_feedback' ) ) {
+			$buttons = '<div class="qcld-wpbot-handoff"><span class="qcld-chatbot-suggest-email">' . esc_html( Ui_Texts::get( 'leave_message' ) ) . '</span></div>';
+		}
+		return '<div class="qcld-wpbot-live-offer qcld-wpbot-live-offline qcld-wpbot-nobody"><p class="qcld-wpbot-live-offer-title">' . esc_html( Ui_Texts::get( 'nobody_available' ) ) . '</p>' . $buttons . '</div>';
+	}
+
+	/**
+	 * The reply to a message that only asks for a person while nobody can take the chat; '' when
+	 * the chat goes on as usual (someone is available, or the message asks more).
+	 *
+	 * @param string $text Message.
+	 * @return string HTML.
+	 */
+	public static function reply_for( $text ) {
+		return self::only_asks( $text ) && self::nobody_available() ? self::away_html() : '';
+	}
+
+	/**
+	 * The chat scripts ask here before their keyword steps (product search, site search, AI).
+	 *
+	 * @return void
+	 */
+	public static function ajax() {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- A public chat request; full-page caches serve expired nonces. It only reads settings.
+		$text     = isset( $_POST['text'] ) ? sanitize_textarea_field( wp_unslash( $_POST['text'] ) ) : '';
+		$question = isset( $_POST['question'] ) ? sanitize_textarea_field( wp_unslash( $_POST['question'] ) ) : '';
+		// phpcs:enable
+		$html = self::reply_for( mb_substr( $text, 0, 500 ) );
+		if ( '' !== $html && '' !== trim( $question ) && ! self::asks( $question ) ) {
+			// The question the bot did not help with goes to Train, as for other requests for a person.
+			/** This action is documented in src/Conversation/Steps/Ai_Step.php */
+			do_action( 'qcld_wpbot_chat/knowledge_gap', mb_substr( trim( $question ), 0, 500 ), 'handoff', null );
+		}
+		wp_send_json(
+			array(
+				'handled' => '' !== $html,
+				'html'    => '' !== $html ? wp_kses_post( $html ) : '',
+			)
+		);
+	}
+
+	/**
+	 * The pattern for the chat scripts (JavaScript RegExp source and flags).
+	 *
+	 * @return array { source, flags }
+	 */
+	public static function js_pattern() {
+		$pattern = self::pattern();
+		if ( ! preg_match( '#^/(.*)/([a-z]*)$#s', $pattern, $m ) ) {
+			return array(
+				'source' => '',
+				'flags'  => '',
+			);
+		}
+		return array(
+			'source' => $m[1],
+			'flags'  => false !== strpos( $m[2], 'i' ) ? 'i' : '',
+		);
+	}
+}

@@ -518,6 +518,8 @@ final class Ai_Client {
 			$system = trim( $prompt . ( ! empty( $args['context'] ) ? "\n\n" . (string) $args['context'] : '' ) );
 			// What the AI may answer (one setting for every provider).
 			$system = Answer_Scope::apply( $system );
+			// The business's strict rules come last, so they win (support ticket 6515).
+			$system = Strict_Rules::apply( $system );
 		}
 		$options = array( 'json' => ! empty( $args['json'] ) );
 		if ( null !== $settings['temperature'] ) {

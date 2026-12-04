@@ -22,6 +22,7 @@ use QuantumCloud\Chatbot\Ai\Prompt_Presets;
 use QuantumCloud\Chatbot\Ai\Provider_Settings;
 use QuantumCloud\Chatbot\Ai\Routing;
 use QuantumCloud\Chatbot\Ai\Safe_Answer;
+use QuantumCloud\Chatbot\Ai\Strict_Rules;
 use QuantumCloud\Chatbot\Conversation\Steps\Knowledge_Step;
 use QuantumCloud\Chatbot\RateLimit\Role_Limits;
 
@@ -906,7 +907,8 @@ JS
 			echo '<button type="button" class="qcwp-tab qcwp-preset" data-text="' . esc_attr( $preset['text'] ) . '">' . esc_html( $preset['label'] ) . '</button>';
 		}
 		echo '</div>';
-		echo '<label class="qcwp-label" for="qcwp-instructions">' . esc_html__( 'Extra instructions', 'chatbot' ) . '</label><textarea class="qcwp-textarea" rows="3" id="qcwp-instructions" name="instructions" placeholder="' . esc_attr__( 'For example: Always answer in Spanish. Keep answers under 80 words.', 'chatbot' ) . '">' . esc_textarea( $set['instructions'] ) . '</textarea><p class="qcwp-help">' . esc_html__( 'Added to the system prompt. Visitors never see it.', 'chatbot' ) . '</p></div>';
+		echo '<label class="qcwp-label" for="qcwp-instructions">' . esc_html__( 'Extra instructions', 'chatbot' ) . '</label><textarea class="qcwp-textarea" rows="3" id="qcwp-instructions" name="instructions" placeholder="' . esc_attr__( 'For example: Always answer in Spanish. Keep answers under 80 words.', 'chatbot' ) . '">' . esc_textarea( $set['instructions'] ) . '</textarea><p class="qcwp-help">' . esc_html__( 'Added to the system prompt. Visitors never see it.', 'chatbot' ) . '</p>';
+		echo '<label class="qcwp-label" for="qcwp-strict-rules">' . esc_html__( 'Strict rules', 'chatbot' ) . '</label><textarea class="qcwp-textarea" rows="4" id="qcwp-strict-rules" name="strict_rules" maxlength="' . esc_attr( (string) Strict_Rules::MAX ) . '" placeholder="' . esc_attr__( "Never quote prices; send people to the quote form.\nAlways answer in British English.", 'chatbot' ) . '">' . esc_textarea( Strict_Rules::saved() ) . '</textarea><p class="qcwp-help">' . esc_html__( 'One rule per line. They come last in the AI\'s instructions, so they win over the system prompt, the extra instructions and WPBot\'s built-in rules. Visitors never see them. Each language can have its own in the Language Center.', 'chatbot' ) . '</p></div>';
 
 		$scope = Answer_Scope::scope();
 		$help  = Answer_Scope_Field::help();
@@ -918,8 +920,21 @@ JS
 		echo '<div class="qcwp-two"><div><label class="qcwp-label" for="qcwp-contact">' . esc_html__( 'Contact details for "not sure" answers', 'chatbot' ) . '</label><input type="text" class="qcwp-input" id="qcwp-contact" name="contact" value="' . esc_attr( (string) get_option( Answer_Scope::CONTACT_OPTION, '' ) ) . '" placeholder="' . esc_attr__( 'Email, phone or contact page link', 'chatbot' ) . '"><p class="qcwp-help">' . esc_html__( 'Leave empty to use your Business Context.', 'chatbot' ) . '</p></div>';
 		echo '<div><label class="qcwp-label" for="qcwp-decline">' . esc_html__( 'Message for questions outside your business', 'chatbot' ) . '</label><input type="text" class="qcwp-input" id="qcwp-decline" name="decline" value="' . esc_attr( (string) get_option( Answer_Scope::DECLINE_OPTION, '' ) ) . '" placeholder="' . esc_attr( Answer_Scope::default_decline() ) . '"><p class="qcwp-help">' . esc_html__( 'Used with "Business only". Leave empty for the default.', 'chatbot' ) . '</p></div>';
 		echo '<div><label class="qcwp-label" for="qcwp-error">' . esc_html__( 'Message when the AI can\'t answer', 'chatbot' ) . '</label><input type="text" class="qcwp-input" id="qcwp-error" name="error_text" value="' . esc_attr( (string) get_option( 'qcld_wpbot_ai_error_text', '' ) ) . '" placeholder="' . esc_attr__( 'Sorry, I can\'t answer that right now. Please try again in a little while.', 'chatbot' ) . '"><p class="qcwp-help">' . esc_html__( 'Shown when the provider fails. Site admins still see the real error.', 'chatbot' ) . '</p></div></div>';
-		echo '<label class="qcwp-label" for="qcwp-not-sure-reply">' . esc_html__( 'Reply when the bot isn\'t sure', 'chatbot' ) . '</label><textarea class="qcwp-textarea" rows="4" id="qcwp-not-sure-reply" name="not_sure_reply" maxlength="' . esc_attr( (string) Safe_Answer::REPLY_MAX ) . '" placeholder="' . esc_attr__( "We don't have that detail on our website yet.\n\nOur team will gladly help: call us or send a message through our contact page.", 'chatbot' ) . '">' . esc_textarea( Safe_Answer::saved_reply() ) . '</textarea>';
-		echo '<p class="qcwp-help">' . esc_html__( 'Shown instead of the AI\'s own "I\'m not sure" answer, word for word. Leave empty to let the AI say it in its own words. A blank line starts a new paragraph; links and bold text work in Markdown, for example [Request a quote](https://example.com/quote) or **Call us**. Each language can have its own in the Language Center.', 'chatbot' ) . '</p>';
+		echo '<label class="qcwp-label" for="qcwp-not-sure-reply">' . esc_html__( 'Reply when the bot isn\'t sure', 'chatbot' ) . '</label>';
+		// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+		echo Md_Toolbar::field(
+			array(
+				'id'          => 'qcwp-not-sure-reply',
+				'name'        => 'not_sure_reply',
+				'class'       => 'qcwp-textarea',
+				'rows'        => 8,
+				'maxlength'   => Safe_Answer::REPLY_MAX,
+				'value'       => Safe_Answer::saved_reply(),
+				'placeholder' => __( "We don't have that detail on our website yet.\n\nOur team will gladly help: call us or send a message through our contact page.", 'chatbot' ),
+			)
+		);
+		// phpcs:enable
+		echo '<p class="qcwp-help">' . esc_html__( 'Shown instead of the AI\'s own "I\'m not sure" answer, word for word. Leave empty to let the AI say it in its own words. Use the buttons for bold text, links, lists and paragraphs (they write Markdown, for example **Call us** or [Request a quote](https://example.com/quote)). Each language can have its own in the Language Center.', 'chatbot' ) . '</p>';
 		$items = Safe_Answer::menu_items();
 		if ( $items ) {
 			$chosen = wp_list_pluck( Safe_Answer::handoff(), 'label' );
@@ -1215,6 +1230,9 @@ JS
 		update_option( Answer_Scope::DECLINE_OPTION, mb_substr( sanitize_textarea_field( isset( $post['decline'] ) ? (string) $post['decline'] : '' ), 0, 500 ) );
 		if ( isset( $post['not_sure_reply'] ) ) {
 			Safe_Answer::save_reply( (string) $post['not_sure_reply'] );
+		}
+		if ( isset( $post['strict_rules'] ) ) {
+			Strict_Rules::save( (string) $post['strict_rules'] );
 		}
 		update_option( 'qcld_wpbot_ai_error_text', mb_substr( sanitize_text_field( isset( $post['error_text'] ) ? (string) $post['error_text'] : '' ), 0, 500 ), false );
 		update_option( Knowledge_Step::CITATIONS_OPTION, empty( $post['citations'] ) ? '0' : '1', false );

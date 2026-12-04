@@ -134,7 +134,7 @@ if ( 'embedded' === $data['context'] ) {
 				<?php endif; ?>
 				<div id="wp-chatbot-editor-container" class="wp-chatbot-editor-container qcw-composer">
 					<label for="wp-chatbot-editor" class="qcw-sr"><?php echo esc_html__( 'Message', 'chatbot' ); ?></label>
-					<textarea id="wp-chatbot-editor" class="wp-chatbot-editor" rows="1" placeholder="<?php echo esc_attr( $data['placeholder'] ); ?>"></textarea>
+					<textarea id="wp-chatbot-editor" class="wp-chatbot-editor" rows="1" maxlength="<?php echo esc_attr( (string) \QuantumCloud\Chatbot\Conversation\Message_Limit::get() ); ?>" placeholder="<?php echo esc_attr( $data['placeholder'] ); ?>"></textarea>
 					<?php if ( $qcw_guide['ghost'] ) : ?>
 						<div class="qcw-ghost" aria-hidden="true"></div>
 					<?php endif; ?>

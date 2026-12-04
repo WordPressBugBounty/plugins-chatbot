@@ -53,6 +53,7 @@
 			saved: 'Chat saved as a text file',
 			you: 'You',
 			more: 'More options',
+			shortened: 'Your message was shortened to %d characters.',
 		},
 		window.qcwStrings || {}
 	);
@@ -158,10 +159,32 @@
 		}
 
 		/* ---------- message box ---------- */
+		// Maximum message length (website session, 3 December 2026): the box stops at it, a counter shows
+		// in the last 10%, and a short note says when pasted text was cut. The server trims to it too.
+		var maxLen = editor ? parseInt( ( window.qcwData || {} ).max, 10 ) || parseInt( editor.getAttribute( 'maxlength' ), 10 ) || 0 : 0;
+		var counter = null;
+		if ( editor && maxLen > 0 ) {
+			editor.setAttribute( 'maxlength', String( maxLen ) );
+			counter = document.createElement( 'span' );
+			counter.className = 'qcw-count';
+			counter.setAttribute( 'aria-live', 'polite' );
+			counter.hidden = true;
+			editor.parentNode.appendChild( counter );
+		}
+		function count() {
+			if ( ! counter ) {
+				return;
+			}
+			var n = editor.value.length;
+			var show = n >= Math.floor( maxLen * 0.9 );
+			counter.hidden = ! show;
+			counter.textContent = show ? n + ' / ' + maxLen : '';
+		}
 		function size() {
 			if ( ! editor ) {
 				return;
 			}
+			count();
 			var box = editor.parentNode;
 			// Hidden (window closed) or empty: back to the stylesheet's one-line height and one row.
 			if ( '' === editor.value || null === editor.offsetParent ) {
@@ -209,6 +232,26 @@
 				size();
 				hideTip();
 			} );
+			if ( maxLen > 0 ) {
+				editor.addEventListener( 'paste', function ( e ) {
+					var data = e.clipboardData || window.clipboardData;
+					var text = data ? data.getData( 'text' ) : '';
+					var replaced = ( editor.selectionEnd || 0 ) - ( editor.selectionStart || 0 );
+					if ( text && editor.value.length - replaced + text.length > maxLen ) {
+						setTimeout( function () {
+							toast( String( T.shortened ).replace( '%d', String( maxLen ) ) );
+							size();
+						}, 0 );
+					}
+				} );
+				// The conversation script empties the box without an input event.
+				var send = root.querySelector( '#wp-chatbot-send-message' );
+				if ( send ) {
+					send.addEventListener( 'click', function () {
+						setTimeout( size, 0 );
+					} );
+				}
+			}
 			size();
 		}
 

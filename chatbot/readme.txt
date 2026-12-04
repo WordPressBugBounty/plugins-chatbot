@@ -4,7 +4,7 @@ Donate link: https://www.wpbot.pro/
 Tags: chatbot, AI chatbot, AI marketing, SEO analyzer, social media marketing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 9.7
+Stable tag: 9.8
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -340,6 +340,14 @@ Some parts of the plugin's features and code were inspired by other people's wor
 24. The Chat window menu.
 
 == Changelog ==
+
+= 9.8 =
+# Added Strict rules (AI / Settings > Answers): one rule per line that the AI always follows.
+# Added a formatting toolbar for "Reply when the bot isn't sure", and the bot spots more "not sure" answers.
+# Added a maximum message length for visitors (Customize ChatBot Design > Message box, 1,000 characters by default).
+# Added an email typed in the chat is saved as a lead, and your team gets the conversation by email.
+# Changed a visitor who asks for a person gets your contact buttons right away, since WPBot Free has no live chat.
+# Fixed the knowledge base reads pages built with page builders and shortcodes.
 
 = 9.7 =
 # Removed Automator completely: its files are no longer included, and after the update its workflows, email templates, logs, tables and settings are deleted.

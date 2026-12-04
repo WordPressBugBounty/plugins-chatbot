@@ -185,6 +185,12 @@ final class Kb_Sources {
 			return array( 'id' => (string) $post_id );
 		}
 		$text = wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) );
+		// Pages built with a page builder or shortcodes: their text only exists once rendered
+		// (Kb_Render: rendered in PHP, else the published page's main content; cached).
+		$rendered = Kb_Render::needs_render( (string) $post->post_content, $text ) ? Kb_Render::html( $post, $text ) : '';
+		if ( '' !== $rendered ) {
+			$text = trim( (string) preg_replace( '/[ \t]+/', ' ', wp_strip_all_tags( preg_replace( '#<(br|/p|/div|/h[1-6]|/li|/tr|/section)\b[^>]*>#i', "$0\n", $rendered ) ) ) );
+		}
 		if ( '' !== trim( (string) $post->post_excerpt ) ) {
 			$text = wp_strip_all_tags( $post->post_excerpt ) . "\n\n" . $text;
 		}
@@ -213,7 +219,7 @@ final class Kb_Sources {
 		);
 		// Heading-aware chunks when the post has headings: the same text, with its HTML. Text a host
 		// added after the post's own text (product data, custom fields) follows as a last paragraph.
-		$html = strip_shortcodes( (string) $post->post_content );
+		$html = '' !== $rendered ? $rendered : strip_shortcodes( (string) $post->post_content );
 		if ( 1 === preg_match( '/<h[1-4][\s>]/i', $html ) && 0 === strpos( $text, $base ) ) {
 			$excerpt      = trim( (string) $post->post_excerpt );
 			$extra        = trim( (string) substr( $text, strlen( $base ) ) );

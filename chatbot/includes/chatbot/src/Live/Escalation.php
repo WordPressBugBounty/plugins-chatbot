@@ -162,7 +162,7 @@ final class Escalation {
 		if ( $not_sure ) {
 			++$c['not_sure'];
 		}
-		$asks   = 'bot_first' === $s['mode'] && (bool) preg_match( self::REQUEST, (string) $text );
+		$asks   = 'bot_first' === $s['mode'] && ( (bool) preg_match( self::REQUEST, (string) $text ) || Person_Request::asks( (string) $text ) );
 		$reason = '';
 		if ( 'bot_first' === $s['mode'] && self::topic( (string) $text, $s['topics'] ) ) {
 			$reason = 'topic';
@@ -309,7 +309,18 @@ final class Escalation {
 	 */
 	public static function reply_extras( $extra, $reply, $request ) {
 		$session = isset( $request['session'] ) ? (string) $request['session'] : '';
-		$reason  = self::record( $session, isset( $request['text'] ) ? (string) $request['text'] : '', ! empty( $reply->data['not_sure'] ) );
+		$text    = isset( $request['text'] ) ? (string) $request['text'] : '';
+		// A request for a person while nobody can take the chat (live chat off, or no agent
+		// available): say so at once with the owner's handoff buttons, in every mode and without
+		// "deflect once", since there is nobody to hand over to (owner, 3 December 2026).
+		if ( ( preg_match( self::REQUEST, $text ) || Person_Request::asks( $text ) ) && Person_Request::nobody_available() ) {
+			if ( Live::enabled() ) {
+				// Keep the counts.
+				self::record( $session, '', ! empty( $reply->data['not_sure'] ) );
+			}
+			return $extra . Person_Request::away_html();
+		}
+		$reason = self::record( $session, $text, ! empty( $reply->data['not_sure'] ) );
 		return '' === $reason ? $extra : $extra . self::offer_html( $reason );
 	}
 

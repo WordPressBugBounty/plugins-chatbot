@@ -42,7 +42,8 @@ final class String_Registry {
 	 *
 	 * @param string $key  Option key.
 	 * @param array  $args type (text|list), group, label, default (string or list), source,
-	 *                     translate (default true; false for names and addresses).
+	 *                     translate (default true; false for names and addresses), multiline
+	 *                     (default false; true: the Language Center edits it on several lines).
 	 * @return void
 	 */
 	public static function register( $key, array $args = array() ) {
@@ -63,6 +64,7 @@ final class String_Registry {
 			'source'    => isset( $args['source'] ) ? (string) $args['source'] : 'core',
 			// False for names and addresses: kept as they are in every language (AI fill skips them).
 			'translate' => ! isset( $args['translate'] ) || (bool) $args['translate'],
+			'multiline' => ! empty( $args['multiline'] ),
 		);
 	}
 

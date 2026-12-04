@@ -233,6 +233,12 @@ if ( ! class_exists( 'QCLD_WPBot_Notification_Catalog' ) ) {
 							'digest'       => true,
 							'default_freq' => 'daily',
 						),
+						'chatbot_contact_transcript' => array(
+							'label'  => __( 'Contact request from the chat (with transcript)', 'chatbot' ),
+							'to'     => $staff,
+							'files'  => array( 'includes/chatbot/src/Leads/Chat_Email_Lead.php' ),
+							'digest' => true,
+						),
 						'chatbot_callback'        => array(
 							'label'  => __( 'Call-back request (phone number)', 'chatbot' ),
 							'to'     => $staff,

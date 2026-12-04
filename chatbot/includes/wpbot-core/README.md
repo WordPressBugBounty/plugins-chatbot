@@ -103,6 +103,8 @@ Do not edit synced copies of this module inside host plugins; change it here and
 | `qcld_wpbot_core/brand` | filter | The brand: colours plus `name`, `logo`, `url` (read through `Host\Brand::name()`, `logo()`, `url()`; hosts set them in `get_brand()`) |
 | `qcld_wpbot_core/kb_post_types` | filter | Post types the knowledge base reads |
 | `qcld_wpbot_core/kb_post_text` | filter | Text of one post in the knowledge base |
+| `qcld_wpbot_core/kb_render_post` | filter | Rendering of a page-builder or shortcode post for the knowledge base: `false` keeps the saved text, a string of HTML replaces the rendering, `null` renders as usual (null\|false\|string, WP_Post, saved text) |
+| `qcld_wpbot_core/kb_render_fetch` | filter | Whether the knowledge base may fetch a post's published page now (bool $allow, WP_Post); default: admin, cron, WP-CLI or an editor's REST request |
 | `qcld_wpbot_core/kb_post_excluded` | filter | Whether a post is left out of the knowledge base ($excluded, $post); default: the post's "Leave out of the chatbot's knowledge base" box (meta `_qcld_wpbot_kb_exclude`) |
 | `qcld_wpbot_core/kb_exclude_capability` | filter | Capability needed to change a post's "Leave out of the chatbot's knowledge base" box ($capability, $post_id); default `edit_post`, checked with `current_user_can( $capability, $post_id )`. |
 | `qcld_wpbot_core/kb_sources` | filter | Other knowledge sources: id => label, count(), items( offset, limit ) |

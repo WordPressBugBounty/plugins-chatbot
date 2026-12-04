@@ -744,6 +744,9 @@ if ( ! function_exists( 'qcld_wb_chatbot_support_email' ) ) {
 		$name    = isset( $_POST['name'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['name'] ) ) ) : '';
 		$email   = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
 		$message = isset( $_POST['message'] ) ? sanitize_text_field( wp_unslash( $_POST['message'] ) ) : '';
+		// The conversation so far, from the server's saved session (owner, 3 December 2026).
+		$qcld_session    = isset( $_POST['session_id'] ) ? sanitize_text_field( wp_unslash( $_POST['session_id'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$qcld_transcript = ( '' !== $qcld_session && function_exists( 'qcld_wpbot_chat_session_transcript_html' ) ) ? qcld_wpbot_chat_session_transcript_html( $qcld_session, $name ) : '';
 		$refurl  = isset( $_POST['url'] ) ? esc_url_raw( wp_unslash( $_POST['url'] ) ) : '';
 		$subject = sanitize_text_field( get_option('qlcd_wp_chatbot_email_sub') != '' ? get_option('qlcd_wp_chatbot_email_sub') : 'Support Email from wpWBot by Client' );
 		
@@ -869,6 +872,8 @@ if ( ! function_exists( 'qcld_wb_chatbot_support_email' ) ) {
 								</tr>' : '' ) . '
 							</table>
 
+							' . ( '' !== $qcld_transcript ? '<div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-bottom: 10px;">' . esc_html__( 'Conversation', 'chatbot' ) . '</div><div style="margin-bottom: 25px;">' . $qcld_transcript . '</div>' : '' ) . '
+
 							<!-- Action Buttons -->
 							<div style="margin-top: 30px; text-align: center;">
 								<a href="' . $mailto_url . '" class="woobot-primary-btn" style="background-color: ' . esc_attr( $primary_color ) . '; border: 1px solid ' . esc_attr( $primary_color ) . '; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-block; box-shadow: 0 4px 12px rgba(91, 78, 150, 0.25); margin: 4px;">
@@ -922,7 +927,7 @@ if ( ! function_exists( 'qcld_wpbot_notify_new_lead' ) ) {
 			return;
 		}
 		$source = isset( $lead['source'] ) ? (string) $lead['source'] : '';
-		if ( in_array( $source, array( 'send_email', 'callback', 'ai_action', 'form', 'live_chat', 'ticket' ), true ) ) {
+		if ( in_array( $source, array( 'send_email', 'callback', 'ai_action', 'form', 'live_chat', 'ticket', 'chat_message' ), true ) ) {
 			return;
 		}
 		$email = isset( $lead['email'] ) ? sanitize_email( (string) $lead['email'] ) : '';

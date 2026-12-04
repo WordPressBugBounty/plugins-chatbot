@@ -109,10 +109,13 @@ final class Module {
 		Ai\Routing::init();
 		// The owner's own reply when the bot is not sure (a Language Center text).
 		Ai\Safe_Answer::init();
+		Ai\Strict_Rules::init();
 		// The old keyword-search "related pages" links: replaced by knowledge base source links.
 		Ai\Related_Pages::init();
 		Ai\Budget::init();
 		Ai\Site_Search_Rule::init();
+		// Maximum message length: the server trims every visitor message to it (Free and Pro).
+		Conversation\Message_Limit::init();
 		Spend\Fallback::init();
 		Spend\Spend_Screen::init();
 		RateLimit\Role_Limits::init();
@@ -128,6 +131,7 @@ final class Module {
 		Admin\Window_Settings::preview_init();
 		Window\Window::init();
 		Leads\Lead_Capture::init();
+		Leads\Chat_Email_Lead::init();
 		Window\Window_Guidance::init();
 		add_action( 'init', array( Window\Window_Theme::class, 'ensure_stored' ), 5 );
 		Legacy\Shortcodes::init();

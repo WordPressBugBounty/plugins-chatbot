@@ -285,6 +285,7 @@ final class Lead_Records {
 			'form'         => __( 'a conversational form', 'chatbot' ),
 			'store'        => __( 'the shop (back in stock or cart)', 'chatbot' ),
 			'logged_in'    => __( 'a logged-in account', 'chatbot' ),
+			'chat_message' => __( 'typed in a chat message', 'chatbot' ),
 		);
 		return isset( $labels[ $source ] ) ? $labels[ $source ] : str_replace( '_', ' ', (string) $source );
 	}

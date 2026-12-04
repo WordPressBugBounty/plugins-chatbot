@@ -53,6 +53,7 @@ final class Ui_Texts {
 		'close_suggestions'        => array( 'window_hints', 'Close suggestions' ),
 		'input_hint'               => array( 'window_hints', 'Type a question, or tap one of the suggestions.' ),
 		'got_it'                   => array( 'window_hints', 'Got it' ),
+		'message_shortened'        => array( 'window_hints', 'Your message was shortened to %d characters.' ),
 		'more_options'             => array( 'window_hints', 'More options' ),
 		'related'                  => array( 'window_hints', 'Related' ),
 		'choose_several'           => array( 'window_hints', 'You can choose more than one.' ),
@@ -64,6 +65,9 @@ final class Ui_Texts {
 		'live_offer_no'            => array( 'live_visitor', 'No thanks' ),
 		'live_away'                => array( 'live_visitor', 'Our team is away right now. Leave a message and we will reply by email.' ),
 		'leave_message'            => array( 'live_visitor', 'Leave a message' ),
+		'nobody_available'         => array( 'live_visitor', 'No one is available to chat right now. Here\'s how we can help:' ),
+		'email_lead_thanks'        => array( 'live_visitor', 'Thanks %1$s, we\'ll get back to you at %2$s.' ),
+		'email_lead_thanks_noname' => array( 'live_visitor', 'Thanks, we\'ll get back to you at %s.' ),
 		'our_team'                 => array( 'live_visitor', 'Our team' ),
 		'bot'                      => array( 'live_visitor', 'Bot' ),
 		'transcript_subject'       => array( 'live_visitor', 'Your chat with %s' ),
@@ -195,6 +199,8 @@ final class Ui_Texts {
 			'close_suggestions'        => __( 'Close suggestions', 'chatbot' ),
 			'input_hint'               => __( 'Type a question, or tap one of the suggestions.', 'chatbot' ),
 			'got_it'                   => __( 'Got it', 'chatbot' ),
+			/* translators: %d: the maximum message length in characters. */
+			'message_shortened'        => __( 'Your message was shortened to %d characters.', 'chatbot' ),
 			'more_options'             => __( 'More options', 'chatbot' ),
 			'related'                  => __( 'Related', 'chatbot' ),
 			'choose_several'           => __( 'You can choose more than one.', 'chatbot' ),
@@ -207,6 +213,11 @@ final class Ui_Texts {
 			'live_offer_no'            => __( 'No thanks', 'chatbot' ),
 			'live_away'                => __( 'Our team is away right now. Leave a message and we will reply by email.', 'chatbot' ),
 			'leave_message'            => __( 'Leave a message', 'chatbot' ),
+			'nobody_available'         => __( 'No one is available to chat right now. Here\'s how we can help:', 'chatbot' ),
+			/* translators: 1: the visitor's name, 2: their email address. */
+			'email_lead_thanks'        => __( 'Thanks %1$s, we\'ll get back to you at %2$s.', 'chatbot' ),
+			/* translators: %s: the visitor's email address. */
+			'email_lead_thanks_noname' => __( 'Thanks, we\'ll get back to you at %s.', 'chatbot' ),
 			'our_team'                 => __( 'Our team', 'chatbot' ),
 			'bot'                      => __( 'Bot', 'chatbot' ),
 			/* translators: %s: website name. */
@@ -270,6 +281,8 @@ final class Ui_Texts {
 			'close_suggestions'        => __( 'Close button of those suggestions', 'chatbot' ),
 			'input_hint'               => __( 'Hint for first-time visitors', 'chatbot' ),
 			'got_it'                   => __( 'Close the hint', 'chatbot' ),
+			/* translators: stays as is: %d is a placeholder in the label. */
+			'message_shortened'        => __( 'A pasted message was too long and was cut (%d = maximum length)', 'chatbot' ),
 			'more_options'             => __( 'Button after related answers', 'chatbot' ),
 			'related'                  => __( 'Related questions title', 'chatbot' ),
 			'choose_several'           => __( 'Under questions with several answers', 'chatbot' ),
@@ -282,6 +295,11 @@ final class Ui_Texts {
 			'live_offer_no'            => __( 'Decline a live chat', 'chatbot' ),
 			'live_away'                => __( 'When nobody is online', 'chatbot' ),
 			'leave_message'            => __( 'Button when nobody is online', 'chatbot' ),
+			'nobody_available'         => __( 'A visitor asks for a person and nobody can take the chat', 'chatbot' ),
+			/* translators: stays as is: %1$s and %2$s are placeholders in the label. */
+			'email_lead_thanks'        => __( 'A visitor typed their email in the chat (%1$s = name, %2$s = email)', 'chatbot' ),
+			/* translators: stays as is: %s is a placeholder in the label. */
+			'email_lead_thanks_noname' => __( 'The same, when the name is not known (%s = email)', 'chatbot' ),
 			'our_team'                 => __( 'The team\'s name in transcripts', 'chatbot' ),
 			'bot'                      => __( 'The bot\'s name in transcripts', 'chatbot' ),
 			/* translators: %s stays as is: it is a placeholder in the label. */

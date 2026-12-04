@@ -243,7 +243,7 @@ final class Rest {
 		if ( ! Limiter::hit( 'live_message' ) ) {
 			return new WP_Error( 'qcld_wpbot_live_limit', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'too_many_messages' ), array( 'status' => 429 ) );
 		}
-		$event = Conversations::message( (int) $conv['id'], 'user', (string) $request->get_param( 'text' ), 'visitor' );
+		$event = Conversations::message( (int) $conv['id'], 'user', \QuantumCloud\Chatbot\Conversation\Message_Limit::clip( (string) $request->get_param( 'text' ) ), 'visitor' );
 		if ( ! $event ) {
 			return new WP_Error( 'qcld_wpbot_live_message', \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'message_not_sent' ), array( 'status' => 400 ) );
 		}

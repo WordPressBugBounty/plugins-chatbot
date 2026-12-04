@@ -50,6 +50,10 @@ final class Answer {
 	 * @return array { session_id, paused: bool, parts: array[], source: string, reply: Reply|null }
 	 */
 	public static function respond( array $in ) {
+		// The chat's maximum message length applies to channel messages too.
+		if ( isset( $in['text'] ) && is_string( $in['text'] ) ) {
+			$in['text'] = \QuantumCloud\Chatbot\Conversation\Message_Limit::clip( $in['text'] );
+		}
 		$channel = sanitize_key( isset( $in['channel'] ) ? (string) $in['channel'] : '' );
 		$thread  = isset( $in['thread_id'] ) && '' !== (string) $in['thread_id'] ? (string) $in['thread_id'] : ( isset( $in['sender_id'] ) ? (string) $in['sender_id'] : '' );
 		$session = self::session_id( $channel, $thread );

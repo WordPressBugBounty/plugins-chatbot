@@ -80,8 +80,25 @@ final class Answer_Scope_Field {
 			</div>
 			<div style="margin-top:12px;">
 				<label for="qcld_wpbot_not_sure_reply" style="display:block;font-weight:600;"><?php esc_html_e( 'Reply when the bot isn\'t sure', 'chatbot' ); ?></label>
-				<textarea class="form-control" rows="4" id="qcld_wpbot_not_sure_reply" maxlength="<?php echo esc_attr( (string) \QuantumCloud\Chatbot\Ai\Safe_Answer::REPLY_MAX ); ?>"><?php echo esc_textarea( \QuantumCloud\Chatbot\Ai\Safe_Answer::saved_reply() ); ?></textarea>
-				<span class="description" style="display:block;color:#646970;"><?php esc_html_e( 'Shown instead of the AI\'s own "I\'m not sure" answer, word for word. Leave empty to let the AI say it in its own words. A blank line starts a new paragraph; links and bold text work in Markdown, for example [Request a quote](https://example.com/quote) or **Call us**. Each language can have its own in the Language Center.', 'chatbot' ); ?></span>
+				<?php
+				// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+				echo Md_Toolbar::field(
+					array(
+						'id'        => 'qcld_wpbot_not_sure_reply',
+						'class'     => 'form-control',
+						'rows'      => 8,
+						'maxlength' => \QuantumCloud\Chatbot\Ai\Safe_Answer::REPLY_MAX,
+						'value'     => \QuantumCloud\Chatbot\Ai\Safe_Answer::saved_reply(),
+					)
+				);
+				// phpcs:enable
+				?>
+				<span class="description" style="display:block;color:#646970;"><?php esc_html_e( 'Shown instead of the AI\'s own "I\'m not sure" answer, word for word. Leave empty to let the AI say it in its own words. Use the buttons for bold text, links, lists and paragraphs (they write Markdown, for example **Call us** or [Request a quote](https://example.com/quote)). Each language can have its own in the Language Center.', 'chatbot' ); ?></span>
+			</div>
+			<div style="margin-top:12px;">
+				<label for="qcld_wpbot_strict_rules" style="display:block;font-weight:600;"><?php esc_html_e( 'Strict rules', 'chatbot' ); ?></label>
+				<textarea class="form-control" rows="4" id="qcld_wpbot_strict_rules" maxlength="<?php echo esc_attr( (string) \QuantumCloud\Chatbot\Ai\Strict_Rules::MAX ); ?>"><?php echo esc_textarea( \QuantumCloud\Chatbot\Ai\Strict_Rules::saved() ); ?></textarea>
+				<span class="description" style="display:block;color:#646970;"><?php esc_html_e( 'One rule per line. They come last in the AI\'s instructions, so they win over the system prompt, the extra instructions and WPBot\'s built-in rules. Visitors never see them. Each language can have its own in the Language Center.', 'chatbot' ); ?></span>
 			</div>
 			<div style="margin-top:12px;">
 				<label style="display:block;">
@@ -117,6 +134,7 @@ final class Answer_Scope_Field {
 				body.append( 'decline', box.querySelector( '#qcld_wpbot_ai_scope_decline_text' ).value );
 				body.append( 'contact', box.querySelector( '#qcld_wpbot_ai_scope_contact' ).value );
 				body.append( 'not_sure_reply', box.querySelector( '#qcld_wpbot_not_sure_reply' ).value );
+				body.append( 'strict_rules', box.querySelector( '#qcld_wpbot_strict_rules' ).value );
 				body.append( 'citations', box.querySelector( '#qcld_wpbot_citations' ).checked ? '1' : '0' );
 				body.append( 'handoff_sent', '1' );
 				box.querySelectorAll( 'input[name="qcld_wpbot_handoff_items[]"]:checked' ).forEach( function ( el ) { body.append( 'handoff[]', el.value ); } );
@@ -218,6 +236,9 @@ final class Answer_Scope_Field {
 		update_option( Answer_Scope::CONTACT_OPTION, mb_substr( $contact, 0, 300 ) );
 		if ( isset( $_POST['not_sure_reply'] ) ) {
 			\QuantumCloud\Chatbot\Ai\Safe_Answer::save_reply( wp_unslash( $_POST['not_sure_reply'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in save_reply().
+		}
+		if ( isset( $_POST['strict_rules'] ) ) {
+			\QuantumCloud\Chatbot\Ai\Strict_Rules::save( wp_unslash( $_POST['strict_rules'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in save().
 		}
 		$citations = isset( $_POST['citations'] ) && '0' === sanitize_key( wp_unslash( $_POST['citations'] ) ) ? '0' : '1';
 		update_option( \QuantumCloud\Chatbot\Conversation\Steps\Knowledge_Step::CITATIONS_OPTION, $citations, false );

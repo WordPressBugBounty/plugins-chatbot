@@ -72,21 +72,8 @@ final class Feedback_Gaps {
 	 * @return bool
 	 */
 	public static function asks_for_person( $text ) {
-		$text = strtolower( trim( (string) $text ) );
-		if ( '' === $text ) {
-			return false;
-		}
-		$pattern = '/\b(talk|speak|chat|connect me)\s+(to|with)\s+(a |an |the |your |some )?(real |live )?(person|human|agent|operator|representative|someone|somebody|staff|support team|customer service)\b'
-			. '|\b(real|live)\s+(person|human|agent|operator)\b'
-			. '|\b(need|want)\s+(a |an )?(human|person|agent|operator|representative)\b'
-			. '|^\s*(human|agent|operator|representative|customer service)\s*[.!?]*\s*$/';
-		/**
-		 * The pattern that finds a visitor asking for a person (lower-case text).
-		 *
-		 * @param string $pattern Regular expression.
-		 */
-		$pattern = (string) apply_filters( 'qcld_wpbot_chat/person_request_pattern', $pattern );
-		return (bool) @preg_match( $pattern, $text ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A filtered pattern may be invalid.
+		// One pattern for the whole chatbot (owner, 3 December 2026); its filter is unchanged.
+		return \QuantumCloud\Chatbot\Live\Person_Request::asks( $text );
 	}
 
 	/**

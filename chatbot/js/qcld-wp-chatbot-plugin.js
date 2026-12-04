@@ -171,6 +171,44 @@ function qcldPushAiContext(role, content) {
         }
     }
 
+    // A visitor asking for a person (owner, 3 December 2026). The pattern comes from the chatbot module
+    // (window.qcldWpbotPersonRequest); this copy of its default is used when the page has none.
+    function qcldAsksForPerson(msg) {
+        if (typeof msg !== 'string' || '' === msg.trim()) {
+            return false;
+        }
+        var re = null;
+        try {
+            var p = window.qcldWpbotPersonRequest;
+            if (p && p.source) {
+                re = new RegExp(p.source, p.flags || '');
+            }
+        } catch (e) {
+            re = null;
+        }
+        if (!re) {
+            re = /\b(talk|speak|chat|connect me)\s+(to|with)\s+(a |an |the |your |some )?(real |live )?(person|human|agent|operator|representative|someone|somebody|staff|support team|support|customer service)\b|\b(real|live)\s+(person|human|agent|operator|chat)\b|\b(need|want)\s+(a |an )?(human|person|agent|operator|representative)\b|\bsomeone real\b|^\s*(human|agent|operator|representative|customer service|live chat)\s*[.!?]*\s*$/;
+        }
+        return re.test(msg.toLowerCase().trim());
+    }
+
+    // An email address typed in free chat (owner, 3 December 2026): the module saves the lead, thanks
+    // the visitor and emails staff the transcript.
+    function qcldTypedEmail(msg) {
+        return typeof msg === 'string' && /[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i.test(msg);
+    }
+
+    // The visitor's question before this message (it goes to Train when they ask for a person).
+    function qcldPreviousQuestion(msg) {
+        var ctx = (typeof globalwpw !== 'undefined' && globalwpw.aiContext) ? globalwpw.aiContext : [];
+        for (var i = ctx.length - 1; i >= 0; i--) {
+            if (ctx[i] && 'user' === ctx[i].role && ctx[i].content && ctx[i].content !== msg) {
+                return ctx[i].content;
+            }
+        }
+        return '';
+    }
+
     function qcldIsAiFormInProgress() {
         if (typeof globalwpw !== 'undefined' && (globalwpw.active_ai_action || globalwpw.qcld_ai_form_persisted_state)) {
             return true;
@@ -1675,7 +1713,7 @@ function qcldPushAiContext(role, content) {
                 }
             }else if(globalwpw.wildCard==1 && globalwpw.supportStep=='message'){
                 var supportEmail = globalwpw.shopperEmail || wpwKits.storedEmail();
-                var data = {'action':'qcld_wb_chatbot_support_email','name':globalwpw.hasNameCookie,'email':supportEmail,'message':msg,'url':window.location.href,'nonce':globalwpw.settings.obj.ajax_nonce};
+                var data = {'action':'qcld_wb_chatbot_support_email','session_id':localStorage.getItem('botsessionid')||'','name':globalwpw.hasNameCookie,'email':supportEmail,'message':msg,'url':window.location.href,'nonce':globalwpw.settings.obj.ajax_nonce};
                 wpwKits.ajax(data).done(function (response) {
                     var json=$.parseJSON(response);
                     var orPhoneSuggest='';
@@ -2581,6 +2619,46 @@ function qcldPushAiContext(role, content) {
             return index;
         },
         bot:function(msg){
+            // An email address typed in free chat (not a lead step, form or AI Action): the module saves the
+            // lead and thanks the visitor once per session and address; staff get the transcript a few minutes
+            // later. The message goes to no AI and no keyword step (owner, 3 December 2026).
+            if(!globalwpw.emailChecked && qcldTypedEmail(msg) && (!globalwpw.wildCard || globalwpw.wildCard==0) && !localStorage.getItem('default_asking_email') && !localStorage.getItem('default_asking_phone') && !qcldIsAiFormInProgress()){
+                var emailMsg = msg;
+                var goOnEmail = function(){
+                    globalwpw.emailChecked = true;
+                    wpwAction.bot(emailMsg);
+                    globalwpw.emailChecked = false;
+                };
+                wpwKits.ajax({'action':'qcld_wpbot_chat_email_lead','text':msg,'session_id':localStorage.getItem('botsessionid')||'','url':window.location.href,'name':localStorage.getItem('shopper')||''}).done(function(r){
+                    try { r = typeof r === 'string' ? JSON.parse(r) : r; } catch(e){ r = null; }
+                    if(r && r.handled && r.html){
+                        wpwMsg.single(r.html);
+                        return;
+                    }
+                    goOnEmail();
+                }).fail(goOnEmail);
+                return;
+            }
+            // A request for a person: WPBot Free has no live chat, so the module answers with "No one is
+            // available" and the owner's handoff buttons before Simple Text Responses, site search or the
+            // AI (owner, 3 December 2026). A message that also asks a question goes on as usual.
+            if(!globalwpw.personChecked && qcldAsksForPerson(msg)){
+                var personMsg = msg;
+                var goOn = function(){
+                    globalwpw.personChecked = true;
+                    wpwAction.bot(personMsg);
+                    globalwpw.personChecked = false;
+                };
+                wpwKits.ajax({'action':'qcld_wpbot_chat_person_request','text':msg,'question':qcldPreviousQuestion(msg)}).done(function(r){
+                    try { r = typeof r === 'string' ? JSON.parse(r) : r; } catch(e){ r = null; }
+                    if(r && r.handled && r.html){
+                        wpwMsg.single(r.html);
+                        return;
+                    }
+                    goOn();
+                }).fail(goOn);
+                return;
+            }
             var simple_response_intent = globalwpw.settings.obj.simple_response_intent;
             if(simple_response_intent.length>0){
                 simple_response_intent = jQuery.map(simple_response_intent, function(n,i){return n.toLowerCase();});

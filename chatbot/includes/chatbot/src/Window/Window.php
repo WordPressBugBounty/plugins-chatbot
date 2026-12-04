@@ -101,6 +101,7 @@ final class Window {
 		return array(
 			'click' => function_exists( 'rest_url' ) ? esc_url_raw( rest_url( \QuantumCloud\Chatbot\Rest\Routes::NS . '/window/click' ) ) : '',
 			'page'  => function_exists( 'get_queried_object_id' ) ? (int) get_queried_object_id() : 0,
+			'max'   => \QuantumCloud\Chatbot\Conversation\Message_Limit::get(),
 		);
 	}
 
@@ -130,6 +131,7 @@ final class Window {
 			'saved'      => \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'chat_saved' ),
 			'you'        => \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'you' ),
 			'more'       => \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'more_options' ),
+			'shortened'  => \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'message_shortened' ),
 		);
 	}
 

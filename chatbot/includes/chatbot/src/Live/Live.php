@@ -29,6 +29,7 @@ final class Live {
 		add_action( 'admin_init', array( __CLASS__, 'install' ) );
 		add_action( Channels::HOOK, array( Channels::class, 'dispatch' ) );
 		Escalation::init();
+		Person_Request::init();
 		Assistant::init();
 		Push::init();
 	}

@@ -22,7 +22,7 @@ final class Leads {
 	/**
 	 * Where in the chat a lead can come from (the optional "source" of qcld_wpbot_chat/lead_captured).
 	 */
-	const SOURCES = array( 'greeting', 'chat_form', 'after_help', 'thumbs_up', 'email_answer', 'transcript', 'exit_survey', 'subscription', 'send_email', 'callback', 'live_chat', 'ai_action', 'form', 'store', 'ticket' );
+	const SOURCES = array( 'greeting', 'chat_form', 'after_help', 'thumbs_up', 'email_answer', 'transcript', 'exit_survey', 'subscription', 'send_email', 'callback', 'live_chat', 'ai_action', 'form', 'store', 'ticket', 'chat_message' );
 
 	/**
 	 * Consent of a lead (pure): "marketing" only when the visitor asked to subscribe or ticked the

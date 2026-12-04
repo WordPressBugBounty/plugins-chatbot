@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.67.6 (Maximum message length)
+
+Website session, 3 December 2026 (wpbot.pro session 45466: "Can I limit the character amount that user can paste in the chatbot?"). Before this, the message box had no limit and neither did the server.
+
+- New setting **Maximum message length (characters)**: ChatBot → Settings → Appearance → Customize ChatBot Design, under the chat window designer ("Message box"). Default 1,000; from 50 to 10,000; WPBot Free and Pro. Option `qcld_wpbot_chat_max_message_length` (removed on uninstall with the other `qcld_wpbot_chat_*` options), filter `qcld_wpbot_chat/max_message_length`.
+- **Message box:** `maxlength` on `#wp-chatbot-editor`, so typing and pasting stop at the limit. In the last 10% a small counter shows, for example "180 / 200". Pasted text that was cut shows "Your message was shortened to %d characters." (Language Center text `message_shortened`, chat window hints).
+- **Server** (`Conversation\Message_Limit`): every visitor message is trimmed to the limit before anything else runs.
+  - The hosts' chat AJAX actions, at `admin_init` priority 0 before any `wp_ajax_` handler: AI answers and streaming for every provider, site search, product search, Dialogflow, conversational form answers, the "Leave a message" email, the person request and typed email checks. Filter `qcld_wpbot_chat/message_limit_actions`.
+  - The module's chat REST message and live chat visitor messages.
+  - Messaging channel messages (`Channels\Answer::respond()`).
+
+## 0.67.5 (One shopping/question rule for every product search)
+
+Website session, 3 December 2026: on wpbot.pro (16.2.1) "Is the Inbox menu available in WPBot Pro Wordpress Chatbot, Version 13.7.0?" and "Does WPBot support order tracking via chatbot?" got product cards.
+
+- Cause: the question rule from 30 November and 1 December (the host's `qcld_wpbot_product_search_skips()` and WPBot Pro's `Store\Search_Intent`) kept the product cards whenever a shopping word appeared anywhere in the message, before it looked at the question. "available" and "order" (as in "order tracking") are on that list, so both questions kept the cards.
+- New `Ai\Shopping_Intent` (Free and Pro): `shopping()`, `question()` and `skips_search( $text, $ai_on )` (filter `qcld_wpbot_chat/product_search_skips`). A clear shopping phrase anywhere ("do you have…", "how much is…", "price of…", "what is the price…", "where can I buy…", "in stock", "buy", "show me…" at the start) keeps the cards. A single shopping word ("available", "order", "price", "cost", "sale"…) counts only in a message of five words or fewer ("blue mug price", "Is the blue mug available?"). Otherwise a question or sentence goes to the AI while an AI answers.
+- The host's handler and WPBot Pro's store module both call this rule (their own copies stay only as the fallback for an older module).
+
+## 0.67.4 (A request for a person when nobody can take the chat; typed email leads with a transcript)
+
+Owner's specs, 3 December 2026 (from the WPBOT.PRO website session).
+
+### A visitor asks for a person and nobody can take the chat
+- New `Live\Person_Request`: one pattern for the whole chatbot (`Person_Request::asks()`; `Train\Feedback_Gaps::asks_for_person()` and Escalation use it; the filter `qcld_wpbot_chat/person_request_pattern` is unchanged), `only_asks()` (no question of its own), `nobody_available()` (live chat off, or no agent available; filter `qcld_wpbot_chat/nobody_available`) and `away_html()`.
+- Nobody available: the bot says "No one is available to chat right now. Here's how we can help:" (Language Center text `nobody_available`) with the buttons chosen under "When the bot isn't sure, show these buttons" (`Safe_Answer::handoff()`, the "Most buttons" limit), else "Leave a message" (not when the email form is off). In every handoff mode, without "deflect once".
+- A message that only asks for a person gets this at once: the hosts' chat scripts ask the new AJAX action `qcld_wpbot_chat_person_request` before product search, site search or the AI (the question before it still goes to Train as a `handoff` gap). A message that also asks a question gets its answer with the buttons under it (`Escalation::reply_extras()`).
+- Someone available: the live chat offer and "deflect once" work as before.
+- The pattern is printed for the chat script (`window.qcldWpbotPersonRequest`, before `qcld-wp-chatbot-plugin`).
+- Not in this release: the messaging channels (`Channels/Answer.php`) keep their own handover to agents; a follow-up.
+
+### A visitor types their email address in the chat
+- New `Leads\Chat_Email_Lead` and AJAX action `qcld_wpbot_chat_email_lead` (the hosts' chat scripts ask it for free chat only, not lead steps, forms or AI Actions): any valid address is saved as a lead (new source `chat_message`, contact only, not verified; rate limited), added to the session's row, and the visitor reads "Thanks {name}, we'll get back to you at {email}." (Language Center texts `email_lead_thanks`, `email_lead_thanks_noname`), once per session and address. A name is taken when it is obvious ("my name is Ann", "Best regards, Melanie") or from the chat.
+- Staff get the whole conversation by email once per session, about five minutes after the visitor's last message (scheduled `qcld_wpbot_chat_contact_transcript`, pushed back on each session save), built from the server's saved session, with the page, the date and a link to the session; Reply-To is the visitor. Recipients: the same as New lead (filter `qcld_wpbot_chat/contact_request_to`).
+- New function `qcld_wpbot_chat_session_transcript_html( $session_id, $visitor )` for the hosts' "Leave a message" email.
+- Tests: `PersonRequestTest`, `ChatEmailLeadTest`.
+
+## 0.67.3 (Strict rules; a bigger "not sure" reply with formatting)
+
+Support ticket 6515 (3 December 2026), owner's go: "The bot's responses don't follow the system prompts and extra instructions ... We want a field that we can fill in strict rules to follow"; "increase the size of the 'unsure' boxes and allow visual coding/formatting".
+- **Strict rules** (new `Ai\Strict_Rules`, Language Center text `qcld_wpbot_strict_rules`, group "AI answers"): AI Settings → Answers, under Extra instructions, and the Answer scope panel. One rule per line (bullets and numbers are taken off). Added at the very end of the system text, after the answer scope rules, as "These rules come from the business and override every instruction above", followed by one line that keeps the hidden markers (`[[NOT_SURE]]`, `[[next: …]]`) working. Not added to raw admin requests. `qcld_wpbot_chat_scope_system()` (the hosts' provider handlers) adds them last too. New filter `qcld_wpbot_chat/strict_rules`.
+- **"Reply when the bot isn't sure"**: 8 rows on both screens with a formatting toolbar (Bold, Link, List, Paragraph; new `Admin\Md_Toolbar`). The toolbar writes Markdown, so what is stored and shown stays the same safe Markdown.
+- **Language Center**: `String_Registry::register()` takes `multiline` (additive); the strict rules and the not-sure reply are multiline, so the hosts' Language Center edits them on several lines.
+- **Wider "not sure" net** (`Safe_Answer::unsure_phrases()`): "I'm unsure / uncertain / not certain", "I can't / cannot confirm / verify / say for sure", "I'm afraid I don't". The 400-character limit and `qcld_wpbot_chat/not_sure_phrases` are unchanged.
+- Tests: `StrictRulesTest`.
+
 ## 0.67.2 (Automator removed)
 
 Owner, 2 December 2026: "remove automator completely from WPBot free and pro".

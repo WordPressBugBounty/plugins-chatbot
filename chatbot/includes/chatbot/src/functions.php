@@ -31,14 +31,15 @@ if ( ! function_exists( 'qcld_wpbot_chat_modules' ) ) {
 
 if ( ! function_exists( 'qcld_wpbot_chat_scope_system' ) ) {
 	/**
-	 * An AI provider's system prompt with the answer scope rules added after it.
-	 * The hosts' provider handlers call this where they build the system prompt.
+	 * An AI provider's system prompt with the answer scope rules added after it, then the
+	 * business's strict rules last. The hosts' provider handlers call this where they build the
+	 * system prompt.
 	 *
 	 * @param string $system Saved system prompt (may be empty).
 	 * @return string
 	 */
 	function qcld_wpbot_chat_scope_system( $system ) {
-		return \QuantumCloud\Chatbot\Ai\Answer_Scope::apply( (string) $system );
+		return \QuantumCloud\Chatbot\Ai\Strict_Rules::apply( \QuantumCloud\Chatbot\Ai\Answer_Scope::apply( (string) $system ) );
 	}
 }
 
@@ -79,5 +80,19 @@ if ( ! function_exists( 'qcld_wpbot_chat_email_needs_code' ) ) {
 	 */
 	function qcld_wpbot_chat_email_needs_code( $email ) {
 		return 'all' === \QuantumCloud\Chatbot\Leads\Lead_Settings::get( 'verify_code' ) && ! \QuantumCloud\Chatbot\Visitor\Visitor::is_verified( (string) $email );
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_chat_session_transcript_html' ) ) {
+	/**
+	 * A chat session's transcript as HTML for an email, from the server's saved messages (owner,
+	 * 3 December 2026: the hosts' "Leave a message" email adds it). '' when the session has none.
+	 *
+	 * @param string $session_id Session.
+	 * @param string $visitor    The visitor's name in the transcript.
+	 * @return string
+	 */
+	function qcld_wpbot_chat_session_transcript_html( $session_id, $visitor = '' ) {
+		return \QuantumCloud\Chatbot\Leads\Chat_Email_Lead::transcript_html( (string) $session_id, (string) $visitor );
 	}
 }

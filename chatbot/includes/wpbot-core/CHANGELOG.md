@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased (Knowledge base: pages built with page builders and shortcodes)
+Customer report, 4 December 2026 (via the Customer support session): on a Divi 5 site, "Embed All Selected Sources" indexed 0 pages, because `Kb_Sources::post_item()` read the saved content with its shortcodes removed and never rendered the page. Divi 4, WPBakery and Avada keep their text inside their shortcodes (removed with their content, or left in as `[vc_row]` codes when not registered), Divi 5 keeps it in block attributes, Bricks, Oxygen and Breakdance keep it in post meta, and pages that are only a shortcode (a sitemap) were empty too. Additive: one new class, two filters, one post meta key.
+- New `Knowledge\Kb_Render`. `post_item()` renders a post when its saved text is empty or near-empty (under 80 characters), still holds unrendered `[shortcode]` codes, or is mostly shortcode or block markup (`Kb_Render::needs_render()`). Elementor's HTML copy and normal block content keep the existing path, with no extra cost.
+- Rendering: first in PHP (`do_blocks()`, then `do_shortcode()`, codes left over removed while their text stays). When that still gives under 80 characters, the published page is fetched from the site itself (`wp_safe_remote_get()`, 8 s, 2 redirects) and its main content kept: `<main>`, `#main-content`, `<article>`, `.entry-content`, `#content`, else `<body>`, without header, footer, nav, aside, scripts, styles and the chatbot's own markup.
+- The fetch only runs for published posts without a password that visitors can see (`is_post_publicly_viewable()`), and only during a sync: admin, cron, WP-CLI or an editor's REST request, never while a visitor's page is served (filter `qcld_wpbot_core/kb_render_fetch`).
+- Cached in post meta `_qcld_wpbot_kb_rendered` (`array( key, html )`; the key changes when the post's content, modified time or last editor changes), removed on uninstall with data deletion.
+- New filter `qcld_wpbot_core/kb_render_post` (null|false|string $html, WP_Post $post, string $text): `false` keeps the saved text, a string of HTML replaces the rendering.
+- Headings in the rendered HTML keep the heading-aware chunks. Exclusions (`Kb_Exclude`) and access labels are unchanged: only posts the knowledge base includes are rendered.
+- Tests: `KnowledgeRenderTest` (plain content unchanged, Elementor-style HTML copy not fetched, shortcode-only page, WPBakery codes registered and not, Divi 5 style blocks, a Bricks-style page through the published page with header, footer, nav and chatbot markup dropped and the result cached, protected and private posts never fetched, the fetch filter, the render filter).
+
 ## Unreleased (Automator removed)
 Owner, 2 December 2026: "remove automator completely from WPBot free and pro" (owner's go to remove the public pieces outright, no deprecation round).
 - **Removed:** the `automator` spending group (`Spend\Features::all()`, `group_of_module()`) and the `automator` path group in `Spend\Net::group_of_file()`. Calls from a file under an `automator` folder now count as other AI calls.

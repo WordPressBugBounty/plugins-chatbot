@@ -2216,3 +2216,17 @@ html.qcld-wpbot-ball-left .qcw.qcw-side-left {
 		opacity: 0.7;
 	}
 }
+/* Maximum message length: the counter in the last 10% (website session, 3 December 2026). */
+.qcw .qcw-count {
+	position: absolute;
+	right: 10px;
+	top: -18px;
+	font-size: 11px;
+	line-height: 16px;
+	color: var(--qcw-fg);
+	opacity: .7;
+	pointer-events: none;
+}
+.qcw .qcw-count[hidden] {
+	display: none;
+}

@@ -72,10 +72,11 @@ final class Safe_Answer {
 		String_Registry::register(
 			self::REPLY_OPTION,
 			array(
-				'type'    => String_Registry::TEXT,
-				'group'   => 'ai',
-				'label'   => __( 'Reply when the bot isn\'t sure', 'chatbot' ),
-				'default' => '',
+				'type'      => String_Registry::TEXT,
+				'group'     => 'ai',
+				'label'     => __( 'Reply when the bot isn\'t sure', 'chatbot' ),
+				'default'   => '',
+				'multiline' => true,
 			)
 		);
 	}
@@ -193,6 +194,10 @@ final class Safe_Answer {
 			'/\bI (?:do not|don\'t) know\b/i',
 			'/\b(?:there is|there\'s) no (?:information|mention|details?) (?:about|on|of|regarding)\b/i',
 			'/\b(?:does not|doesn\'t|do not|don\'t) (?:include|contain|mention|cover|provide) (?:any )?(?:information|details)\b/i',
+			// Support ticket 6515 (3 December 2026): "I'm unsure about ..." got past the net.
+			'/\bI(?:\'m| am) (?:a (?:little|bit) )?(?:unsure|uncertain|not certain)\b/i',
+			'/\bI (?:cannot|can\'t|can not|am unable to|\'m unable to) (?:confirm|verify|say for (?:sure|certain))\b/i',
+			'/\bI(?:\'m| am) afraid I (?:do not|don\'t)\b/i',
 		);
 		/**
 		 * Phrases (regular expressions) that mark an AI reply as "not sure" when the model left

@@ -14,6 +14,7 @@
 
 namespace QuantumCloud\Chatbot\Admin;
 
+use QuantumCloud\Chatbot\Conversation\Message_Limit;
 use QuantumCloud\Chatbot\Widget\Launcher_Design;
 use QuantumCloud\Chatbot\Widget\Launcher_Preview;
 use QuantumCloud\Chatbot\Window\Window_Designs;
@@ -422,6 +423,24 @@ final class Window_Settings {
 			<script type="application/json" class="qcwd-config"><?php echo wp_json_encode( self::config(), JSON_HEX_TAG | JSON_HEX_AMP ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON with < and & escaped. ?></script>
 		</div>
 		<script><?php echo Launcher_Design::asset( 'assets/window/designer.js' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the module's own file. ?></script>
+		<div class="qcwd-message-box" id="qcld-wpbot-message-box">
+			<h4 class="qc-opt-title"><?php esc_html_e( 'Message box', 'chatbot' ); ?></h4>
+			<p>
+				<label for="qcld-wpbot-max-message-length"><?php esc_html_e( 'Maximum message length (characters)', 'chatbot' ); ?></label><br>
+				<input type="number" class="small-text" id="qcld-wpbot-max-message-length" name="<?php echo esc_attr( Message_Limit::OPTION ); ?>" min="<?php echo esc_attr( (string) Message_Limit::MIN ); ?>" max="<?php echo esc_attr( (string) Message_Limit::MAX ); ?>" step="1" value="<?php echo esc_attr( (string) Message_Limit::sanitize( get_option( Message_Limit::OPTION, Message_Limit::DEFAULT ) ) ); ?>" aria-describedby="qcld-wpbot-max-message-length-help">
+			</p>
+			<p class="description" id="qcld-wpbot-max-message-length-help">
+				<?php
+				printf(
+					/* translators: 1: the default length, 2: the smallest, 3: the largest. */
+					esc_html__( 'Visitors can type or paste up to this many characters in one message. Longer pasted text is cut, and the server trims every message to this length, including AI questions, forms, live chat and messaging channels. Default %1$s; from %2$s to %3$s.', 'chatbot' ),
+					esc_html( number_format_i18n( Message_Limit::DEFAULT ) ),
+					esc_html( number_format_i18n( Message_Limit::MIN ) ),
+					esc_html( number_format_i18n( Message_Limit::MAX ) )
+				);
+				?>
+			</p>
+		</div>
 		<?php
 	}
 
@@ -431,10 +450,16 @@ final class Window_Settings {
 	 * @return void
 	 */
 	public static function maybe_save() {
-		if ( empty( $_POST[ self::NONCE ] ) || empty( $_POST[ self::FIELD ] ) || ! is_string( $_POST[ self::FIELD ] ) ) {
+		if ( empty( $_POST[ self::NONCE ] ) ) {
 			return;
 		}
 		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST[ self::NONCE ] ) ), self::ACTION ) || ! current_user_can( self::capability() ) ) {
+			return;
+		}
+		if ( isset( $_POST[ Message_Limit::OPTION ] ) && is_scalar( $_POST[ Message_Limit::OPTION ] ) ) {
+			Message_Limit::save( sanitize_text_field( wp_unslash( (string) $_POST[ Message_Limit::OPTION ] ) ) );
+		}
+		if ( empty( $_POST[ self::FIELD ] ) || ! is_string( $_POST[ self::FIELD ] ) ) {
 			return;
 		}
 		$theme = json_decode( wp_unslash( $_POST[ self::FIELD ] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every value is checked by Window_Theme::sanitize().

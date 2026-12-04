@@ -149,7 +149,7 @@ final class Routes {
 		}
 		$message = Message::from_array(
 			array(
-				'text'       => (string) $request->get_param( 'text' ),
+				'text'       => \QuantumCloud\Chatbot\Conversation\Message_Limit::clip( (string) $request->get_param( 'text' ) ),
 				'session_id' => (string) $request->get_param( 'session_id' ),
 				'name'       => (string) $request->get_param( 'name' ),
 				'language'   => (string) $request->get_param( 'language' ),
