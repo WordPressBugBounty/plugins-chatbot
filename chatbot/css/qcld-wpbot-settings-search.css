@@ -4,6 +4,7 @@
 .qcld-wpbot-ss__scrim { position: absolute; inset: 0; background: rgba(10, 12, 14, 0.45); }
 .qcld-wpbot-ss__box { position: relative; width: min(640px, 100%); max-height: 72vh; display: flex; flex-direction: column; background: var(--wpb-bg, #fff); color: var(--wpb-text, #1d2327); border-radius: var(--wpb-radius, 10px); box-shadow: var(--wpb-shadow-pop, 0 24px 48px -16px rgba(0, 0, 0, 0.28)); overflow: hidden; }
 html.qa-scifi .qcld-wpbot-ss__box { background: #07131f; color: #d7f3ff; box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.35), 0 24px 48px -16px rgba(0, 0, 0, 0.6); }
+html.qa-still .qcld-wpbot-ss__box { border-radius: 22px; box-shadow: var(--wpb-sw-up), var(--wpb-shadow-pop); }
 .qcld-wpbot-ss__bar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--wpb-line, #e2e4e7); color: var(--wpb-muted, #646970); }
 .qcld-wpbot-ss__input { flex: 1; min-width: 0; border: 0 !important; box-shadow: none !important; outline: none; background: transparent !important; color: var(--wpb-text, #1d2327) !important; font-size: 16px; line-height: 1.4; padding: 2px 0 !important; }
 html.qa-scifi .qcld-wpbot-ss__input { color: #d7f3ff !important; }

@@ -34,7 +34,7 @@ defined( 'ABSPATH' ) || exit;
 final class Menu_Defaults {
 
 	/**
-	 * Option: the owner's answer to the notice ('used' or 'kept').
+	 * Option: the owner's answer to the notice ('used', 'kept', or 'hidden': used and the notice dismissed).
 	 */
 	const NOTICE = 'qcld_wpbot_menu_default_notice';
 
@@ -316,15 +316,29 @@ final class Menu_Defaults {
 		if ( ! wp_verify_nonce( $nonce, 'qcld_wpbot_menu_default' ) || ! self::allowed() ) {
 			return;
 		}
+		self::answer( $answer );
+		wp_safe_redirect( remove_query_arg( array( 'qcld_wpbot_menu_default', '_wpnonce' ) ) );
+		exit;
+	}
+
+	/**
+	 * Act on an answer to the notice.
+	 *
+	 * @param string $answer use (the recommended menu), keep (the saved menu), undo (back to the
+	 *                       saved menu) or hide (keep the recommended menu and stop showing the
+	 *                       notice; owner, 8 December 2026: "There is no option to dismiss").
+	 * @return void
+	 */
+	public static function answer( $answer ) {
 		if ( 'use' === $answer ) {
 			self::use_default();
 		} elseif ( 'keep' === $answer ) {
 			update_option( self::NOTICE, 'kept', false );
 		} elseif ( 'undo' === $answer ) {
 			self::undo();
+		} elseif ( 'hide' === $answer && 'used' === get_option( self::NOTICE, false ) ) {
+			update_option( self::NOTICE, 'hidden', false );
 		}
-		wp_safe_redirect( remove_query_arg( array( 'qcld_wpbot_menu_default', '_wpnonce' ) ) );
-		exit;
 	}
 
 	/**
@@ -350,7 +364,8 @@ final class Menu_Defaults {
 		$backup = get_option( self::BACKUP, null );
 		if ( 'used' === get_option( self::NOTICE, false ) && is_array( $backup ) && isset( $backup['time'] ) && time() - (int) $backup['time'] < self::UNDO_DAYS * DAY_IN_SECONDS ) {
 			echo '<div class="notice notice-success qcld-menu-default-notice"><p>' . esc_html__( 'Your start menu uses the recommended items.', 'chatbot' )
-				. ' <a href="' . esc_url( self::link( 'undo' ) ) . '">' . esc_html__( 'Undo: bring back my previous menu', 'chatbot' ) . '</a></p></div>';
+				. ' <a href="' . esc_url( self::link( 'undo' ) ) . '">' . esc_html__( 'Undo: bring back my previous menu', 'chatbot' ) . '</a>'
+				. ' · <a class="qcld-menu-default-hide" href="' . esc_url( self::link( 'hide' ) ) . '">' . esc_html__( 'Dismiss', 'chatbot' ) . '</a></p></div>';
 			return;
 		}
 		if ( ! self::offer() ) {

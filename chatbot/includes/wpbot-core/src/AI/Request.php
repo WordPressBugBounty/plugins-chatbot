@@ -88,6 +88,13 @@ final class Request {
 	public $tool_choice = 'auto';
 
 	/**
+	 * Internal: this request is the one retry without tools after a provider refused them.
+	 *
+	 * @var bool
+	 */
+	public $tool_calls_retry = false;
+
+	/**
 	 * Images sent with the last user message, for models that read images
 	 * (OpenAI, Anthropic, Gemini, OpenRouter). Each: mime (image/png,
 	 * image/jpeg, image/webp or image/gif) and data (base64, no prefix).

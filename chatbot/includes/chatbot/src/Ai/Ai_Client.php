@@ -315,6 +315,7 @@ final class Ai_Client {
 		);
 		$runs           = array();
 		$response       = null;
+		$closed         = false;
 		for ( $round = 0; $round < 3; $round++ ) {
 			$response = $client::send( $provider, $settings['model'], $settings['key'], $request, $settings['url'] );
 			if ( is_wp_error( $response ) ) {
@@ -361,9 +362,26 @@ final class Ai_Client {
 				$totals['tokens_out'] += (int) $response->tokens_out;
 				$totals['cost']       += $usage['cost'];
 				$totals['price_known'] = $totals['price_known'] && $usage['price_known'];
+				$closed                = true;
 				break;
 			}
 		}//end for
+		if ( ! $closed && $runs && ( ! empty( $response->tool_calls ) || '' === trim( (string) $response->text ) ) ) {
+			// Tools ran but the turn has no words for the visitor: the model was still calling tools in
+			// the last round, or answered with a tool call only. One more round, tools off, so the
+			// visitor gets the result (website session review, 7 December 2026: the "Is WPBot right for
+			// me?" quiz saved its last answer and showed only buttons, no plan).
+			$request->tool_choice = 'none';
+			$last                 = $client::send( $provider, $settings['model'], $settings['key'], $request, $settings['url'] );
+			if ( ! is_wp_error( $last ) ) {
+				$response              = $last;
+				$usage                 = self::record_usage( $provider, (string) $settings['model'], $response, $feature );
+				$totals['tokens_in']  += (int) $response->tokens_in;
+				$totals['tokens_out'] += (int) $response->tokens_out;
+				$totals['cost']       += $usage['cost'];
+				$totals['price_known'] = $totals['price_known'] && $usage['price_known'];
+			}
+		}
 		$text = self::wrap( $settings, self::once( (string) $response->text ) );
 		if ( is_callable( $on_text ) && '' !== $text ) {
 			call_user_func( $on_text, $text );
@@ -518,6 +536,10 @@ final class Ai_Client {
 			$system = trim( $prompt . ( ! empty( $args['context'] ) ? "\n\n" . (string) $args['context'] : '' ) );
 			// What the AI may answer (one setting for every provider).
 			$system = Answer_Scope::apply( $system );
+			if ( ! empty( $args['in_action'] ) ) {
+				// An AI Action is running: after the scope rules, which ask for the not-sure marker.
+				$system .= "\n\n" . Safe_Answer::action_rule();
+			}
 			// The business's strict rules come last, so they win (support ticket 6515).
 			$system = Strict_Rules::apply( $system );
 		}

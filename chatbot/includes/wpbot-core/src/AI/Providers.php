@@ -237,6 +237,10 @@ final class Providers {
 		} elseif ( empty( $info['text'] ) ) {
 			$supported = false;
 		}
+		if ( $supported && Tool_Calls::tools_off( $provider, $model ) ) {
+			// The model refused function tools before (Provider_Client::send() noted it).
+			$supported = false;
+		}
 		/**
 		 * Whether a model can call tools natively.
 		 *

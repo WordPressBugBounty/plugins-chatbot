@@ -1,0 +1,1000 @@
+/**
+ * WPBot admin design: the Still Water theme (owner, 6 and 7 December 2026).
+ *
+ * Applies on WPBot pages (body.wpbot-design) while the admin theme's Still Water theme is on
+ * (html.qa-still, on top of data-qa-theme="light" or "dark"). Soft raised and pressed surfaces on a
+ * grey ground, 22 px corners, Inter (bundled with the admin theme), one deep-blue accent (light
+ * periwinkle text on dark). Every control keeps a 1 px edge of at least 3:1 (--wpb-line-strong),
+ * a 2 px focus ring and a 44 px target: soft shadows alone are not an edge.
+ *
+ * This file restyles WPBot Core's parts: tokens, header band, page head, section tabs, More menu,
+ * Notices bell, strip, footer and the shared controls. Hosts style their own page markup in their
+ * own files, through the same tokens.
+ *
+ * Selectors with :not(#qa):not(#qb):not(#qc) outrank the admin theme's mapping classes and the
+ * hosts' system-font rule, which use two IDs and !important.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Tokens                                                              */
+/* ------------------------------------------------------------------ */
+
+html.qa-theme.qa-still[data-qa-theme] body.wpbot-design {
+	--wpb-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--wpb-radius: 22px;
+	--qa-font: var(--wpb-font);
+	--qa-font-head: var(--wpb-font);
+	--qa-radius: 22px;
+	--qa-radius-sm: 12px;
+}
+
+html.qa-theme.qa-still[data-qa-theme="light"] body.wpbot-design {
+	/* A faint white light (owner, 7 December 2026: "less opaque fallout of the white"), as in the mockup. */
+	--wpb-sw-light: rgba(255, 255, 255, 0.55);
+	--wpb-sw-dark: rgba(150, 160, 175, 0.34);
+	/* A sharp drop-off (owner, 7 December 2026): short, tight shadows and a fine edge highlight, so a
+	   raised part ends crisply instead of fading into the ground. */
+	--wpb-sw-hl: inset 1px 1px 0 rgba(255, 255, 255, 0.4);
+	--wpb-sw-up: -3px -3px 7px var(--wpb-sw-light), 4px 4px 9px var(--wpb-sw-dark), var(--wpb-sw-hl);
+	--wpb-sw-up-sm: -2px -2px 4px var(--wpb-sw-light), 2px 2px 5px var(--wpb-sw-dark), var(--wpb-sw-hl);
+	--wpb-sw-in: inset 2px 2px 5px var(--wpb-sw-dark), inset -2px -2px 5px var(--wpb-sw-light);
+	--wpb-sw-raised: #e9ebee;
+
+	--wpb-bg: #e7e9ec;
+	--wpb-soft: #e2e5e9;
+	--wpb-soft-2: #dce1e8;
+	--wpb-line: #c9cdd4;
+	--wpb-line-strong: #7a818c;
+	--wpb-text: #1d2129;
+	--wpb-muted: #4b5260;
+	--wpb-text-soft: #3c424d;
+	--wpb-band: #e9ebee;
+	--wpb-band-2: #e9ebee;
+	--wpb-band-text: #1d2129;
+	--wpb-band-muted: #4b5260;
+	--wpb-band-soft: rgba(29, 33, 41, 0.06);
+	--wpb-band-line: #c9cdd4;
+	--wpb-accent: #2346a8;
+	--wpb-accent-hover: #1b3888;
+	--wpb-accent-soft: #dce5f7;
+	--wpb-accent-text: #2346a8;
+	--wpb-on-accent: #fff;
+	--wpb-warn-bg: #efe6d2;
+	--wpb-warn-text: #6b4a0c;
+	--wpb-ok-bg: #dbe9e2;
+	--wpb-ok-text: #236a4c;
+	--wpb-err: #a8401c;
+	--wpb-err-bg: #f3e2dc;
+	--wpb-err-text: #8a3a12;
+	--wpb-tab-bar: #2346a8;
+	--wpb-tab-glow: rgba(35, 70, 168, 0.4);
+	--wpb-shadow-pop: 0 12px 32px rgba(90, 100, 115, 0.3);
+
+	/* The admin theme's tokens on WPBot pages (the hosts set emerald ones for Default). */
+	--qa-bg: #e7e9ec;
+	--qa-side: #e2e5e9;
+	--qa-surface: #e9ebee;
+	--qa-sub: #e2e5e9;
+	--qa-hover: rgba(29, 33, 41, 0.05);
+	--qa-selected: #dce1e8;
+	--qa-border: #c9cdd4;
+	--qa-border-strong: #7a818c;
+	--qa-text-1: #1d2129;
+	--qa-text-2: #3c424d;
+	--qa-text-3: #4b5260;
+	--qa-accent: #2346a8;
+	--qa-accent-text: #2346a8;
+	--qa-accent-strong: #2346a8;
+	--qa-accent-hover: #1b3888;
+	--qa-accent-soft: #dce5f7;
+	--qa-on-accent: #fff;
+	--qa-danger: #a8401c;
+	--qa-input: #e2e5e9;
+	--qa-pill: #1d2129;
+	--qa-on-pill: #e9ebee;
+	--qa-focus: 0 0 0 2px #e7e9ec, 0 0 0 4px #2346a8;
+	--qa-shadow: var(--wpb-sw-up);
+}
+
+/* Dark: shadows of a mid-dark ground (near black down-right, a lighter grey up-left), never pure black. */
+html.qa-theme.qa-still[data-qa-theme="dark"] body.wpbot-design {
+	--wpb-sw-light: rgba(58, 64, 74, 0.38);
+	--wpb-sw-dark: rgba(6, 7, 9, 0.62);
+	--wpb-sw-hl: inset 1px 1px 0 rgba(255, 255, 255, 0.05);
+	--wpb-sw-up: -3px -3px 7px var(--wpb-sw-light), 4px 4px 9px var(--wpb-sw-dark), var(--wpb-sw-hl);
+	--wpb-sw-up-sm: -2px -2px 4px var(--wpb-sw-light), 2px 2px 5px var(--wpb-sw-dark), var(--wpb-sw-hl);
+	--wpb-sw-in: inset 2px 2px 5px var(--wpb-sw-dark), inset -2px -2px 5px var(--wpb-sw-light);
+	--wpb-sw-raised: #24282e;
+
+	--wpb-bg: #202328;
+	--wpb-soft: #1b1e22;
+	--wpb-soft-2: #2a2e35;
+	--wpb-line: #3a3f48;
+	--wpb-line-strong: #6b7381;
+	--wpb-text: #e8eaed;
+	--wpb-muted: #a3aab5;
+	--wpb-text-soft: #bec4cd;
+	--wpb-band: #24282e;
+	--wpb-band-2: #24282e;
+	--wpb-band-text: #e8eaed;
+	--wpb-band-muted: #a3aab5;
+	--wpb-band-soft: rgba(255, 255, 255, 0.06);
+	--wpb-band-line: #3a3f48;
+	/* Fills stay deep blue so white text reads (5.8:1); text and marks use the periwinkle (6.7:1). */
+	--wpb-accent: #3d5fc4;
+	--wpb-accent-hover: #3453b0;
+	--wpb-accent-soft: rgba(147, 172, 245, 0.18);
+	--wpb-accent-text: #93acf5;
+	--wpb-on-accent: #fff;
+	--wpb-warn-bg: rgba(243, 201, 105, 0.1);
+	--wpb-warn-text: #f3c969;
+	--wpb-ok-bg: rgba(98, 212, 156, 0.12);
+	--wpb-ok-text: #62d49c;
+	--wpb-err: #f2a47e;
+	--wpb-err-bg: rgba(242, 164, 126, 0.12);
+	--wpb-err-text: #f2a47e;
+	--wpb-tab-bar: #93acf5;
+	--wpb-tab-glow: rgba(147, 172, 245, 0.45);
+	--wpb-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+	--qa-bg: #202328;
+	--qa-side: #1b1e22;
+	--qa-surface: #24282e;
+	--qa-sub: #1b1e22;
+	--qa-hover: rgba(255, 255, 255, 0.05);
+	--qa-selected: #2e333a;
+	--qa-border: #3a3f48;
+	--qa-border-strong: #6b7381;
+	--qa-text-1: #e8eaed;
+	--qa-text-2: #bec4cd;
+	--qa-text-3: #a3aab5;
+	--qa-accent: #3d5fc4;
+	--qa-accent-text: #93acf5;
+	--qa-accent-strong: #3d5fc4;
+	--qa-accent-hover: #3453b0;
+	--qa-accent-soft: rgba(147, 172, 245, 0.18);
+	--qa-on-accent: #fff;
+	--qa-danger: #c45a34;
+	--qa-input: #1b1e22;
+	--qa-pill: #e8eaed;
+	--qa-on-pill: #202328;
+	--qa-focus: 0 0 0 2px #202328, 0 0 0 4px #93acf5;
+	--qa-shadow: var(--wpb-sw-up);
+}
+
+/* Inter for the text of WPBot pages (icons, code and the live chat preview keep their fonts). */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content *:not(i):not(.dashicons):not(.dashicons-before):not(.fa):not(.fas):not(.far):not(.fab):not([class^="fa-"]):not([class*=" fa-"]):not([class*="icon"]):not(code):not(pre):not(kbd):not(samp):not(#wp-chatbot-chat-container):not(#wp-chatbot-chat-container *),
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band *:not(svg):not(path):not(kbd),
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpfooter {
+	font-family: var(--wpb-font) !important;
+}
+
+html.qa-still body.wpbot-design {
+	background: var(--wpb-bg);
+}
+
+/* A visible keyboard focus on every control of a WPBot page. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) a:focus-visible,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) button:focus-visible,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) input:focus-visible,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) select:focus-visible,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) textarea:focus-visible,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) [tabindex]:focus-visible {
+	outline: 2px solid var(--wpb-accent-text) !important;
+	outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Header band: a raised pill floating on the ground                   */
+/* ------------------------------------------------------------------ */
+
+html.qa-still body.wpbot-design .wpb-band {
+	margin: 16px 20px 0 0;
+	padding: 10px 14px 10px 18px;
+	border-radius: 28px;
+	background: var(--wpb-band);
+	box-shadow: var(--wpb-sw-up);
+}
+
+html.qa-still body.wpbot-design .wpb-band--no-tabs {
+	padding-bottom: 10px;
+}
+
+html.qa-still body.wpbot-design .wpb-band__top {
+	flex-wrap: wrap;
+	row-gap: 8px;
+	min-height: 48px;
+}
+
+html.qa-still body.wpbot-design .wpb-band__mark {
+	border-radius: 50%;
+	box-shadow: var(--wpb-sw-up-sm);
+}
+
+html.qa-still body.wpbot-design .wpb-band__title b {
+	font-weight: 500;
+}
+
+html.qa-still body.wpbot-design .wpb-band__title small {
+	color: var(--wpb-band-muted);
+	letter-spacing: 0.12em;
+	font-weight: 500;
+}
+
+html.qa-still body.wpbot-design .wpb-band__search {
+	height: 44px;
+	padding: 0 10px 0 16px;
+	border: 1px solid var(--wpb-line-strong);
+	border-radius: 999px;
+	background: var(--wpb-bg);
+	color: var(--wpb-band-muted);
+	box-shadow: var(--wpb-sw-in);
+}
+
+html.qa-still body.wpbot-design .wpb-band__search kbd {
+	border-radius: 999px;
+	background: var(--wpb-sw-raised);
+	box-shadow: var(--wpb-sw-up-sm);
+}
+
+html.qa-still body.wpbot-design .wpb-band__icon,
+html.qa-still body.wpbot-design .wpb-band__link,
+html.qa-still body.wpbot-design .wpb-band__slot > button {
+	min-width: 44px;
+	height: 44px;
+	border-radius: 999px;
+}
+
+html.qa-still body.wpbot-design .wpb-band__icon:hover,
+html.qa-still body.wpbot-design .wpb-band__link:hover,
+html.qa-still body.wpbot-design .wpb-band__slot > button:hover {
+	background: var(--wpb-sw-raised);
+	box-shadow: var(--wpb-sw-up-sm);
+}
+
+html.qa-still body.wpbot-design .wpb-band__slot .wpb-band__shortcut.is-added {
+	background: var(--wpb-bg);
+	box-shadow: var(--wpb-sw-in);
+}
+
+html.qa-still body.wpbot-design .wpb-band__slot .wpb-band__shortcut.is-added svg {
+	color: var(--wpb-accent-text);
+}
+
+html.qa-still body.wpbot-design .wpb-band .wpb-count {
+	box-shadow: 0 0 0 2px var(--wpb-band);
+}
+
+/* The band's tab row (when a host turns it on): pills; the open one is pressed. */
+html.qa-still body.wpbot-design .wpb-band__tabs {
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 10px;
+}
+
+html.qa-still body.wpbot-design .wpb-band__tab,
+html.qa-still body.wpbot-design .wpb-band__tabs .wpb-more > button {
+	min-height: 44px;
+	padding: 0 16px;
+	border-radius: 999px;
+}
+
+html.qa-still body.wpbot-design .wpb-band__tab.is-current {
+	border: 1px solid var(--wpb-line-strong);
+	background: var(--wpb-bg);
+	color: var(--wpb-text);
+	box-shadow: var(--wpb-sw-in);
+}
+
+/* ------------------------------------------------------------------ */
+/* Count badges, Pro labels                                            */
+/* ------------------------------------------------------------------ */
+
+html.qa-still body.wpbot-design .wpb-count {
+	background: var(--wpb-accent);
+	color: var(--wpb-on-accent);
+}
+
+html.qa-still body.wpbot-design .wpb-pro {
+	border: 1px solid var(--wpb-accent-text);
+	background: transparent;
+	color: var(--wpb-accent-text);
+}
+
+/* ------------------------------------------------------------------ */
+/* More menu, Notices bell, strip                                      */
+/* ------------------------------------------------------------------ */
+
+html.qa-still body.wpbot-design .wpb-more__menu,
+html.qa-still body.wpbot-design .wpb-notices__panel {
+	border: 0;
+	border-radius: 22px;
+	background: var(--wpb-sw-raised);
+	box-shadow: var(--wpb-sw-up), var(--wpb-shadow-pop);
+}
+
+html.qa-still body.wpbot-design .wpb-more__menu a {
+	min-height: 44px;
+	border-radius: 14px;
+}
+
+html.qa-still body.wpbot-design .wpb-more__menu a.is-current {
+	background: var(--wpb-bg);
+	box-shadow: var(--wpb-sw-in);
+}
+
+html.qa-still body.wpbot-design .wpb-notices__list > *,
+html.qa-still body.wpbot-design .wpb-notices__list .notice,
+html.qa-still body.wpbot-design .wpb-notices__list .updated,
+html.qa-still body.wpbot-design .wpb-notices__list .error {
+	border-radius: 16px;
+	background: var(--wpb-bg);
+	box-shadow: var(--wpb-sw-in);
+}
+
+html.qa-still body.wpbot-design .wpb-strip-slot > * {
+	border-radius: 999px;
+	background: var(--wpb-sw-raised);
+	box-shadow: var(--wpb-sw-up-sm);
+}
+
+/* ------------------------------------------------------------------ */
+/* Page head and section tabs                                          */
+/* ------------------------------------------------------------------ */
+
+/* No rule between the band and the page title (owner, 7 December 2026: "remove the extra line"). */
+html.qa-still body.wpbot-design .wpb-pagehead {
+	padding-top: 12px;
+	border-top: 0;
+	margin-top: 28px;
+}
+
+html.qa-still body.wpbot-design .wpb-pagehead .wpb-pagehead__title {
+	font-size: 44px;
+	line-height: 1.1;
+	font-weight: 400;
+	letter-spacing: -0.03em;
+}
+
+html.qa-still body.wpbot-design .wpb-pagehead__desc {
+	color: var(--wpb-muted);
+}
+
+html.qa-still body.wpbot-design .wpb-subnav {
+	border-bottom: 0;
+}
+
+/*
+ * Section tabs (owner, 7 December 2026): one raised bar with round ends holds the tabs as plain text,
+ * like the band. The open tab sits in a pill of frosted glass, bold; a hovered tab gets lighter glass;
+ * no underline and no moving light in Still Water. Tabs that do not fit still go under "More". The
+ * modules' own tab rows (Shell::render(): AI Writer, SEO & AI Search, Social...) look the same.
+ */
+html.qa-still[data-qa-theme="light"] body.wpbot-design {
+	--wpb-sw-glass-edge: rgba(255, 255, 255, 0.85);
+	--wpb-sw-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0.5) 100%);
+	--wpb-sw-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(120, 130, 145, 0.12), 0 6px 16px rgba(90, 100, 115, 0.22), 0 1px 3px rgba(90, 100, 115, 0.18);
+	--wpb-sw-glass-soft-edge: rgba(255, 255, 255, 0.6);
+	--wpb-sw-glass-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.15) 60%, rgba(255, 255, 255, 0.25) 100%);
+	--wpb-sw-glass-soft-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 3px 10px rgba(90, 100, 115, 0.14);
+	--wpb-sw-glass-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.55) 55%, rgba(255, 255, 255, 0.7) 100%);
+	--wpb-sw-glass-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(120, 130, 145, 0.12), 0 9px 22px rgba(90, 100, 115, 0.26), 0 2px 4px rgba(90, 100, 115, 0.18);
+	--wpb-sw-danger: #b32d2e;
+	--wpb-sw-field: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.38) 100%);
+	--wpb-sw-field-shadow: inset 0 1px 2px rgba(90, 100, 115, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+	--wpb-sw-track: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.22) 100%);
+	--wpb-sw-track-on: linear-gradient(180deg, #5b7be0 0%, #2346a8 58%, #2f55c2 100%);
+	--wpb-sw-knob: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.86) 100%);
+	--wpb-sw-knob-shadow: 0 2px 5px rgba(40, 50, 70, 0.28), inset 0 -1px 0 rgba(120, 130, 145, 0.18);
+}
+
+html.qa-still[data-qa-theme="dark"] body.wpbot-design {
+	--wpb-sw-glass-edge: rgba(255, 255, 255, 0.22);
+	--wpb-sw-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.1) 100%);
+	--wpb-sw-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 14px rgba(147, 172, 245, 0.12);
+	--wpb-sw-glass-soft-edge: rgba(255, 255, 255, 0.12);
+	--wpb-sw-glass-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 60%, rgba(255, 255, 255, 0.05) 100%);
+	--wpb-sw-glass-soft-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 12px rgba(0, 0, 0, 0.35);
+	--wpb-sw-glass-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.1) 55%, rgba(255, 255, 255, 0.15) 100%);
+	--wpb-sw-glass-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 9px 24px rgba(0, 0, 0, 0.5), 0 0 16px rgba(147, 172, 245, 0.16);
+	--wpb-sw-danger: #f19a9a;
+	--wpb-sw-field: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.03) 100%);
+	--wpb-sw-field-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+	--wpb-sw-track: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.04) 100%);
+	--wpb-sw-track-on: linear-gradient(180deg, #6f8de6 0%, #3d5fc4 58%, #4a6bd0 100%);
+	--wpb-sw-knob: linear-gradient(180deg, #ffffff 0%, rgba(235, 238, 245, 0.92) 100%);
+	--wpb-sw-knob-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(120, 130, 145, 0.25);
+}
+
+html.qa-still body.wpbot-design .wpb-subnav__list,
+html.qa-still body.wpbot-design .qcwpbot-shell__menu {
+	gap: 4px;
+	padding: 12px 28px;
+	border-bottom: 0;
+	border-radius: 999px;
+	background: var(--wpb-sw-raised);
+	box-shadow: var(--wpb-sw-up);
+}
+
+html.qa-still body.wpbot-design .wpb-subnav__item,
+html.qa-still body.wpbot-design .wpb-subnav__list .wpb-more > button,
+html.qa-still body.wpbot-design .qcwpbot-shell__item {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 14px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--wpb-muted);
+	text-decoration: none;
+	box-shadow: none;
+	transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+html.qa-still body.wpbot-design .wpb-subnav__item:not(.is-current):hover,
+html.qa-still body.wpbot-design .wpb-subnav__list .wpb-more > button:hover,
+html.qa-still body.wpbot-design .qcwpbot-shell__item:not(.is-active):hover {
+	border-color: var(--wpb-sw-glass-soft-edge);
+	background: var(--wpb-sw-glass-soft);
+	color: var(--wpb-text);
+	text-decoration: none;
+	-webkit-backdrop-filter: blur(10px) saturate(150%);
+	backdrop-filter: blur(10px) saturate(150%);
+	box-shadow: var(--wpb-sw-glass-soft-shadow);
+}
+
+html.qa-still body.wpbot-design .wpb-subnav__item.is-current,
+html.qa-still body.wpbot-design .qcwpbot-shell__item.is-active {
+	border-color: var(--wpb-sw-glass-edge);
+	background: var(--wpb-sw-glass);
+	color: var(--wpb-text);
+	font-weight: 700;
+	-webkit-backdrop-filter: blur(12px) saturate(160%);
+	backdrop-filter: blur(12px) saturate(160%);
+	box-shadow: var(--wpb-sw-glass-shadow);
+}
+
+html.qa-still body.wpbot-design .wpb-subnav__item.is-current::after,
+html.qa-still body.wpbot-design .qcwpbot-shell__item.is-active::after,
+html.qa-still body.wpbot-design .wpb-subnav__trace {
+	display: none;
+}
+
+html.qa-still body.wpbot-design .wpb-subnav__select {
+	min-height: 44px;
+	border: 1px solid var(--wpb-line-strong);
+	border-radius: 14px;
+	background-color: var(--wpb-soft);
+	box-shadow: var(--wpb-sw-in);
+}
+
+/* ------------------------------------------------------------------ */
+/* Module screens: boxes and buttons (classes from assets/js/still.js)  */
+/* ------------------------------------------------------------------ */
+
+/* A box: a raised panel with large corners and no border line. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-panel {
+	border-color: transparent !important;
+	border-radius: 26px !important;
+	background-color: var(--wpb-sw-raised) !important;
+	box-shadow: var(--wpb-sw-up) !important;
+}
+
+/* More air (owner, 7 December 2026: "space out the texts, things look too dense"): taller lines,
+   roomier panels, wider gaps between panels and between tiles in a row. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content {
+	line-height: 1.6;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(p, .description, li) {
+	line-height: 1.65;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(h2, h3, h4) {
+	margin-bottom: 0.6em;
+	line-height: 1.3;
+}
+
+/* Roomy boxes keep the panels' side padding, so text in a row of cards lines up with the panel below. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-roomy {
+	padding: 26px 24px !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-stack {
+	margin-bottom: 28px !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-row {
+	gap: 22px !important;
+}
+
+html.qa-still body.wpbot-design .wpb-subnav,
+html.qa-still body.wpbot-design .qcwpbot-shell__menu {
+	margin-bottom: 18px;
+}
+
+/* A box whose text touched its edge gets room inside. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-pad {
+	padding: 16px 20px !important;
+}
+
+/* A box inside a panel: a pressed well. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-well {
+	border-color: transparent !important;
+	border-radius: 20px !important;
+	background-color: var(--wpb-soft) !important;
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+/* Buttons and links drawn as buttons: pills, raised; pressed while clicked. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-pill {
+	border-radius: 999px !important;
+	box-shadow: var(--wpb-sw-up-sm) !important;
+}
+
+/* A container that clips its boxes: room around them, so shadows and round corners are not cut. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-room {
+	margin: -14px !important;
+	padding: 14px !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-chip {
+	border-radius: 999px !important;
+}
+
+/* A chip filled with the accent (PRO badges) keeps white text; the colour mapping gave it dark grey. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-chip.qa-bg-accent,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-chip.qa-bg-accent * {
+	color: #fff !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-pill:active {
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+/* Fields and WordPress's own buttons inside WPBot pages: rounded the same way. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], select, textarea) {
+	border-radius: 14px !important;
+}
+
+/* Every select shows its arrow (some module styles removed WordPress's), in the theme's text colour. */
+html.qa-still[data-qa-theme="light"] body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]) {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231d2129' stroke-width='1.6'/%3E%3C/svg%3E") !important;
+	background-repeat: no-repeat !important;
+	background-position: right 14px center !important;
+	background-size: 12px 8px !important;
+}
+
+html.qa-still[data-qa-theme="dark"] body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]) {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23e8eaed' stroke-width='1.6'/%3E%3C/svg%3E") !important;
+	background-repeat: no-repeat !important;
+	background-position: right 14px center !important;
+	background-size: 12px 8px !important;
+}
+
+/* Inter is wider than the system font: a select's text keeps clear of its arrow and ends in "…". */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]) {
+	padding-right: 34px !important;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(.button, .button-primary, .button-secondary, input[type="submit"], input[type="button"]) {
+	border-radius: 999px !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Controls as in the mockup: switches and steppers                     */
+/* ------------------------------------------------------------------ */
+
+/* An on/off tick (not a row tick in a table, not a list of many) is a switch: a pressed track with an
+   edge and a raised knob that moves right and turns the accent when on. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input) {
+	-webkit-appearance: none;
+	appearance: none;
+	position: relative;
+	flex: none;
+	width: 46px !important;
+	min-width: 46px;
+	height: 26px !important;
+	margin: 0 10px 0 0 !important;
+	padding: 0 !important;
+	border: 1px solid var(--wpb-line-strong) !important;
+	border-radius: 999px !important;
+	background: var(--wpb-sw-track) !important;
+	box-shadow: var(--wpb-sw-field-shadow) !important;
+	vertical-align: middle;
+	cursor: pointer;
+	transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input)::before {
+	content: "" !important;
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 18px !important;
+	height: 18px !important;
+	margin: 0 !important;
+	border-radius: 50%;
+	background: var(--wpb-sw-knob) !important;
+	box-shadow: var(--wpb-sw-knob-shadow);
+	transition: left 0.15s ease;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input):checked {
+	border-color: var(--wpb-accent) !important;
+	background: var(--wpb-sw-track-on) !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 2px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* On: the white glass knob moves right over the blue glass track (position and colour both tell). */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input):checked::before {
+	left: 23px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html.qa-still body.wpbot-design #wpbody-content input[type="checkbox"]::before {
+		transition: none;
+	}
+}
+
+/* A number setting (from assets/js/still.js): − and + around the value, a raised pill with an edge.
+   The original field stays in the form, hidden, and keeps the value that is saved. */
+html.qa-still body.wpbot-design .wpb-sw-stepper {
+	display: inline-flex;
+	align-items: center;
+	border: 1px solid var(--wpb-line-strong);
+	border-radius: 999px;
+	background: var(--wpb-sw-raised);
+	box-shadow: var(--wpb-sw-up-sm);
+	vertical-align: middle;
+	margin-right: 12px;
+}
+
+html.qa-still body.wpbot-design .wpb-sw-stepper button {
+	width: 44px;
+	height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--wpb-text);
+	font: 400 20px/1 var(--wpb-font);
+	cursor: pointer;
+}
+
+html.qa-still body.wpbot-design .wpb-sw-stepper button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+html.qa-still body.wpbot-design .wpb-sw-stepper output {
+	min-width: 34px;
+	color: var(--wpb-text);
+	font: 300 22px/1 var(--wpb-font);
+	text-align: center;
+}
+
+html.qa-still body.wpbot-design .wpb-sw-stepped {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	overflow: hidden !important;
+	clip: rect(0 0 0 0) !important;
+	opacity: 0;
+}
+
+html:not(.qa-still) .wpb-sw-stepper {
+	display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Footer                                                              */
+/* ------------------------------------------------------------------ */
+
+html.qa-still body.wpbot-design .wpb-foot {
+	color: var(--wpb-muted);
+}
+
+html.qa-still body.wpbot-design .wpb-foot a {
+	color: var(--wpb-text);
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared controls (Admin\Controls)                                    */
+/* ------------------------------------------------------------------ */
+
+html.qa-still body.wpbot-design {
+	--wpbot-control-on: var(--wpb-accent);
+	--wpbot-control-border: var(--wpb-line-strong);
+}
+
+html.qa-still body.wpbot-design :where(.qcwpbot-shell, #wpbody-content) {
+	--wpbot-control-on: var(--wpb-accent);
+	--wpbot-control-border: var(--wpb-line-strong);
+}
+
+/* The on/off switch: a pressed track with an edge and a raised knob; on shows the accent. */
+html.qa-still body.wpbot-design .wpbot-switch input[type=checkbox] {
+	width: 44px;
+	min-width: 44px;
+	height: 24px;
+	border: 1px solid var(--wpb-line-strong);
+	background: var(--wpb-sw-track);
+	box-shadow: var(--wpb-sw-field-shadow);
+}
+
+html.qa-still body.wpbot-design .wpbot-switch input[type=checkbox]:checked {
+	background: var(--wpb-sw-track-on);
+	border-color: var(--wpb-accent);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 2px rgba(0, 0, 0, 0.2);
+}
+
+html.qa-still body.wpbot-design .wpbot-switch input[type=checkbox]::before {
+	top: 3px;
+	left: 3px;
+	width: 16px;
+	height: 16px;
+	background: var(--wpb-sw-knob);
+	box-shadow: var(--wpb-sw-knob-shadow);
+}
+
+/* On: the white glass knob moves right over the blue glass track. */
+html.qa-still body.wpbot-design .wpbot-switch input[type=checkbox]:checked::before {
+	left: 23px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html.qa-still body.wpbot-design * {
+		transition: none !important;
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Phones                                                              */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 782px) {
+	html.qa-still body.wpbot-design .wpb-band {
+		margin: 10px 10px 0 0;
+		border-radius: 24px;
+	}
+
+	html.qa-still body.wpbot-design .wpb-subnav__list {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
+}
+
+/*
+ * No extra lines (owner, 7 December 2026): in Still Water boxes and space separate things, so
+ * headings lose their underlines and plain horizontal rules are dropped (their space stays).
+ * Lines inside tables and between list rows stay; they carry the rows.
+ */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(h1, h2, h3, h4):not(table *) {
+	border-top-color: transparent !important;
+	border-bottom-color: transparent !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content hr:not(table *) {
+	border-color: transparent !important;
+	background: transparent !important;
+}
+
+/*
+ * One glass button (owner, 7 December 2026: "give them all a unified look glass button"). still.js
+ * marks every button with words on it (WordPress buttons, the modules' own, links styled as buttons)
+ * with wpb-sw-glass. A see-through pill with a light rim, a shine on top and a soft shadow; on hover
+ * more light and a small lift; pressed, it sinks. Main actions keep the accent text, deleting the
+ * danger text; everything else the page's text colour.
+ */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 40px;
+	height: auto;
+	padding: 9px 22px !important;
+	border: 1px solid var(--wpb-sw-glass-edge) !important;
+	border-radius: 999px !important;
+	background: var(--wpb-sw-glass) !important;
+	color: var(--wpb-text) !important;
+	font-family: var(--wpb-font) !important;
+	font-size: 14px !important;
+	font-weight: 600 !important;
+	line-height: 1.2 !important;
+	text-decoration: none !important;
+	text-shadow: none !important;
+	white-space: nowrap;
+	-webkit-backdrop-filter: blur(12px) saturate(160%);
+	backdrop-filter: blur(12px) saturate(160%);
+	box-shadow: var(--wpb-sw-glass-shadow) !important;
+	transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease, color 0.2s ease;
+	cursor: pointer;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input.wpb-sw-glass.wpb-sw-glass {
+	display: inline-block;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:hover {
+	background: var(--wpb-sw-glass-hover) !important;
+	box-shadow: var(--wpb-sw-glass-hover-shadow) !important;
+	transform: translateY(-1px);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:active {
+	background: var(--wpb-sw-glass-soft) !important;
+	box-shadow: var(--wpb-sw-in) !important;
+	transform: none;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass :is(.dashicons, svg) {
+	color: inherit !important;
+	fill: currentColor;
+}
+
+/* The main action of a form: the accent text, bolder. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:is(.button-primary, .is-primary, .primary, [type="submit"], .submit-button, .qcwp-btn--primary) {
+	color: var(--wpb-accent-text) !important;
+	font-weight: 700 !important;
+}
+
+/* Deleting: the danger text. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:is(.button-link-delete, .delete, .is-danger, .is-destructive, .danger, [class*="delete"], [class*="remove"]) {
+	color: var(--wpb-sw-danger) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:is(:disabled, .disabled, [aria-disabled="true"]) {
+	opacity: 0.5;
+	transform: none;
+	cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass {
+		transition: none;
+	}
+
+	html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:hover {
+		transform: none;
+	}
+}
+
+/*
+ * Glass fields (owner, 7 December 2026: "these toggles and other form options"): text fields, selects
+ * and text areas are frosted and set into the surface, with their 3:1 edge kept and the accent ring
+ * on focus; radios are frosted circles with an accent dot.
+ */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], input[type="date"], input[type="time"], input[type="datetime-local"], textarea, select):not(.wpb-sw-stepped) {
+	border: 1px solid var(--wpb-line-strong) !important;
+	background-color: transparent !important;
+	box-shadow: var(--wpb-sw-field-shadow) !important;
+	color: var(--wpb-text) !important;
+	transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], input[type="date"], input[type="time"], input[type="datetime-local"], textarea) {
+	background-image: var(--wpb-sw-field) !important;
+}
+
+/* Selects keep their arrow (a background image); the frost goes underneath it. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]) {
+	background-color: color-mix(in srgb, var(--wpb-bg) 55%, white 45%) !important;
+}
+
+html.qa-still[data-qa-theme="dark"] body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]) {
+	background-color: color-mix(in srgb, var(--wpb-bg) 92%, white 8%) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input, textarea, select):focus {
+	border-color: var(--wpb-accent-text) !important;
+	box-shadow: var(--wpb-sw-field-shadow), 0 0 0 3px color-mix(in srgb, var(--wpb-accent-text) 22%, transparent) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input, textarea)::placeholder {
+	color: var(--wpb-muted);
+	opacity: 0.85;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="radio"]:not(table input) {
+	-webkit-appearance: none;
+	appearance: none;
+	position: relative;
+	width: 20px !important;
+	height: 20px !important;
+	margin: 0 8px 0 0 !important;
+	border: 1px solid var(--wpb-line-strong) !important;
+	border-radius: 50% !important;
+	background: var(--wpb-sw-track) !important;
+	box-shadow: var(--wpb-sw-field-shadow) !important;
+	vertical-align: middle;
+	cursor: pointer;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="radio"]:not(table input)::before {
+	content: none !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="radio"]:not(table input):checked {
+	border-color: var(--wpb-accent) !important;
+	background: radial-gradient(circle at 50% 50%, #fff 0 3px, transparent 3.5px), var(--wpb-sw-track-on) !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 3px rgba(35, 70, 168, 0.3) !important;
+}
+
+/*
+ * Tab rows the modules draw themselves (Social's analytics tabs, inbox filters; still.js marks them):
+ * the glass tab bar of the WPBot tabs, sized for use inside a page. The open tab is a glass pill in
+ * bold, a hovered tab lighter glass; no underline.
+ */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tabbar.wpb-sw-tabbar {
+	display: inline-flex !important;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px !important;
+	width: auto;
+	max-width: 100%;
+	margin-top: 6px;
+	margin-bottom: 14px;
+	padding: 6px !important;
+	border: 0 !important;
+	border-radius: 999px !important;
+	background: var(--wpb-sw-raised) !important;
+	box-shadow: var(--wpb-sw-up) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab {
+	display: inline-flex !important;
+	align-items: center;
+	gap: 6px;
+	min-height: 38px;
+	margin: 0 !important;
+	padding: 0 16px !important;
+	border: 1px solid transparent !important;
+	border-radius: 999px !important;
+	background: transparent !important;
+	color: var(--wpb-muted) !important;
+	font-weight: 500;
+	text-decoration: none !important;
+	box-shadow: none !important;
+	cursor: pointer;
+	transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab > a {
+	color: inherit !important;
+	text-decoration: none !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	background: transparent !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab::after {
+	display: none !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab:hover {
+	border-color: var(--wpb-sw-glass-soft-edge) !important;
+	background: var(--wpb-sw-glass-soft) !important;
+	color: var(--wpb-text) !important;
+	-webkit-backdrop-filter: blur(10px) saturate(150%);
+	backdrop-filter: blur(10px) saturate(150%);
+	box-shadow: var(--wpb-sw-glass-soft-shadow) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab:is(.is-active, .active, .current, .is-current, .selected, .is-selected, .nav-tab-active, [aria-current="page"], [aria-current="true"], [aria-selected="true"]),
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab:has(> :is([aria-current], .active, .is-active, .current)) {
+	border-color: var(--wpb-sw-glass-edge) !important;
+	background: var(--wpb-sw-glass) !important;
+	color: var(--wpb-text) !important;
+	font-weight: 700;
+	-webkit-backdrop-filter: blur(12px) saturate(160%);
+	backdrop-filter: blur(12px) saturate(160%);
+	box-shadow: var(--wpb-sw-glass-shadow) !important;
+}

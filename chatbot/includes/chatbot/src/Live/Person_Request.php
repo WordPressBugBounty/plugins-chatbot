@@ -33,7 +33,174 @@ final class Person_Request {
 	/**
 	 * Words around a request that are not a question of their own.
 	 */
-	const FILLER = array( 'i', 'id', "i'd", 'im', "i'm", 'want', 'wanna', 'need', 'would', 'like', 'to', 'please', 'pls', 'can', 'could', 'may', 'let', 'me', 'connect', 'get', 'put', 'through', 'talk', 'speak', 'chat', 'with', 'a', 'an', 'the', 'your', 'some', 'someone', 'somebody', 'person', 'people', 'human', 'humans', 'real', 'live', 'agent', 'agents', 'operator', 'representative', 'rep', 'staff', 'support', 'team', 'customer', 'service', 'now', 'right', 'just', 'hi', 'hello', 'hey', 'there', 'thanks', 'thank', 'you', 'is', 'anyone', 'anybody', 'available', 'actual', 'not', 'bot', 'robot', 'no', 'yes', 'ok', 'okay', 'instead' );
+	const FILLER = array(
+		'i',
+		'id',
+		"i'd",
+		'im',
+		"i'm",
+		'want',
+		'wanna',
+		'need',
+		'would',
+		'like',
+		'to',
+		'please',
+		'pls',
+		'can',
+		'could',
+		'may',
+		'let',
+		'me',
+		'connect',
+		'get',
+		'put',
+		'through',
+		'talk',
+		'speak',
+		'chat',
+		'with',
+		'a',
+		'an',
+		'the',
+		'your',
+		'some',
+		'someone',
+		'somebody',
+		'person',
+		'people',
+		'human',
+		'humans',
+		'real',
+		'live',
+		'agent',
+		'agents',
+		'operator',
+		'representative',
+		'rep',
+		'staff',
+		'support',
+		'team',
+		'customer',
+		'service',
+		'now',
+		'right',
+		'just',
+		'hi',
+		'hello',
+		'hey',
+		'there',
+		'thanks',
+		'thank',
+		'you',
+		'is',
+		'anyone',
+		'anybody',
+		'available',
+		'actual',
+		'not',
+		'bot',
+		'robot',
+		'no',
+		'yes',
+		'ok',
+		'okay',
+		'instead',
+		// German, French, Spanish, Dutch, Italian, Portuguese.
+		'ich',
+		'möchte',
+		'moechte',
+		'will',
+		'würde',
+		'gerne',
+		'gern',
+		'bitte',
+		'mit',
+		'einem',
+		'einer',
+		'jemandem',
+		'echten',
+		'realen',
+		'menschen',
+		'mitarbeiter',
+		'mitarbeiterin',
+		'berater',
+		'beraterin',
+		'sprechen',
+		'reden',
+		'chatten',
+		'kann',
+		'hallo',
+		'je',
+		'voudrais',
+		'veux',
+		'souhaite',
+		'parler',
+		'à',
+		'avec',
+		'un',
+		'une',
+		'le',
+		'la',
+		'vrai',
+		'vraie',
+		'humain',
+		'personne',
+		'conseiller',
+		'conseillère',
+		"quelqu'un",
+		"s'il",
+		'vous',
+		'plaît',
+		'plait',
+		'bonjour',
+		'quiero',
+		'quisiera',
+		'hablar',
+		'con',
+		'el',
+		'humano',
+		'persona',
+		'agente',
+		'asesor',
+		'asesora',
+		'representante',
+		'alguien',
+		'por',
+		'favor',
+		'hola',
+		'ik',
+		'wil',
+		'graag',
+		'spreken',
+		'praten',
+		'met',
+		'een',
+		'echte',
+		'mens',
+		'medewerker',
+		'persoon',
+		'iemand',
+		'vorrei',
+		'voglio',
+		'parlare',
+		'umano',
+		'operatore',
+		'operatrice',
+		'qualcuno',
+		'ciao',
+		'quero',
+		'gostaria',
+		'de',
+		'falar',
+		'com',
+		'um',
+		'uma',
+		'pessoa',
+		'atendente',
+		'alguém',
+		'olá',
+	);
 
 	/**
 	 * Hooks.
@@ -69,7 +236,14 @@ final class Person_Request {
 			. '|\b(real|live)\s+(person|human|agent|operator|chat)\b'
 			. '|\b(need|want)\s+(a |an )?(human|person|agent|operator|representative)\b'
 			. '|\bsomeone real\b'
-			. '|^\s*(human|agent|operator|representative|customer service|live chat)\s*[.!?]*\s*$/';
+			. '|^\s*(human|agent|operator|representative|customer service|live chat)\s*[.!?]*\s*$'
+			// German, French, Spanish, Dutch, Italian, Portuguese (website session review, 8 December 2026: "in any language").
+			. '|\bmit (einem |einer |jemandem )?(echten |realen )?(menschen|mitarbeiter|mitarbeiterin|berater|beraterin|person)\b'
+			. '|\bparler (a|à|avec) (un |une |le |la )?(vrai |vraie )?(humain|personne|conseiller|conseillère|agent|quelqu\'un)'
+			. '|\bhablar con (un |una |el |la )?(humano|persona|agente|asesor|asesora|representante|alguien)\b'
+			. '|\b(spreken|praten|chatten) met (een )?(echte )?(mens|medewerker|persoon|iemand)\b|\bmet (een )?(echte )?(mens|medewerker) (spreken|praten)\b'
+			. '|\bparlare con (un |una |un\')?(umano|persona|operatore|operatrice|agente|qualcuno)\b'
+			. '|\bfalar com (um |uma |alguém )?(humano|pessoa|atendente|agente)\b/';
 		/**
 		 * The pattern that finds a visitor asking for a person (lower-case text).
 		 *
@@ -85,7 +259,8 @@ final class Person_Request {
 	 * @return bool
 	 */
 	public static function asks( $text ) {
-		$text = strtolower( trim( wp_strip_all_tags( (string) $text ) ) );
+		$text = trim( wp_strip_all_tags( (string) $text ) );
+		$text = function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
 		if ( '' === $text ) {
 			return false;
 		}
@@ -104,7 +279,8 @@ final class Person_Request {
 		if ( ! self::asks( $text ) ) {
 			return false;
 		}
-		$words = preg_split( '/[^a-z\']+/', strtolower( (string) $text ), -1, PREG_SPLIT_NO_EMPTY );
+		$text  = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $text, 'UTF-8' ) : strtolower( (string) $text );
+		$words = preg_split( '/[^\p{L}\']+/u', $text, -1, PREG_SPLIT_NO_EMPTY );
 		$rest  = array_diff( (array) $words, self::FILLER );
 		return count( $rest ) <= 1;
 	}
@@ -147,7 +323,16 @@ final class Person_Request {
 	 * @return string HTML.
 	 */
 	public static function reply_for( $text ) {
-		return self::only_asks( $text ) && self::nobody_available() ? self::away_html() : '';
+		if ( ! self::only_asks( $text ) ) {
+			return '';
+		}
+		if ( self::nobody_available() ) {
+			return self::away_html();
+		}
+		// Someone can take the chat: offer the person at once, never an AI answer about live chat
+		// (website session review, 8 December 2026, session 45504: "I would like to talk to a
+		// person" got a product answer about live chat, with Sources).
+		return Escalation::offer_html( 'asked' );
 	}
 
 	/**

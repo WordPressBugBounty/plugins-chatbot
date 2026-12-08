@@ -34,6 +34,57 @@ defined( 'ABSPATH' ) || exit;
 final class Actions {
 
 	/**
+	 * While no AI Action runs (website session review, 8 December 2026, session 45506: a visitor
+	 * who described their own site got question 3 of the "Is WPBot right for me?" quiz).
+	 */
+	const NOT_STARTED = 'No action has been started in this chat. Start one only when the user asks for it by name or clearly asks to do what it is for right now. A question, or a description of their own site, business or needs, is not a request to start an action: answer it. Never ask an action\'s questions unless that action was started.';
+
+	/**
+	 * The question of an AI Action the AI asked although no action runs, or ''. A question line of a
+	 * form action's instructions whose words (four letters or more) are mostly in one of the reply's
+	 * questions (website session review, 8 December 2026, session 45506).
+	 *
+	 * @param string  $reply   The AI's reply.
+	 * @param array[] $actions Available actions.
+	 * @return string The action's name, or ''.
+	 */
+	public static function leaked_question( $reply, array $actions ) {
+		$reply = strtolower( wp_strip_all_tags( (string) $reply ) );
+		if ( false === strpos( $reply, '?' ) ) {
+			return '';
+		}
+		$words = static function ( $text ) {
+			preg_match_all( '/[\p{L}\p{N}]{4,}/u', strtolower( (string) $text ), $m );
+			return array_unique( $m[0] );
+		};
+		$asked = array();
+		foreach ( preg_split( '/(?<=\?)/', $reply ) as $part ) {
+			if ( false !== strpos( $part, '?' ) ) {
+				$asked[] = $words( substr( $part, max( 0, strlen( $part ) - 240 ) ) );
+			}
+		}
+		foreach ( $actions as $action ) {
+			$prompt = isset( $action['form']['prompt'] ) ? (string) $action['form']['prompt'] : '';
+			foreach ( preg_split( '/\R/', $prompt ) as $line ) {
+				$line = (string) preg_replace( '/\[[^\]]*\]|\([^)]*\)/', '', $line );
+				if ( false === strpos( $line, '?' ) ) {
+					continue;
+				}
+				$need = $words( substr( $line, 0, strpos( $line, '?' ) + 1 ) );
+				if ( count( $need ) < 3 ) {
+					continue;
+				}
+				foreach ( $asked as $got ) {
+					if ( count( array_intersect( $need, $got ) ) / count( $need ) >= 0.75 ) {
+						return (string) $action['name'];
+					}
+				}
+			}
+		}
+		return '';
+	}
+
+	/**
 	 * Tool name prefix.
 	 */
 	const PREFIX = 'action_';
@@ -237,7 +288,7 @@ final class Actions {
 				$current = (string) $action['name'];
 			}
 		}
-		$text  = $forms ? 'You can run these actions for the user: ' . implode( ', ', $forms ) . '. When the user wants one, follow its instructions and ask exactly ONE question at a time. Never ask again for something already answered: an answer counts even when it does not match the example answers exactly ("5" answers "How many sites? (1, 2 to 5, 6 to 10)"), and the same question is never asked twice in a row. When you have every answer, call the action\'s tool with them, then answer the user as the tool\'s result says. Do not call a tool before the answers are collected.' : '';
+		$text  = $forms ? 'You can run these actions for the user: ' . implode( ', ', $forms ) . '.' . ( '' === $current ? ' ' . self::NOT_STARTED : '' ) . ' When the user wants one, follow its instructions and ask exactly ONE question at a time. Never ask again for something already answered: an answer counts even when it does not match the example answers exactly ("5" answers "How many sites? (1, 2 to 5, 6 to 10)"), and the same question is never asked twice in a row. When you have every answer, call the action\'s tool with them, then answer the user as the tool\'s result says. Do not call a tool before the answers are collected.' : '';
 		$steps = array();
 		foreach ( $actions as $action ) {
 			if ( empty( $action['form'] ) || ! is_array( $action['form'] ) || ( '' !== $current && $current !== $action['name'] ) ) {

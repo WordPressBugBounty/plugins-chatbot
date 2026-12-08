@@ -160,6 +160,9 @@ final class Design {
 		// GRID (owner, 21 November 2026): applies only while the admin theme's GRID look is on (html.qa-scifi).
 		wp_enqueue_style( self::HANDLE . '-scifi', Core::url( 'assets/css/scifi.css' ), array( self::HANDLE ), self::asset_version( 'assets/css/scifi.css' ) );
 		wp_enqueue_script( self::HANDLE . '-scifi', Core::url( 'assets/js/scifi.js' ), array( self::HANDLE ), self::asset_version( 'assets/js/scifi.js' ), true );
+		// Still Water (owner, 7 December 2026): applies only while the admin theme's Still Water theme is on (html.qa-still).
+		wp_enqueue_style( self::HANDLE . '-still', Core::url( 'assets/css/still.css' ), array( self::HANDLE ), self::asset_version( 'assets/css/still.css' ) );
+		wp_enqueue_script( self::HANDLE . '-still', Core::url( 'assets/js/still.js' ), array(), self::asset_version( 'assets/js/still.js' ), true );
 		wp_localize_script(
 			self::HANDLE,
 			'qcldWpbotDesign',

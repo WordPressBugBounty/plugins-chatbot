@@ -174,6 +174,64 @@ final class Tool_Calls {
 	}
 
 	/**
+	 * Option: OpenAI-compatible models that refused function tools on chat/completions, as
+	 * "provider:model" => time noted (autoload off). Kept TOOLS_OFF_DAYS days, then tried again.
+	 */
+	const TOOLS_OFF_OPTION = 'qcld_wpbot_core_tools_off_models';
+
+	/**
+	 * Days a model stays without tools after it refused them.
+	 */
+	const TOOLS_OFF_DAYS = 30;
+
+	/**
+	 * Whether a provider's error answer says the model cannot take function tools the way they
+	 * were sent: reasoning_effort 'none' refused, or function tools refused with reasoning_effort.
+	 *
+	 * @param int    $status HTTP status.
+	 * @param string $body   Answer body.
+	 * @return bool
+	 */
+	public static function rejects_tools( $status, $body ) {
+		if ( 400 !== (int) $status ) {
+			return false;
+		}
+		$body = strtolower( (string) $body );
+		if ( false === strpos( $body, 'reasoning_effort' ) ) {
+			return false;
+		}
+		return ( false !== strpos( $body, "'none'" ) || false !== strpos( $body, '"none"' ) || false !== strpos( $body, 'function tools' ) )
+			&& (bool) preg_match( '/not support|unsupported|not supported/', $body );
+	}
+
+	/**
+	 * Remember that a model refused function tools.
+	 *
+	 * @param string $provider Provider id.
+	 * @param string $model    Model id.
+	 * @return void
+	 */
+	public static function note_tools_off( $provider, $model ) {
+		$off = get_option( self::TOOLS_OFF_OPTION, array() );
+		$off = is_array( $off ) ? $off : array();
+		$off[ (string) $provider . ':' . (string) $model ] = time();
+		update_option( self::TOOLS_OFF_OPTION, array_slice( $off, -50, null, true ), false );
+	}
+
+	/**
+	 * Whether a model refused function tools in the last TOOLS_OFF_DAYS days.
+	 *
+	 * @param string $provider Provider id.
+	 * @param string $model    Model id.
+	 * @return bool
+	 */
+	public static function tools_off( $provider, $model ) {
+		$off = get_option( self::TOOLS_OFF_OPTION, array() );
+		$key = (string) $provider . ':' . (string) $model;
+		return is_array( $off ) && isset( $off[ $key ] ) && (int) $off[ $key ] > time() - self::TOOLS_OFF_DAYS * DAY_IN_SECONDS;
+	}
+
+	/**
 	 * Whether an OpenAI model rejects function tools with reasoning_effort other than 'none'
 	 * on /v1/chat/completions (GPT-5.4 and later). GPT-5.2 and earlier take tools with 'low',
 	 * and GPT-5 and GPT-5 mini do not accept 'none' at all, so only these models are changed.

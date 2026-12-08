@@ -105,6 +105,21 @@ final class Voice_Admin {
 	}
 
 	/**
+	 * Every tab on ChatBot › Voice: the real tabs, then the Pro tabs this package lacks as information
+	 * tabs (Voice_Pro_Teaser).
+	 *
+	 * @return array{tabs: array<string,string>, teasers: array<string,string>}
+	 */
+	public static function all_tabs() {
+		$tabs    = self::tabs();
+		$teasers = Voice_Pro_Teaser::missing( $tabs );
+		return array(
+			'tabs'    => array_merge( $tabs, $teasers ),
+			'teasers' => $teasers,
+		);
+	}
+
+	/**
 	 * Whether this request is the ChatBot settings screen.
 	 *
 	 * @return bool
@@ -149,7 +164,9 @@ final class Voice_Admin {
 		if ( ! self::can() ) {
 			return;
 		}
-		$tabs    = self::tabs();
+		$all     = self::all_tabs();
+		$tabs    = $all['tabs'];
+		$teasers = $all['teasers'];
 		$current = isset( $_GET['vtab'] ) ? sanitize_key( wp_unslash( $_GET['vtab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A tab.
 		$current = isset( $tabs[ $current ] ) ? $current : 'listen';
 		$s       = Voice_Settings::get();
@@ -161,7 +178,7 @@ final class Voice_Admin {
 		if ( count( $tabs ) > 1 ) {
 			echo '<div class="qcwp-tabs qcld-voice-tabs" role="tablist" aria-label="' . esc_attr__( 'Voice sections', 'chatbot' ) . '">';
 			foreach ( $tabs as $id => $label ) {
-				echo '<button type="button" role="tab" class="qcwp-tab' . ( $id === $current ? ' is-active' : '' ) . '" id="qcld-voice-tab-' . esc_attr( $id ) . '" aria-controls="qcld-voice-panel-' . esc_attr( $id ) . '" aria-selected="' . ( $id === $current ? 'true' : 'false' ) . '" data-vtab="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</button>';
+				echo '<button type="button" role="tab" class="qcwp-tab' . ( $id === $current ? ' is-active' : '' ) . '" id="qcld-voice-tab-' . esc_attr( $id ) . '" aria-controls="qcld-voice-panel-' . esc_attr( $id ) . '" aria-selected="' . ( $id === $current ? 'true' : 'false' ) . '" data-vtab="' . esc_attr( $id ) . '">' . esc_html( $label ) . ( isset( $teasers[ $id ] ) ? ' ' . Voice_Pro_Teaser::pill() : '' ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pill() escapes.
 			}
 			echo '</div>';
 		}
@@ -169,6 +186,9 @@ final class Voice_Admin {
 			echo '<div class="qcld-voice-panel" role="tabpanel" id="qcld-voice-panel-' . esc_attr( $id ) . '" aria-labelledby="qcld-voice-tab-' . esc_attr( $id ) . '"' . ( $id === $current ? '' : ' hidden' ) . '>';
 			if ( 'listen' === $id ) {
 				self::render_listen( $s );
+				Voice_Pro_Teaser::pointer( $teasers );
+			} elseif ( isset( $teasers[ $id ] ) ) {
+				Voice_Pro_Teaser::render( $id );
 			} elseif ( Message_Admin::TAB === $id && Messages::available() ) {
 				Message_Admin::render();
 			} else {
@@ -395,6 +415,14 @@ final class Voice_Admin {
 		.qcld-voice-settings .qcwp-card h2 { font-size: 16px; }
 		.qcld-voice-settings .qcwp-tabs { float: none; width: auto; clear: both; }
 		.qcld-voice-settings .qcwp-input, .qcld-voice-settings .qcwp-select { font-size: 14px; line-height: 1.4; min-height: 38px; }
+		.qcld-voice-settings .qcld-voice-pro { background: var(--wpb-accent-soft, #e9f6ee); color: var(--wpb-accent-text, #137a3a); margin-right: 6px; font-size: 11px; font-weight: 600; }
+		.qcld-voice-settings .qcwp-tab .qcld-voice-pro { margin: 0 0 0 4px; }
+		.qcld-voice-teaser-benefits { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; margin: 8px 0 20px; }
+		.qcld-voice-teaser-benefits h3 { margin: 0 0 6px; font-size: 15px; }
+		.qcld-voice-teaser-benefits .qcwp-help { margin: 0; }
+		.qcld-voice-teaser-features { list-style: disc; padding-left: 20px; }
+		.qcld-voice-teaser-features li { margin-bottom: 6px; }
+		.qcld-voice-teaser-pointer { margin: 4px 0 16px; }
 		</style>
 		<script>
 		( function () {
@@ -408,8 +436,11 @@ final class Voice_Admin {
 					return;
 				}
 				var id = btn.getAttribute( 'data-vtab' );
-				root.querySelectorAll( '[data-vtab]' ).forEach( function ( b ) {
-					var on = b === btn;
+				if ( 'A' === btn.tagName ) {
+					e.preventDefault();
+				}
+				root.querySelectorAll( 'button[data-vtab]' ).forEach( function ( b ) {
+					var on = b.getAttribute( 'data-vtab' ) === id;
 					b.classList.toggle( 'is-active', on );
 					b.setAttribute( 'aria-selected', on ? 'true' : 'false' );
 				} );

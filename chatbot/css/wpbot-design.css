@@ -74,59 +74,74 @@ html.qa-theme[data-qa-theme="dark"] body.wpbot-design {
 	--qa-focus: 0 0 0 3px rgba(52, 194, 122, 0.3);
 }
 
-/* The band's switch (owner, 21 November 2026): Light, Dark, the GRID, a divider, then Default (the
-   WordPress look outside WPBot, Light on WPBot's pages). Classic stays in the admin bar menu. */
+/* The band's switch (owner, 7 December 2026): a Theme menu (Default, Still Water, the GRID) and one
+   Light / Dark switch, greyed out in the GRID (dark only). Off stays in the admin bar menu and the profile. */
 .wpb-band .qa-switch {
 	display: inline-flex;
-	gap: 2px;
-	margin: 0 4px 0 0;
-	padding: 0;
-	border: 0;
-	background: transparent;
-	box-shadow: none;
+	align-items: center;
+	gap: 10px;
+	margin: 0 6px 0 0;
 }
 
-.wpb-band .qa-switch__btn--classic,
-.wpb-band .qa-switch__sep {
-	display: none !important;
+/* The Theme menu on the graphite band: a soft pill; its open list keeps the page's look. */
+.wpb-band .qa-pick__btn {
+	height: 34px;
+	border-color: var(--wpb-band-line);
+	background: var(--wpb-band-soft);
+	color: var(--wpb-band-text);
 }
 
-.wpb-band .qa-switch__btn {
-	width: 30px;
-	height: 30px;
-	border: 0;
-	border-radius: 8px;
-	background: transparent !important;
-	color: var(--wpb-band-muted) !important;
+.wpb-band .qa-pick__btn:hover,
+.wpb-band .qa-pick.is-open .qa-pick__btn {
+	border-color: var(--wpb-band-muted);
+	color: var(--wpb-band-text);
+}
+
+.wpb-band .qa-pick__list {
+	border-color: var(--wpb-line);
+	background: var(--wpb-bg);
+}
+
+.wpb-band .qa-pick__option {
+	color: var(--wpb-text);
+}
+
+.wpb-band .qa-pick__option:hover,
+.wpb-band .qa-pick__option.is-active {
+	background: var(--wpb-soft);
+}
+
+.wpb-band .qa-pick__note {
+	color: var(--wpb-muted);
+}
+
+.wpb-band .qa-switch__mode {
+	border-color: var(--wpb-band-line);
+	background: var(--wpb-band-soft);
+}
+
+.wpb-band .qa-switch__mode[aria-checked="true"] {
+	border-color: var(--wpb-accent);
+	background: var(--wpb-accent);
+}
+
+/* ChatBot settings (owner, 7 December 2026: "few boxes and borders"): the open section is one area,
+   each setting a soft fill with no border, so boxes no longer sit inside boxes inside boxes. */
+body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .panel-body {
+	border-color: transparent !important;
 	box-shadow: none !important;
 }
 
-.wpb-band .qa-switch__btn:hover {
-	background: var(--wpb-band-soft) !important;
-	color: var(--wpb-band-text) !important;
+body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .panel-body .form-group {
+	border-color: transparent !important;
+	border-radius: var(--wpb-radius, 10px) !important;
+	background: var(--wpb-soft) !important;
+	box-shadow: none !important;
 }
 
-.wpb-band .qa-switch__btn[aria-pressed="true"] {
-	background: var(--wpb-band-soft) !important;
-	color: var(--wpb-band-text) !important;
-}
-
-.wpb-band .qa-switch__btn svg {
-	width: 16px;
-	height: 16px;
-}
-
-.wpb-band .qa-switch__div {
-	align-self: center;
-	width: 1px;
-	height: 18px;
-	margin: 0 4px;
-	background: var(--wpb-band-line);
-}
-
-html.qa-scifi .wpb-band .qa-switch__div {
-	background: rgba(56, 225, 245, 0.55);
-	box-shadow: 0 0 6px rgba(56, 225, 245, 0.55);
+body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .panel-body .form-group .cxsc-settings-blocks {
+	border-color: transparent !important;
+	background: transparent !important;
 }
 
 /* 3. Older headers inside a page ---------------------------------------- */

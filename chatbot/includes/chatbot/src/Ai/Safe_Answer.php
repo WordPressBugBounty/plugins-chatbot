@@ -99,6 +99,18 @@ final class Safe_Answer {
 	}
 
 	/**
+	 * The rule while an AI Action (a form or quiz) is running: never the marker (website session
+	 * review, 7 December 2026: the "Is WPBot right for me?" quiz's last answer, "yearly", got only
+	 * the marker back, so the visitor saw no plan, just the handoff buttons, and "yearly" went to
+	 * Questions Not Answered).
+	 *
+	 * @return string
+	 */
+	public static function action_rule() {
+		return 'You are running an AI Action (a form or quiz) with this visitor. The rule about ' . self::MARKER . ' does not apply while it runs: never write ' . self::MARKER . '. Take the visitor\'s reply as their answer, then ask the next question, or, when everything is collected, give the result exactly as the action\'s instructions say.';
+	}
+
+	/**
 	 * What the AI does when the information does not cover a question (used by every rule that
 	 * says so: the knowledge, the answer scope and rule()). With the owner's own reply set, the AI
 	 * writes only the marker and the site shows the owner's text (support, 30 November 2026: a

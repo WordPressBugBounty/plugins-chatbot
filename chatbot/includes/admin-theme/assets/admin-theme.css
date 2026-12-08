@@ -1,5 +1,7 @@
 /**
- * QuantumCloud admin theme: Light, Dark and GRID.
+ * QuantumCloud admin theme: three themes (owner, 7 December 2026). Default (Premium Studio: emerald,
+ * system font, open and flat) and Still Water (html.qa-still: soft raised surfaces, Inter, deep blue),
+ * both in Light and Dark, and the GRID (html.qa-scifi, dark only).
  *
  * Applies under html.qa-theme[data-qa-theme]. Three layers:
  * 1. Tokens (colors, radii, fonts) per look.
@@ -16,81 +18,85 @@
 
 html.qa-theme {
 	--qa-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
-	--qa-font-head: "Source Serif 4", ui-serif, Georgia, "Times New Roman", serif;
-	--qa-radius: 14px;
+	/* Default is Premium Studio (owner, 7 December 2026): the system font for headings too; the clay
+	   palette and the serif headings are retired. */
+	--qa-font-head: var(--qa-font);
+	--qa-radius: 10px;
 	--qa-radius-sm: 8px;
-	--qa-focus: 0 0 0 3px rgba(217, 119, 87, 0.32);
+	--qa-focus: 0 0 0 3px rgba(21, 128, 61, 0.24);
 }
 
 html.qa-theme[data-qa-theme="light"] {
 	color-scheme: light;
-	--qa-bg: #faf9f5;
-	--qa-side: #f3f1ea;
+	--qa-bg: #fff;
+	--qa-side: #f6f6f4;
 	--qa-surface: #fff;
-	--qa-sub: #f5f4ee;
-	--qa-hover: rgba(20, 20, 19, 0.05);
-	--qa-selected: #e6e2d6;
-	--qa-border: #e8e5dc;
-	--qa-border-strong: #d3cfc3;
-	--qa-text-1: #141413;
-	--qa-text-2: #3d3d3a;
-	--qa-text-3: #6b6a65;
-	--qa-accent: #d97757;
-	--qa-accent-text: #a8502f;
-	--qa-accent-strong: #b5532f;
-	--qa-accent-hover: #9e4627;
-	--qa-accent-soft: #f6e7df;
+	--qa-sub: #f6f6f4;
+	--qa-hover: rgba(22, 22, 22, 0.05);
+	--qa-selected: #ebebe8;
+	--qa-border: #ebebe8;
+	--qa-border-strong: #d9d9d4;
+	--qa-text-1: #161616;
+	--qa-text-2: #3a3a37;
+	--qa-text-3: #6d6d68;
+	--qa-accent: #15803d;
+	--qa-accent-text: #137a3a;
+	--qa-accent-strong: #116b33;
+	--qa-accent-hover: #0f5f2d;
+	--qa-accent-soft: #e9f6ee;
 	--qa-on-accent: #fff;
-	--qa-input: #fff;
-	--qa-pill: #141413;
-	--qa-on-pill: #faf9f5;
-	--qa-danger-soft: #fbeae7;
-	--qa-danger-text: #a3321f;
+	--qa-input: #f6f6f4;
+	--qa-pill: #161616;
+	--qa-on-pill: #fff;
+	--qa-danger-soft: #fdeceb;
+	--qa-danger-text: #9f2a20;
 	--qa-danger: #c0392b;
-	--qa-success-soft: #e9f2e7;
-	--qa-success-text: #2f6b3f;
-	--qa-warn-soft: #fbf1dc;
-	--qa-warn-text: #7a5000;
+	--qa-success-soft: #e9f6ee;
+	--qa-success-text: #146c35;
+	--qa-warn-soft: #fdf6e7;
+	--qa-warn-text: #7a4a06;
 	--qa-info-soft: #edf0f5;
 	--qa-info-text: #34548a;
-	--qa-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
-	--qa-shadow-pop: 0 8px 24px rgba(20, 20, 19, 0.12);
+	--qa-shadow: none;
+	--qa-shadow-pop: 0 8px 24px rgba(22, 22, 22, 0.12);
 	--qa-menu-icon-filter: brightness(0) opacity(0.6);
 }
 
 html.qa-theme[data-qa-theme="dark"] {
 	color-scheme: dark;
-	--qa-bg: #262624;
-	--qa-side: #1f1e1d;
-	--qa-surface: #30302e;
-	--qa-sub: #2b2a28;
+	--qa-bg: #0e0e0e;
+	--qa-side: #141414;
+	--qa-surface: #141413;
+	--qa-sub: #181817;
 	--qa-hover: rgba(255, 255, 255, 0.05);
-	--qa-selected: #3a3936;
-	--qa-border: #3d3c38;
-	--qa-border-strong: #55534d;
-	--qa-text-1: #f5f4ef;
-	--qa-text-2: #c9c7bd;
-	--qa-text-3: #a3a198;
-	--qa-accent: #d97757;
-	--qa-accent-text: #e3906f;
-	--qa-accent-strong: #b5532f;
-	--qa-accent-hover: #c9643f;
-	--qa-accent-soft: #4a3229;
+	--qa-selected: #252524;
+	--qa-border: #252524;
+	--qa-border-strong: #34342f;
+	--qa-text-1: #f2f2f0;
+	--qa-text-2: #cfcfca;
+	--qa-text-3: #9a9a94;
+	/* Deep emerald fills keep white text readable (5:1); links use the brighter accent text. */
+	--qa-accent: #15803d;
+	--qa-accent-text: #5bd896;
+	--qa-accent-strong: #15803d;
+	--qa-accent-hover: #116b33;
+	--qa-accent-soft: rgba(52, 194, 122, 0.12);
 	--qa-on-accent: #fff;
-	--qa-input: #262624;
-	--qa-pill: #f5f4ef;
-	--qa-on-pill: #1f1e1d;
-	--qa-danger-soft: #4a2a26;
-	--qa-danger-text: #f2a493;
-	--qa-danger: #c8503c;
-	--qa-success-soft: #263a2b;
-	--qa-success-text: #9bd1a7;
-	--qa-warn-soft: #46391f;
-	--qa-warn-text: #e8c374;
-	--qa-info-soft: #2a3242;
+	--qa-input: #181817;
+	--qa-pill: #f2f2f0;
+	--qa-on-pill: #0e0e0e;
+	--qa-danger-soft: rgba(240, 113, 103, 0.1);
+	--qa-danger-text: #ff9a91;
+	--qa-danger: #b8402f;
+	--qa-success-soft: rgba(52, 194, 122, 0.1);
+	--qa-success-text: #6fe0a5;
+	--qa-warn-soft: rgba(243, 201, 105, 0.08);
+	--qa-warn-text: #f3c969;
+	--qa-info-soft: #1b2230;
 	--qa-info-text: #a9c1ee;
+	--qa-focus: 0 0 0 3px rgba(52, 194, 122, 0.3);
 	--qa-shadow: none;
-	--qa-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.45);
+	--qa-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
 	--qa-menu-icon-filter: brightness(0) invert(1) opacity(0.7);
 }
 
@@ -676,11 +682,32 @@ html.qa-theme .attachments-browser .media-toolbar {
 
 .qa-switch {
 	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
 	gap: 2px;
 	padding: 3px;
 	border-radius: 10px;
-	background: #e8e5dc;
+	background: #ebebe8;
 	vertical-align: middle;
+}
+
+/* Three themes (text buttons), then Light and Dark, then Reset (owner, 7 December 2026). */
+.qa-switch__set {
+	display: inline-flex;
+	gap: 2px;
+}
+
+.qa-switch .qa-switch__btn--theme {
+	width: auto;
+	padding: 0 10px;
+	font: 500 12px/1 inherit;
+	white-space: nowrap;
+}
+
+/* Light and Dark while the GRID is on: the GRID is dark only. */
+.qa-switch__btn[aria-disabled="true"] {
+	cursor: not-allowed;
+	opacity: 0.45;
 }
 
 .qa-switch__btn {
@@ -694,7 +721,7 @@ html.qa-theme .attachments-browser .media-toolbar {
 	border: 0;
 	border-radius: 8px;
 	background: transparent;
-	color: #5e5d58;
+	color: #55554f;
 	cursor: pointer;
 }
 
@@ -739,35 +766,35 @@ html.qa-theme.qa-scifi .qa-switch__div {
 
 .qa-switch__btn[aria-pressed="true"] {
 	background: #fff;
-	color: #141413;
-	box-shadow: 0 1px 2px rgba(20, 20, 19, 0.12);
+	color: #161616;
+	box-shadow: 0 1px 2px rgba(22, 22, 22, 0.12);
 }
 
 .qa-switch__btn:hover {
-	color: #141413;
+	color: #161616;
 }
 
 .qa-switch__btn:focus-visible {
-	outline: 2px solid #d97757;
+	outline: 2px solid var(--qa-accent-text, #137a3a);
 	outline-offset: 1px;
 }
 
 html.qa-theme[data-qa-theme="dark"] .qa-switch {
-	background: #30302e;
+	background: #252524;
 }
 
 html.qa-theme[data-qa-theme="dark"] .qa-switch__btn {
-	color: #a3a198;
+	color: #a8a8a2;
 }
 
 html.qa-theme[data-qa-theme="dark"] .qa-switch__btn[aria-pressed="true"] {
-	background: #4a4843;
-	color: #f5f4ef;
+	background: #3a3a37;
+	color: #f2f2f0;
 	box-shadow: none;
 }
 
 html.qa-theme[data-qa-theme="dark"] .qa-switch__btn:hover {
-	color: #f5f4ef;
+	color: #f2f2f0;
 }
 
 /* Toolbar: Dark mode toggle (one click) with the full menu on hover. */
@@ -819,7 +846,7 @@ html.qa-theme[data-qa-theme="dark"] .qa-switch__btn:hover {
 }
 
 #wpadminbar .qa-is-dark .qa-ab-toggle {
-	background: #d97757;
+	background: #15803d;
 }
 
 #wpadminbar .qa-is-dark .qa-ab-toggle__knob {
@@ -828,15 +855,15 @@ html.qa-theme[data-qa-theme="dark"] .qa-switch__btn:hover {
 }
 
 html.qa-theme.qa-scope-all[data-qa-theme="light"] #wpadminbar .qa-ab-toggle {
-	background: #c9c5b9;
+	background: #c9cdd4;
 }
 
 html.qa-theme[data-qa-theme="light"] #wpadminbar .qa-is-dark .qa-ab-toggle {
-	background: #d97757;
+	background: #15803d;
 }
 
 #wpadminbar #wp-admin-bar-qcld-admin-theme > .ab-item:focus-visible .qa-ab-toggle {
-	outline: 2px solid #d97757;
+	outline: 2px solid #15803d;
 	outline-offset: 2px;
 }
 
@@ -886,6 +913,274 @@ html.qa-theme[data-qa-theme="light"] #wpadminbar .qa-is-dark .qa-ab-toggle {
 
 	#wpadminbar #wp-admin-bar-qcld-admin-theme > .ab-item .ab-label {
 		display: none;
+	}
+}
+
+/* The two controls (owner, 7 December 2026): a Theme menu and one Light / Dark switch. */
+.qa-switch.qa-switch--compact {
+	flex-wrap: nowrap;
+	gap: 10px;
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+/* The Theme menu: a button and a listbox, so each theme can draw the open list too. */
+.qa-pick {
+	position: relative;
+	display: inline-flex;
+}
+
+.qa-pick__btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-width: 140px;
+	height: 36px;
+	margin: 0;
+	padding: 0 14px 0 16px;
+	border: 1px solid #8c8f94;
+	border-radius: 999px;
+	background: #fff;
+	color: #161616;
+	font: 500 13px/1 inherit;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.qa-pick__chev {
+	width: 7px;
+	height: 7px;
+	margin-top: -4px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(45deg);
+	transition: transform 0.15s ease;
+}
+
+.qa-pick.is-open .qa-pick__chev {
+	margin-top: 3px;
+	transform: rotate(225deg);
+}
+
+.qa-pick__list {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 0;
+	z-index: 100000;
+	min-width: 100%;
+	width: max-content;
+	margin: 0;
+	padding: 6px;
+	border: 1px solid #ebebe8;
+	border-radius: 16px;
+	background: #fff;
+	box-shadow: 0 16px 40px rgba(22, 22, 22, 0.18);
+	list-style: none;
+	outline: none;
+}
+
+.qa-pick__list[hidden] {
+	display: none;
+}
+
+.qa-pick__option {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 40px;
+	margin: 0;
+	padding: 0 14px 0 34px;
+	border-radius: 10px;
+	color: #161616;
+	font: 500 13px/1.2 inherit;
+	white-space: nowrap;
+	cursor: pointer;
+	position: relative;
+}
+
+.qa-pick__option:hover,
+.qa-pick__option.is-active {
+	background: #f1f1ee;
+}
+
+.qa-pick__option[aria-selected="true"]::before {
+	content: "";
+	position: absolute;
+	left: 14px;
+	top: 50%;
+	width: 5px;
+	height: 10px;
+	margin-top: -7px;
+	border-right: 2px solid #15803d;
+	border-bottom: 2px solid #15803d;
+	transform: rotate(45deg);
+}
+
+.qa-pick__note {
+	color: #6d6d68;
+	font-weight: 400;
+}
+
+.qa-pick__list:focus-visible .qa-pick__option.is-active {
+	box-shadow: inset 0 0 0 2px var(--qa-accent-text, #137a3a);
+}
+
+html.qa-theme[data-qa-theme="dark"] .qa-pick__btn {
+	border-color: #5a5a55;
+	background: #181817;
+	color: #f2f2f0;
+}
+
+html.qa-theme[data-qa-theme="dark"] .qa-pick__list {
+	border-color: #34342f;
+	background: #181817;
+	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+html.qa-theme[data-qa-theme="dark"] .qa-pick__option {
+	color: #f2f2f0;
+}
+
+html.qa-theme[data-qa-theme="dark"] .qa-pick__option:hover,
+html.qa-theme[data-qa-theme="dark"] .qa-pick__option.is-active {
+	background: #252524;
+}
+
+html.qa-theme[data-qa-theme="dark"] .qa-pick__option[aria-selected="true"]::before {
+	border-color: #5bd896;
+}
+
+html.qa-theme[data-qa-theme="dark"] .qa-pick__note {
+	color: #a8a8a2;
+}
+
+.qa-switch__mode {
+	position: relative;
+	flex: none;
+	width: 48px;
+	height: 26px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid #8c8f94;
+	border-radius: 999px;
+	background: #ebebe8;
+	cursor: pointer;
+}
+
+.qa-switch__knob {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #fff;
+	color: #161616;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+	transition: transform 0.15s ease;
+}
+
+.qa-switch__knob .qa-icon {
+	width: 12px;
+	height: 12px;
+}
+
+.qa-switch__mode .qa-icon--dark,
+.qa-switch__mode[aria-checked="true"] .qa-icon--light {
+	display: none;
+}
+
+.qa-switch__mode[aria-checked="true"] .qa-icon--dark {
+	display: block;
+}
+
+.qa-switch__mode[aria-checked="true"] {
+	border-color: #15803d;
+	background: #15803d;
+}
+
+.qa-switch__mode[aria-checked="true"] .qa-switch__knob {
+	transform: translateX(22px);
+}
+
+/* The GRID is dark only: the switch is greyed out. */
+.qa-switch__mode[aria-disabled="true"] {
+	cursor: not-allowed;
+	opacity: 0.45;
+}
+
+html.qa-theme[data-qa-theme="dark"] .qa-switch__mode:not([aria-checked="true"]) {
+	border-color: #5a5a55;
+	background: #252524;
+}
+
+/* Toolbar: the Theme menu beside Dark mode. */
+#wpadminbar #wp-admin-bar-qcld-admin-theme-pick > .ab-item {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+#wpadminbar .qa-ab-caret {
+	display: inline-block;
+	width: 0;
+	height: 0;
+	border-top: 5px solid currentColor;
+	border-right: 4px solid transparent;
+	border-left: 4px solid transparent;
+	opacity: 0.8;
+}
+
+#wpadminbar #wp-admin-bar-qcld-admin-theme-pick .qa-ab-check {
+	display: inline-block;
+	width: 16px;
+}
+
+#wpadminbar #wp-admin-bar-qcld-admin-theme-pick .qa-selected .qa-ab-check::before {
+	content: "\2713";
+}
+
+#wpadminbar #wp-admin-bar-qcld-admin-theme-pick .qa-ab-note {
+	opacity: 0.7;
+}
+
+#wpadminbar .qa-is-locked > .ab-item {
+	cursor: not-allowed;
+}
+
+#wpadminbar .qa-is-locked .qa-ab-toggle {
+	opacity: 0.5;
+}
+
+@media screen and (max-width: 782px) {
+	/* Phones: the menu shows as a palette icon (52 px, like the toolbar's other items). */
+	#wpadminbar #wp-admin-bar-qcld-admin-theme-pick {
+		display: block;
+	}
+
+	#wpadminbar #wp-admin-bar-qcld-admin-theme-pick > .ab-item {
+		justify-content: center;
+		width: 52px;
+		height: 46px;
+		padding: 0;
+	}
+
+	#wpadminbar #wp-admin-bar-qcld-admin-theme-pick > .ab-item .ab-label,
+	#wpadminbar #wp-admin-bar-qcld-admin-theme-pick > .ab-item .qa-ab-caret {
+		display: none;
+	}
+
+	#wpadminbar #wp-admin-bar-qcld-admin-theme-pick > .ab-item::before {
+		content: "\f100";
+		top: 0;
+		margin: 0;
+		font: 400 28px/46px dashicons;
 	}
 }
 
@@ -993,12 +1288,12 @@ html.qa-theme[data-qa-theme="dark"] .qa-toast {
 
 .qa-toast__action {
 	padding: 0 10px;
-	color: #e3906f;
+	color: #5bd896;
 	font-weight: 600;
 }
 
 html.qa-theme[data-qa-theme="dark"] .qa-toast__action {
-	color: #a8502f;
+	color: #137a3a;
 }
 
 .qa-toast__close {
@@ -1015,7 +1310,7 @@ html.qa-theme[data-qa-theme="dark"] .qa-toast__action {
 }
 
 .qa-toast button:focus-visible {
-	outline: 2px solid #d97757;
+	outline: 2px solid #15803d;
 	outline-offset: 1px;
 }
 
@@ -1027,7 +1322,7 @@ html.qa-theme[data-qa-theme="dark"] .qa-toast__action {
 	gap: 8px 16px;
 	margin: 12px 0 16px;
 	padding: 8px 12px 8px 16px;
-	border-left-color: var(--qa-accent, #d97757);
+	border-left-color: var(--qa-accent, #15803d);
 }
 
 .notice.qa-trial,
@@ -1550,5 +1845,799 @@ html.qa-theme.qa-scifi .qa-switch__btn[aria-pressed="true"] {
 	#wpadminbar #wp-admin-bar-qcld-admin-theme-scifi .qa-icon {
 		width: 22px;
 		height: 22px;
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Still Water (html.qa-still on top of Light or Dark)             */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Owner, 6 and 7 December 2026. Soft raised and pressed surfaces on a grey ground, 22 px corners,
+ * Inter (bundled, SIL OFL 1.1, assets/fonts), one deep-blue accent (light periwinkle text on dark).
+ * Controls keep a 1 px edge of at least 3:1 (--qa-border-strong) and a 2 px focus ring: soft
+ * shadows alone are not an edge. Like the other themes it restyles WordPress's toolbar and admin
+ * menu only with "Whole admin panel" (html.qa-scope-all).
+ */
+
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 300;
+	font-display: swap;
+	src: url(fonts/inter-latin-300-normal.woff2) format("woff2");
+}
+
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url(fonts/inter-latin-400-normal.woff2) format("woff2");
+}
+
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url(fonts/inter-latin-500-normal.woff2) format("woff2");
+}
+
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 600 700;
+	font-display: swap;
+	src: url(fonts/inter-latin-600-normal.woff2) format("woff2");
+}
+
+html.qa-theme.qa-still {
+	--qa-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--qa-font-head: var(--qa-font);
+	--qa-radius: 22px;
+	--qa-radius-sm: 12px;
+}
+
+html.qa-theme.qa-still[data-qa-theme="light"] {
+	--qa-bg: #e7e9ec;
+	--qa-side: #e2e5e9;
+	--qa-surface: #e9ebee;
+	--qa-sub: #e2e5e9;
+	--qa-hover: rgba(29, 33, 41, 0.05);
+	--qa-selected: #dce1e8;
+	--qa-border: #c9cdd4;
+	--qa-border-strong: #7a818c;
+	--qa-text-1: #1d2129;
+	--qa-text-2: #3c424d;
+	--qa-text-3: #4b5260;
+	--qa-accent: #2346a8;
+	--qa-accent-text: #2346a8;
+	--qa-accent-strong: #2346a8;
+	--qa-accent-hover: #1b3888;
+	--qa-accent-soft: #dce5f7;
+	--qa-on-accent: #fff;
+	--qa-input: #e2e5e9;
+	--qa-pill: #1d2129;
+	--qa-on-pill: #e9ebee;
+	--qa-danger-soft: #f3e2dc;
+	--qa-danger-text: #8a3a12;
+	--qa-danger: #a8401c;
+	--qa-success-soft: #dbe9e2;
+	--qa-success-text: #236a4c;
+	--qa-warn-soft: #efe6d2;
+	--qa-warn-text: #6b4a0c;
+	--qa-info-soft: #dce5f7;
+	--qa-info-text: #2346a8;
+	--qa-focus: 0 0 0 2px var(--qa-bg), 0 0 0 4px #2346a8;
+	--qa-sw-light: rgba(255, 255, 255, 0.55);
+	--qa-sw-dark: rgba(150, 160, 175, 0.34);
+	/* A faint white light and a soft fall-off, as in the mockup (owner, 7 December 2026). */
+	--qa-sw-hl: inset 1px 1px 0 rgba(255, 255, 255, 0.4);
+	--qa-shadow: -3px -3px 7px var(--qa-sw-light), 4px 4px 9px var(--qa-sw-dark), var(--qa-sw-hl);
+	--qa-shadow-sm: -2px -2px 4px var(--qa-sw-light), 2px 2px 5px var(--qa-sw-dark), var(--qa-sw-hl);
+	--qa-shadow-in: inset 2px 2px 5px var(--qa-sw-dark), inset -2px -2px 5px var(--qa-sw-light);
+	--qa-shadow-pop: 0 12px 32px rgba(90, 100, 115, 0.3);
+	--qa-menu-icon-filter: brightness(0) opacity(0.62);
+}
+
+/* Dark: shadows of a mid-dark ground (near black down-right, a lighter grey up-left), never pure black. */
+html.qa-theme.qa-still[data-qa-theme="dark"] {
+	--qa-bg: #202328;
+	--qa-side: #1b1e22;
+	--qa-surface: #24282e;
+	--qa-sub: #1b1e22;
+	--qa-hover: rgba(255, 255, 255, 0.05);
+	--qa-selected: #2e333a;
+	--qa-border: #3a3f48;
+	--qa-border-strong: #6b7381;
+	--qa-text-1: #e8eaed;
+	--qa-text-2: #bec4cd;
+	--qa-text-3: #a3aab5;
+	/* Fills stay deep blue so white text reads (5.8:1); text and marks use the periwinkle (6.7:1). */
+	--qa-accent: #3d5fc4;
+	--qa-accent-text: #93acf5;
+	--qa-accent-strong: #3d5fc4;
+	--qa-accent-hover: #3453b0;
+	--qa-accent-soft: rgba(147, 172, 245, 0.18);
+	--qa-on-accent: #fff;
+	--qa-input: #1b1e22;
+	--qa-pill: #e8eaed;
+	--qa-on-pill: #202328;
+	--qa-danger-soft: rgba(242, 164, 126, 0.12);
+	--qa-danger-text: #f2a47e;
+	--qa-danger: #c45a34;
+	--qa-success-soft: rgba(98, 212, 156, 0.12);
+	--qa-success-text: #62d49c;
+	--qa-warn-soft: rgba(243, 201, 105, 0.1);
+	--qa-warn-text: #f3c969;
+	--qa-info-soft: rgba(147, 172, 245, 0.14);
+	--qa-info-text: #93acf5;
+	--qa-focus: 0 0 0 2px var(--qa-bg), 0 0 0 4px #93acf5;
+	--qa-sw-light: rgba(58, 64, 74, 0.38);
+	--qa-sw-dark: rgba(6, 7, 9, 0.62);
+	--qa-sw-hl: inset 1px 1px 0 rgba(255, 255, 255, 0.05);
+	--qa-shadow: -3px -3px 7px var(--qa-sw-light), 4px 4px 9px var(--qa-sw-dark), var(--qa-sw-hl);
+	--qa-shadow-sm: -2px -2px 4px var(--qa-sw-light), 2px 2px 5px var(--qa-sw-dark), var(--qa-sw-hl);
+	--qa-shadow-in: inset 2px 2px 5px var(--qa-sw-dark), inset -2px -2px 5px var(--qa-sw-light);
+	--qa-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
+	--qa-menu-icon-filter: brightness(0) invert(1) opacity(0.72);
+}
+
+/* Boxes are raised panels with no border line. */
+html.qa-theme.qa-still .postbox,
+html.qa-theme.qa-still .card,
+html.qa-theme.qa-still .stuffbox,
+html.qa-theme.qa-still .welcome-panel,
+html.qa-theme.qa-still .plugin-card,
+html.qa-theme.qa-still .theme-browser .theme,
+html.qa-theme.qa-still #screen-meta,
+html.qa-theme.qa-still body:not(#qa):not(#qb) .qa-bg-surface.qa-radius {
+	border-color: transparent !important;
+	box-shadow: var(--qa-shadow) !important;
+}
+
+/* Tables stay flat, inside their own soft frame. */
+html.qa-theme.qa-still .widefat,
+html.qa-theme.qa-still .wp-list-table {
+	border-color: var(--qa-border);
+	box-shadow: var(--qa-shadow-sm);
+}
+
+/* Fields are pressed wells with a visible edge. */
+html.qa-theme.qa-still input[type="text"],
+html.qa-theme.qa-still input[type="password"],
+html.qa-theme.qa-still input[type="email"],
+html.qa-theme.qa-still input[type="number"],
+html.qa-theme.qa-still input[type="search"],
+html.qa-theme.qa-still input[type="url"],
+html.qa-theme.qa-still input[type="tel"],
+html.qa-theme.qa-still input[type="date"],
+html.qa-theme.qa-still input[type="time"],
+html.qa-theme.qa-still input[type="datetime-local"],
+html.qa-theme.qa-still select,
+html.qa-theme.qa-still textarea {
+	box-shadow: var(--qa-shadow-in);
+}
+
+/* One glass button everywhere (owner, 7 December 2026): a see-through pill with a light rim, a shine
+   on top and a soft shadow; more light and a small lift on hover. The primary button keeps the accent
+   text, deleting the danger text. WPBot pages draw the same look from WPBot Core's still.css. */
+html.qa-theme.qa-still[data-qa-theme="light"] {
+	--qa-glass-edge: rgba(255, 255, 255, 0.85);
+	--qa-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0.5) 100%);
+	--qa-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(120, 130, 145, 0.12), 0 6px 16px rgba(90, 100, 115, 0.22), 0 1px 3px rgba(90, 100, 115, 0.18);
+	--qa-glass-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.55) 55%, rgba(255, 255, 255, 0.7) 100%);
+	--qa-glass-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(120, 130, 145, 0.12), 0 9px 22px rgba(90, 100, 115, 0.26), 0 2px 4px rgba(90, 100, 115, 0.18);
+	--qa-danger: #b32d2e;
+}
+
+html.qa-theme.qa-still[data-qa-theme="dark"] {
+	--qa-glass-edge: rgba(255, 255, 255, 0.22);
+	--qa-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.1) 100%);
+	--qa-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 14px rgba(147, 172, 245, 0.12);
+	--qa-glass-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.1) 55%, rgba(255, 255, 255, 0.15) 100%);
+	--qa-glass-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 9px 24px rgba(0, 0, 0, 0.5), 0 0 16px rgba(147, 172, 245, 0.16);
+	--qa-danger: #f19a9a;
+}
+
+html.qa-theme.qa-still .wp-core-ui .button,
+html.qa-theme.qa-still .wp-core-ui .button-secondary,
+html.qa-theme.qa-still .wp-core-ui .button-primary,
+html.qa-theme.qa-still .wp-core-ui .page-title-action,
+html.qa-theme.qa-still #wpbody-content input[type="submit"]:not(.button-link) {
+	min-height: 36px;
+	padding: 0 18px;
+	border: 1px solid var(--qa-glass-edge) !important;
+	border-radius: 999px !important;
+	background: var(--qa-glass) !important;
+	color: var(--qa-text-1) !important;
+	font-weight: 600;
+	text-shadow: none !important;
+	-webkit-backdrop-filter: blur(12px) saturate(160%);
+	backdrop-filter: blur(12px) saturate(160%);
+	box-shadow: var(--qa-glass-shadow) !important;
+	transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+html.qa-theme.qa-still .wp-core-ui .button-primary {
+	color: var(--qa-accent-text) !important;
+	font-weight: 700;
+}
+
+html.qa-theme.qa-still .wp-core-ui :is(.button-link-delete, .button.delete, .submitdelete).button {
+	color: var(--qa-danger) !important;
+}
+
+html.qa-theme.qa-still .wp-core-ui .button:hover,
+html.qa-theme.qa-still .wp-core-ui .button-secondary:hover,
+html.qa-theme.qa-still .wp-core-ui .button-primary:hover,
+html.qa-theme.qa-still .wp-core-ui .page-title-action:hover {
+	background: var(--qa-glass-hover) !important;
+	box-shadow: var(--qa-glass-hover-shadow) !important;
+	transform: translateY(-1px);
+}
+
+html.qa-theme.qa-still .wp-core-ui .button:active,
+html.qa-theme.qa-still .wp-core-ui .button-secondary:active,
+html.qa-theme.qa-still .wp-core-ui .button-primary:active {
+	box-shadow: var(--qa-shadow-in) !important;
+	transform: none;
+}
+
+html.qa-theme.qa-still .wp-core-ui .button:disabled,
+html.qa-theme.qa-still .wp-core-ui .button.disabled {
+	opacity: 0.5;
+	transform: none;
+}
+
+/* A visible keyboard focus everywhere. */
+html.qa-theme.qa-still a:focus-visible,
+html.qa-theme.qa-still button:focus-visible,
+html.qa-theme.qa-still input:focus-visible,
+html.qa-theme.qa-still select:focus-visible,
+html.qa-theme.qa-still textarea:focus-visible,
+html.qa-theme.qa-still .wp-core-ui .button:focus-visible,
+html.qa-theme.qa-still [tabindex]:focus-visible {
+	outline: 2px solid var(--qa-accent-text);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+/* Headings in the light weight the look is built on. */
+html.qa-theme.qa-still .wrap > h1,
+html.qa-theme.qa-still .wrap h1.wp-heading-inline {
+	font-weight: 400;
+	letter-spacing: -0.02em;
+}
+
+/*
+ * Whole admin panel: the admin menu in glass (owner, 7 December 2026: "the WP menu sidebar does not
+ * look as good, there is a blue on hover, this color and glass design needs to be improved"). The
+ * sidebar is a frosted panel with a light rim; items are pills set in from the edges; hover and focus
+ * show light glass with the text colour (no blue from WordPress's colour schemes, no strip on the
+ * edge); the open item is clearer glass in bold; fly-out submenus are frosted panels. The keyboard
+ * focus ring stays (accent text, 2 px).
+ */
+html.qa-theme.qa-still[data-qa-theme="light"] {
+	--qa-glass-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.15) 60%, rgba(255, 255, 255, 0.25) 100%);
+	--qa-glass-soft-edge: rgba(255, 255, 255, 0.6);
+	--qa-glass-soft-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 3px 10px rgba(90, 100, 115, 0.14);
+	--qa-side-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.22) 45%, rgba(255, 255, 255, 0.32) 100%);
+	--qa-side-rim: rgba(255, 255, 255, 0.75);
+	--qa-side-edge: rgba(150, 160, 175, 0.28);
+	--qa-fly: linear-gradient(135deg, rgb(255, 255, 255) 0%, rgb(241, 243, 246) 100%);
+}
+
+html.qa-theme.qa-still[data-qa-theme="dark"] {
+	--qa-glass-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 60%, rgba(255, 255, 255, 0.05) 100%);
+	--qa-glass-soft-edge: rgba(255, 255, 255, 0.12);
+	--qa-glass-soft-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 12px rgba(0, 0, 0, 0.35);
+	--qa-side-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(255, 255, 255, 0.04) 100%);
+	--qa-side-rim: rgba(255, 255, 255, 0.12);
+	--qa-side-edge: rgba(0, 0, 0, 0.5);
+	--qa-fly: linear-gradient(135deg, rgb(56, 62, 72) 0%, rgb(36, 40, 46) 100%);
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenuback,
+html.qa-theme.qa-still.qa-scope-all #adminmenuwrap {
+	background: var(--qa-side-glass) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenuback {
+	border-right: 1px solid var(--qa-side-rim);
+	box-shadow: 1px 0 0 var(--qa-side-edge), inset -1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenuwrap {
+	background: transparent !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu {
+	padding: 8px 0;
+	background: transparent !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.menu-top,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.menu-top:hover,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.opensub,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.wp-has-current-submenu,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.current {
+	background: transparent !important;
+	box-shadow: none !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.menu-top > a.menu-top {
+	margin: 2px 6px;
+	border: 1px solid transparent;
+	border-radius: 999px !important;
+	background: transparent !important;
+	color: var(--qa-text-2) !important;
+	box-shadow: none !important;
+	transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+/* Names keep to one line where they fit: less room taken by the pill's insets, no break inside a word. */
+html.qa-theme.qa-still.qa-scope-all:not(.folded) #adminmenu li.menu-top > a.menu-top .wp-menu-name {
+	padding-right: 4px;
+	padding-left: 32px;
+	font-size: 13px;
+	overflow-wrap: normal !important;
+	word-wrap: normal !important;
+	word-break: normal !important;
+	hyphens: none;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.menu-top > a.menu-top .wp-menu-image {
+	width: 32px;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.menu-top:hover > a.menu-top,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.opensub > a.menu-top,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.menu-top > a.menu-top:focus {
+	border-color: var(--qa-glass-soft-edge);
+	background: var(--qa-glass-soft) !important;
+	color: var(--qa-text-1) !important;
+	box-shadow: var(--qa-glass-soft-shadow) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.current > a.menu-top,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.wp-has-current-submenu > a.wp-has-current-submenu {
+	border-color: var(--qa-glass-edge);
+	background: var(--qa-glass) !important;
+	color: var(--qa-text-1) !important;
+	font-weight: 700;
+	box-shadow: var(--qa-glass-shadow) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.menu-top > a.menu-top:focus-visible,
+html.qa-theme.qa-still.qa-scope-all #adminmenu .wp-submenu a:focus-visible {
+	outline: 2px solid var(--qa-accent-text);
+	outline-offset: 1px;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.menu-top > a .wp-menu-image::before,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.menu-top:hover > a .wp-menu-image::before,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.menu-top > a:focus .wp-menu-image::before {
+	color: inherit !important;
+	opacity: 0.85;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.wp-has-current-submenu > a .wp-menu-image::before,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.current > a .wp-menu-image::before {
+	opacity: 1;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu .wp-menu-arrow,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.menu-top > a::after,
+html.qa-theme.qa-still.qa-scope-all #adminmenu li.wp-has-submenu::after {
+	display: none !important;
+}
+
+/* The open item's own list: pills set in under it; the open page bold. */
+html.qa-theme.qa-still.qa-scope-all #adminmenu .wp-has-current-submenu .wp-submenu {
+	margin: 2px 0 6px;
+	padding: 2px 0;
+	background: transparent !important;
+	box-shadow: none !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu .wp-has-current-submenu .wp-submenu a {
+	margin: 1px 6px 1px 18px;
+	padding: 6px 12px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	color: var(--qa-text-3) !important;
+	box-shadow: none !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu .wp-submenu a:hover,
+html.qa-theme.qa-still.qa-scope-all #adminmenu .wp-submenu a:focus {
+	border-color: var(--qa-glass-soft-edge);
+	background: var(--qa-glass-soft) !important;
+	color: var(--qa-text-1) !important;
+	box-shadow: var(--qa-glass-soft-shadow) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu .wp-submenu li.current > a,
+html.qa-theme.qa-still.qa-scope-all #adminmenu .wp-submenu li.current > a:hover {
+	color: var(--qa-text-1) !important;
+	font-weight: 700;
+}
+
+/* Fly-out submenus of closed items: a frosted panel with a light rim. */
+html.qa-theme.qa-still.qa-scope-all #adminmenu .wp-not-current-submenu .wp-submenu,
+html.qa-theme.qa-still.qa-scope-all .folded #adminmenu .wp-has-current-submenu .wp-submenu {
+	padding: 8px !important;
+	border: 1px solid var(--qa-side-rim) !important;
+	border-radius: 20px !important;
+	background: var(--qa-fly) !important;
+	-webkit-backdrop-filter: blur(18px) saturate(160%);
+	backdrop-filter: blur(18px) saturate(160%);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 18px 40px -12px rgba(30, 40, 60, 0.4) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu .wp-not-current-submenu .wp-submenu a {
+	padding: 7px 14px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	color: var(--qa-text-2) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #adminmenu .wp-submenu .wp-submenu-head {
+	background: transparent !important;
+	color: var(--qa-text-1) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all #collapse-button {
+	margin: 4px 10px;
+	border-radius: 999px;
+}
+
+html.qa-theme.qa-still.qa-scope-all #collapse-button:hover,
+html.qa-theme.qa-still.qa-scope-all #collapse-button:focus {
+	background: var(--qa-glass-soft) !important;
+	color: var(--qa-text-1) !important;
+	box-shadow: var(--qa-glass-soft-shadow) !important;
+}
+
+/* The switch in Still Water: the menu a pressed pill with an edge, the switch a pressed track. */
+html.qa-theme.qa-still .qa-pick__btn {
+	height: 44px;
+	padding: 0 16px 0 20px;
+	border-color: var(--qa-border-strong);
+	background: var(--qa-surface);
+	color: var(--qa-text-1);
+	box-shadow: var(--qa-shadow-sm);
+}
+
+html.qa-theme.qa-still .qa-pick.is-open .qa-pick__btn {
+	background: var(--qa-bg);
+	box-shadow: var(--qa-shadow-in);
+}
+
+/* The open list: a raised panel with large corners; each option a pill, the chosen one pressed with an edge. */
+html.qa-theme.qa-still .qa-pick__list {
+	top: calc(100% + 12px);
+	padding: 10px;
+	border: 0;
+	border-radius: 24px;
+	background: var(--qa-surface);
+	box-shadow: var(--qa-shadow), var(--qa-shadow-pop);
+}
+
+html.qa-theme.qa-still .qa-pick__option {
+	min-height: 44px;
+	margin: 2px 0;
+	padding: 0 18px 0 38px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	color: var(--qa-text-2);
+}
+
+html.qa-theme.qa-still .qa-pick__option:hover,
+html.qa-theme.qa-still .qa-pick__option.is-active {
+	background: var(--qa-hover);
+	color: var(--qa-text-1);
+}
+
+html.qa-theme.qa-still .qa-pick__option[aria-selected="true"] {
+	border-color: var(--qa-border-strong);
+	background: var(--qa-bg);
+	color: var(--qa-text-1);
+	font-weight: 600;
+	box-shadow: var(--qa-shadow-in);
+}
+
+html.qa-theme.qa-still .qa-pick__option[aria-selected="true"]::before {
+	left: 17px;
+	border-color: var(--qa-accent-text);
+}
+
+html.qa-theme.qa-still .qa-pick__note {
+	color: var(--qa-text-3);
+}
+
+html.qa-theme.qa-still .qa-switch__mode {
+	border-color: var(--qa-border-strong);
+	background: var(--qa-bg);
+	box-shadow: var(--qa-shadow-in);
+}
+
+html.qa-theme.qa-still .qa-switch__mode[aria-checked="true"] {
+	border-color: var(--qa-accent-text);
+	background: var(--qa-accent-soft);
+}
+
+html.qa-theme.qa-still .qa-switch__knob {
+	background: var(--qa-surface);
+	color: var(--qa-text-1);
+	box-shadow: var(--qa-shadow-sm);
+}
+
+/* Every dropdown's open list in Still Water (admin-theme.js draws it; the browser's own list cannot
+   be styled): a raised panel with large corners, pill options, the chosen one pressed with a tick. */
+html.qa-theme.qa-still .qa-drop {
+	position: fixed;
+	z-index: 1000000;
+	box-sizing: border-box;
+	max-width: min(480px, calc(100vw - 16px));
+	margin: 0;
+	padding: 10px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	border: 1px solid var(--qa-border);
+	border-radius: 22px;
+	background: var(--qa-surface);
+	box-shadow: var(--qa-shadow), var(--qa-shadow-pop);
+	color: var(--qa-text-2);
+	font: 400 14px/1.3 var(--qa-font, inherit);
+	list-style: none;
+	scrollbar-width: thin;
+}
+
+html.qa-theme.qa-still .qa-drop__option {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-height: 40px;
+	margin: 2px 0;
+	padding: 0 18px 0 38px;
+	overflow: hidden;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	color: var(--qa-text-2);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+
+html.qa-theme.qa-still .qa-drop__option--in {
+	padding-left: 50px;
+}
+
+html.qa-theme.qa-still .qa-drop__option.is-active {
+	background: var(--qa-hover);
+	color: var(--qa-text-1);
+	box-shadow: inset 0 0 0 2px var(--qa-accent-text);
+}
+
+html.qa-theme.qa-still .qa-drop__option:hover {
+	background: var(--qa-hover);
+	color: var(--qa-text-1);
+}
+
+html.qa-theme.qa-still .qa-drop__option[aria-selected="true"] {
+	border-color: var(--qa-border-strong);
+	background: var(--qa-bg);
+	color: var(--qa-text-1);
+	font-weight: 600;
+}
+
+html.qa-theme.qa-still .qa-drop__option[aria-selected="true"]::before {
+	content: "";
+	position: absolute;
+	left: 17px;
+	top: 50%;
+	width: 5px;
+	height: 10px;
+	margin-top: -7px;
+	border-right: 2px solid var(--qa-accent-text);
+	border-bottom: 2px solid var(--qa-accent-text);
+	transform: rotate(45deg);
+}
+
+html.qa-theme.qa-still .qa-drop__option--in[aria-selected="true"]::before {
+	left: 29px;
+}
+
+html.qa-theme.qa-still .qa-drop__option[aria-disabled="true"] {
+	color: var(--qa-text-3);
+	cursor: default;
+	opacity: 0.6;
+}
+
+html.qa-theme.qa-still .qa-drop__group {
+	padding: 12px 18px 6px;
+	color: var(--qa-text-3);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+/* The field while its list is open looks pressed, like the theme menu. */
+html.qa-theme.qa-still select[aria-expanded="true"] {
+	border-color: var(--qa-accent-text) !important;
+}
+
+/*
+ * WordPress's own screens in Still Water on the whole admin (owner, 7 December 2026: "WP settings
+ * area issue when still water is enabled for all WP"). WPBot pages get this from WPBot Core; here the
+ * same look for WordPress's settings: each group of settings a raised glass panel, frosted fields with
+ * their edge, on/off ticks as the glass switch (not in list tables), radios as frosted circles with an
+ * accent dot, notices and dashboard boxes as glass panels.
+ */
+html.qa-theme.qa-still[data-qa-theme="light"] {
+	--qa-field: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.38) 100%);
+	--qa-field-shadow: inset 0 1px 2px rgba(90, 100, 115, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+	--qa-track: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.22) 100%);
+	--qa-track-on: linear-gradient(180deg, #5b7be0 0%, #2346a8 58%, #2f55c2 100%);
+	--qa-knob: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.86) 100%);
+	--qa-knob-shadow: 0 2px 5px rgba(40, 50, 70, 0.28), inset 0 -1px 0 rgba(120, 130, 145, 0.18);
+	--qa-panel: linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.25) 100%);
+}
+
+html.qa-theme.qa-still[data-qa-theme="dark"] {
+	--qa-field: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.03) 100%);
+	--qa-field-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+	--qa-track: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.04) 100%);
+	--qa-track-on: linear-gradient(180deg, #6f8de6 0%, #3d5fc4 58%, #4a6bd0 100%);
+	--qa-knob: linear-gradient(180deg, #ffffff 0%, rgba(235, 238, 245, 0.92) 100%);
+	--qa-knob-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(120, 130, 145, 0.25);
+	--qa-panel: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 100%);
+}
+
+/* Settings groups (Profile, Settings, the plugins' own forms) and dashboard boxes: glass panels. */
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content .form-table,
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content .postbox,
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content .card {
+	border: 1px solid var(--qa-glass-soft-edge) !important;
+	border-radius: 24px !important;
+	background: var(--qa-panel), var(--qa-surface) !important;
+	box-shadow: var(--qa-shadow) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content .form-table {
+	border-collapse: separate;
+	border-spacing: 0;
+	margin: 10px 0 26px;
+	padding: 10px 26px;
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content .form-table th {
+	padding-left: 0;
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content .form-table tr + tr > :is(th, td) {
+	border-top: 1px solid var(--qa-glass-soft-edge);
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content .postbox .postbox-header {
+	border-bottom-color: var(--qa-glass-soft-edge) !important;
+	background: transparent !important;
+}
+
+/* Notices: glass panels; the coloured edge on the left stays. */
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content :is(.notice, div.updated, div.error) {
+	border-radius: 18px !important;
+	background: var(--qa-panel), var(--qa-surface) !important;
+	box-shadow: var(--qa-shadow-sm) !important;
+}
+
+/* Fields: frosted and set in, with their edge and the accent ring on focus. */
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], input[type="date"], input[type="time"], textarea) {
+	border: 1px solid var(--qa-border-strong) !important;
+	border-radius: 14px !important;
+	background: var(--qa-field) !important;
+	box-shadow: var(--qa-field-shadow) !important;
+	color: var(--qa-text-1) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content select:not([multiple]) {
+	border: 1px solid var(--qa-border-strong) !important;
+	border-radius: 14px !important;
+	background-color: color-mix(in srgb, var(--qa-bg) 55%, white 45%) !important;
+	box-shadow: var(--qa-field-shadow) !important;
+	color: var(--qa-text-1) !important;
+}
+
+html.qa-theme.qa-still[data-qa-theme="dark"].qa-scope-all body:not(.wpbot-design) #wpbody-content select:not([multiple]) {
+	background-color: color-mix(in srgb, var(--qa-bg) 92%, white 8%) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content :is(input, textarea, select):focus {
+	border-color: var(--qa-accent-text) !important;
+	box-shadow: var(--qa-field-shadow), 0 0 0 3px color-mix(in srgb, var(--qa-accent-text) 22%, transparent) !important;
+}
+
+/* On/off ticks in settings: the glass switch. Ticks in list tables, menus and the media grid stay ticks. */
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content :is(.form-table, .postbox, .card, .metabox-prefs, fieldset) input[type="checkbox"]:not(table.widefat input):not([class*="switch"] > input):not([class*="toggle"] > input) {
+	-webkit-appearance: none;
+	appearance: none;
+	position: relative;
+	flex: none;
+	width: 42px !important;
+	min-width: 42px;
+	height: 24px !important;
+	margin: -2px 10px 0 0 !important;
+	padding: 0 !important;
+	border: 1px solid var(--qa-border-strong) !important;
+	border-radius: 999px !important;
+	background: var(--qa-track) !important;
+	box-shadow: var(--qa-field-shadow) !important;
+	vertical-align: middle;
+	cursor: pointer;
+	transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content :is(.form-table, .postbox, .card, .metabox-prefs, fieldset) input[type="checkbox"]:not(table.widefat input):not([class*="switch"] > input):not([class*="toggle"] > input)::before {
+	content: "" !important;
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 18px !important;
+	height: 18px !important;
+	margin: 0 !important;
+	border-radius: 50%;
+	background: var(--qa-knob) !important;
+	box-shadow: var(--qa-knob-shadow);
+	transition: left 0.15s ease;
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content :is(.form-table, .postbox, .card, .metabox-prefs, fieldset) input[type="checkbox"]:not(table.widefat input):not([class*="switch"] > input):not([class*="toggle"] > input):checked {
+	border-color: var(--qa-accent) !important;
+	background: var(--qa-track-on) !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 2px rgba(0, 0, 0, 0.2) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content :is(.form-table, .postbox, .card, .metabox-prefs, fieldset) input[type="checkbox"]:not(table.widefat input):not([class*="switch"] > input):not([class*="toggle"] > input):checked::before {
+	left: 20px;
+}
+
+/* Radios: frosted circles; chosen, the accent glass with a white dot. */
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content input[type="radio"]:not(table.widefat input) {
+	-webkit-appearance: none;
+	appearance: none;
+	position: relative;
+	width: 20px !important;
+	height: 20px !important;
+	margin: -2px 8px 0 0 !important;
+	border: 1px solid var(--qa-border-strong) !important;
+	border-radius: 50% !important;
+	background: var(--qa-track) !important;
+	box-shadow: var(--qa-field-shadow) !important;
+	vertical-align: middle;
+	cursor: pointer;
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content input[type="radio"]:not(table.widefat input)::before {
+	content: none !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content input[type="radio"]:not(table.widefat input):checked {
+	border-color: var(--qa-accent) !important;
+	background: radial-gradient(circle at 50% 50%, #fff 0 3px, transparent 3.5px), var(--qa-track-on) !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 3px rgba(35, 70, 168, 0.3) !important;
+}
+
+html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content :is(input[type="checkbox"], input[type="radio"]):focus-visible {
+	outline: 2px solid var(--qa-accent-text);
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html.qa-theme.qa-still * {
+		transition: none !important;
 	}
 }

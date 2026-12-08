@@ -124,6 +124,8 @@ final class Module {
 		Rest\Routes::init();
 		Sessions\Privacy::init();
 		Widget\Lazy_Loader::init( $host );
+		// Caching plugins that remove "unused" CSS keep the chat window's (support ticket 6464).
+		Widget\Css_Keep::init();
 		Widget\Launcher_Design::init();
 		Widget\Image_Fallback::init();
 		Widget\Launcher_Preview::init();

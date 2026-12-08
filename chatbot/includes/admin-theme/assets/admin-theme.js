@@ -21,7 +21,12 @@
 	// Never recolored: WordPress chrome (styled by the stylesheet), media, color pickers, editors,
 	// the module's own UI, and what the host plugins list (config.skip, e.g. a live widget preview).
 	var SKIP_TREE = [ '#wpadminbar', '#adminmenumain', 'img', 'svg', 'video', 'canvas', 'iframe', 'picture', 'object', 'embed', '.qa-switch', '.wp-picker-container', '.iris-picker', '.CodeMirror', '.mce-container', '.swal2-icon', '[data-qa-skip]' ].concat( config.skip || [] ).join( ',' );
-	var state = { mode: config.mode, scope: config.scope, all: config.all || '' };
+	var STYLES = [ 'default', 'still' ];
+	// Theme drawn in Light and Dark: "default" (Premium Studio) or "still" (Still Water; owner, 7 December 2026).
+	function cleanStyle( style ) {
+		return STYLES.indexOf( style ) > -1 ? style : ( config.defaultStyle || 'still' );
+	}
+	var state = { mode: config.mode, style: cleanStyle( config.style ), scope: config.scope, all: config.all || '' };
 	var lastLook = config.last || 'light'; // Last look other than Classic.
 	var plainLook = config.plain || 'dark'; // Last look other than Classic and GRID (where "leave GRID" goes).
 	var mq = window.matchMedia ? window.matchMedia( '(prefers-color-scheme: dark)' ) : null;
@@ -768,9 +773,25 @@
 		return mode === 'scifi' ? 'dark' : mode;
 	}
 
-	// What the color mapping depends on: GRID's tokens differ from Dark's, so it maps again.
+	// What the color mapping depends on: GRID's and Still Water's tokens differ from Default's, so it maps again.
 	function mapKey( mode ) {
-		return mode === 'scifi' ? 'scifi' : look( mode );
+		return mode === 'scifi' ? 'scifi' : look( mode ) + ( isStill( { mode: mode, style: state.style } ) ? '-still' : '' );
+	}
+
+	// Still Water is on: its theme in Light or Dark (never with the GRID or Off).
+	function isStill( s ) {
+		return s.style === 'still' && s.mode !== 'scifi' && s.mode !== 'classic';
+	}
+
+	// The theme shown: default, still, grid or off.
+	function themeOf( s ) {
+		if ( s.mode === 'scifi' ) {
+			return 'grid';
+		}
+		if ( s.mode === 'classic' ) {
+			return 'off';
+		}
+		return s.style === 'still' ? 'still' : 'default';
 	}
 
 	function applies( s ) {
@@ -792,6 +813,7 @@
 			root.setAttribute( 'data-qa-theme', look( state.mode ) );
 			root.classList.add( 'qa-theme' );
 			root.classList.toggle( 'qa-scifi', state.mode === 'scifi' );
+			root.classList.toggle( 'qa-still', isStill( state ) );
 			// WordPress's frame (toolbar, admin menu) changes only with "Whole admin panel".
 			root.classList.toggle( 'qa-scope-all', state.scope === 'all' );
 			if ( ! mapped ) {
@@ -807,7 +829,7 @@
 				observe();
 			}
 		} else {
-			root.classList.remove( 'qa-theme', 'qa-scope-all', 'qa-scifi' );
+			root.classList.remove( 'qa-theme', 'qa-scope-all', 'qa-scifi', 'qa-still' );
 			root.removeAttribute( 'data-qa-theme' );
 			if ( mapped ) {
 				stopObserving();
@@ -820,35 +842,50 @@
 		}
 
 		var k;
-		// "Default" (the default look on the plugin's pages only) is pressed instead of its look.
-		var atDefault = state.mode === ( config.defaultMode || 'light' ) && state.scope === 'plugin';
-		var btns = document.querySelectorAll( '.qa-switch__btn' );
-		for ( k = 0; k < btns.length; k++ ) {
-			var isDefault = btns[ k ].hasAttribute( 'data-qa-default' );
-			var pressed = isDefault ? atDefault : ! atDefault && btns[ k ].getAttribute( 'data-qa-mode' ) === state.mode;
-			btns[ k ].setAttribute( 'aria-pressed', pressed ? 'true' : 'false' );
+		var theme = themeOf( state );
+		var grid = theme === 'grid';
+		var dark = chosenLook() === 'dark';
+		// The band's switch: the Theme menu and one Light / Dark switch (greyed out in the GRID, dark only).
+		var picks = document.querySelectorAll( '[data-qa-pick]' );
+		for ( k = 0; k < picks.length; k++ ) {
+			var val = picks[ k ].querySelector( '.qa-pick__value' );
+			if ( val && config.i18n.themes && config.i18n.themes[ theme ] ) {
+				val.textContent = config.i18n.themes[ theme ];
+			}
+			var opts = picks[ k ].querySelectorAll( '[role="option"]' );
+			for ( var o = 0; o < opts.length; o++ ) {
+				opts[ o ].setAttribute( 'aria-selected', opts[ o ].getAttribute( 'data-value' ) === theme ? 'true' : 'false' );
+			}
+		}
+		var modes = document.querySelectorAll( '.qa-switch__mode' );
+		for ( k = 0; k < modes.length; k++ ) {
+			modes[ k ].setAttribute( 'aria-checked', dark ? 'true' : 'false' );
+			if ( grid ) {
+				modes[ k ].setAttribute( 'aria-disabled', 'true' );
+			} else {
+				modes[ k ].removeAttribute( 'aria-disabled' );
+			}
+			modes[ k ].setAttribute( 'title', grid ? ( config.i18n.gridDarkOnly || '' ) : ( dark ? config.i18n.toLight : config.i18n.toDark ) );
 		}
 		var node = document.getElementById( 'wp-admin-bar-qcld-admin-theme' );
 		if ( node ) {
-			var dark = chosenLook() === 'dark';
 			var top = node.querySelector( ':scope > .ab-item' );
 			node.classList.toggle( 'qa-is-dark', dark );
+			node.classList.toggle( 'qa-is-locked', grid );
 			if ( top ) {
 				top.setAttribute( 'role', 'switch' );
 				top.setAttribute( 'aria-checked', dark ? 'true' : 'false' );
-				top.setAttribute( 'title', dark ? config.i18n.toLight : config.i18n.toDark );
+				if ( grid ) {
+					top.setAttribute( 'aria-disabled', 'true' );
+				} else {
+					top.removeAttribute( 'aria-disabled' );
+				}
+				top.setAttribute( 'title', grid ? ( config.i18n.gridDarkOnly || '' ) : ( dark ? config.i18n.toLight : config.i18n.toDark ) );
 			}
 		}
-		var sf = document.getElementById( 'wp-admin-bar-qcld-admin-theme-scifi' );
-		if ( sf ) {
-			var on2 = state.mode === 'scifi';
-			var sfTop = sf.querySelector( ':scope > .ab-item' );
-			sf.classList.toggle( 'qa-is-on', on2 );
-			if ( sfTop ) {
-				sfTop.setAttribute( 'role', 'switch' );
-				sfTop.setAttribute( 'aria-checked', on2 ? 'true' : 'false' );
-				sfTop.setAttribute( 'title', on2 ? config.i18n.leaveScifi : config.i18n.toScifi );
-			}
+		var pickName = document.querySelector( '#wp-admin-bar-qcld-admin-theme-pick .qa-ab-pick__name' );
+		if ( pickName && config.i18n.themes && config.i18n.themes[ theme ] ) {
+			pickName.textContent = config.i18n.themes[ theme ];
 		}
 		if ( state.mode !== 'classic' ) {
 			lastLook = state.mode;
@@ -857,14 +894,14 @@
 			plainLook = state.mode;
 		}
 		var where = state.mode === 'classic' ? 'classic' : state.scope;
-		var items = document.querySelectorAll( '#wp-admin-bar-qcld-admin-theme .qa-ab-mode, #wp-admin-bar-qcld-admin-theme .qa-ab-where' );
+		var items = document.querySelectorAll( '#wp-admin-bar-qcld-admin-theme-pick .qa-ab-mode, #wp-admin-bar-qcld-admin-theme-pick .qa-ab-where, #wp-admin-bar-qcld-admin-theme-pick .qa-ab-style' );
 		for ( k = 0; k < items.length; k++ ) {
 			var id = items[ k ].id || '';
-			items[ k ].classList.toggle( 'qa-selected', id === 'wp-admin-bar-qcld-admin-theme-mode-' + state.mode || id === 'wp-admin-bar-qcld-admin-theme-where-' + where );
+			items[ k ].classList.toggle( 'qa-selected', id === 'wp-admin-bar-qcld-admin-theme-mode-' + state.mode || id === 'wp-admin-bar-qcld-admin-theme-where-' + where || id === 'wp-admin-bar-qcld-admin-theme-style-' + theme );
 		}
 		syncTrialBar();
 		try {
-			document.dispatchEvent( new CustomEvent( 'qcld_admin_theme_change', { detail: { mode: state.mode, scope: state.scope, all: state.all, look: on ? look( state.mode ) : 'classic' } } ) );
+			document.dispatchEvent( new CustomEvent( 'qcld_admin_theme_change', { detail: { mode: state.mode, style: state.style, theme: theme, scope: state.scope, all: state.all, look: on ? look( state.mode ) : 'classic' } } ) );
 		} catch ( e ) {}
 	}
 
@@ -894,10 +931,10 @@
 	}
 
 	function adopt( data ) {
-		state = { mode: data.mode, scope: data.scope, all: data.all || '' };
+		state = { mode: data.mode, style: cleanStyle( data.style ), scope: data.scope, all: data.all || '' };
 		apply();
 		try {
-			window.localStorage.setItem( SYNC_KEY, JSON.stringify( { mode: state.mode, scope: state.scope, all: state.all, t: Date.now() } ) );
+			window.localStorage.setItem( SYNC_KEY, JSON.stringify( { mode: state.mode, style: state.style, scope: state.scope, all: state.all, t: Date.now() } ) );
 		} catch ( e ) {}
 	}
 
@@ -930,9 +967,10 @@
 			plainLook = state.mode; // Where leaving GRID goes back to (the server remembers it too).
 		}
 		hideToast(); // A note about the previous change no longer applies.
-		state = { mode: next.mode, scope: next.scope, all: confirmedAll ? 'trial' : ( next.scope === 'all' ? state.all : '' ) };
+		var style = cleanStyle( next.style || state.style );
+		state = { mode: next.mode, style: style, scope: next.scope, all: confirmedAll ? 'trial' : ( next.scope === 'all' ? state.all : '' ) };
 		apply();
-		var fields = { op: 'save', mode: next.mode, scope: next.scope };
+		var fields = { op: 'save', mode: next.mode, style: style, scope: next.scope };
 		if ( confirmedAll ) {
 			fields.confirm_all = '1';
 		}
@@ -951,7 +989,7 @@
 	// Step 2 of the opt-in.
 	function keep() {
 		var previous = state;
-		state = { mode: state.mode, scope: state.scope, all: 'kept' };
+		state = { mode: state.mode, style: state.style, scope: state.scope, all: 'kept' };
 		apply();
 		request( { op: 'keep' } )
 			.then( function ( data ) {
@@ -980,26 +1018,19 @@
 	// chosen in the menu. On a page the theme does not cover, a note says so and offers
 	// "Use everywhere" (which asks first, like the menu's Whole admin panel).
 	function toggle() {
-		var next = { mode: chosenLook() === 'dark' ? 'light' : 'dark', scope: state.scope };
+		if ( state.mode === 'scifi' ) {
+			return; // The GRID is dark only.
+		}
+		var next = { mode: chosenLook() === 'dark' ? 'light' : 'dark', style: state.style, scope: state.scope };
 		save( next );
 		if ( ! applies( next ) ) {
 			toast( config.i18n.notHere, config.i18n.useAll, function () {
-				save( { mode: next.mode, scope: 'all' } );
+				save( { mode: next.mode, style: next.style, scope: 'all' } );
 			} );
 		}
 	}
 
-	// Toolbar GRID button: GRID on, or back to the last other look. Like the Dark mode toggle,
-	// it never changes where the theme applies.
-	function toggleScifi() {
-		var next = { mode: state.mode === 'scifi' ? plainLook : 'scifi', scope: state.scope };
-		save( next );
-		if ( ! applies( next ) ) {
-			toast( config.i18n.notHere, config.i18n.useAll, function () {
-				save( { mode: next.mode, scope: 'all' } );
-			} );
-		}
-	}
+
 
 	/* ------------------------------------------------------------------ */
 	/* Confirmation dialog, toast, trial bar                              */
@@ -1127,10 +1158,9 @@
 		if ( ! t ) {
 			return;
 		}
-		var btn = t.closest( '.qa-switch__btn' );
-		if ( btn ) {
+		if ( t.closest( '.qa-switch__mode' ) ) {
 			e.preventDefault();
-			save( { mode: btn.getAttribute( 'data-qa-mode' ), scope: btn.getAttribute( 'data-qa-scope' ) || state.scope } );
+			toggle();
 			return;
 		}
 		var op = t.closest( '.qa-trial [data-qa-op]' );
@@ -1143,12 +1173,14 @@
 			}
 			return;
 		}
-		var item = t.closest( '#wp-admin-bar-qcld-admin-theme .qa-ab-mode, #wp-admin-bar-qcld-admin-theme .qa-ab-where' );
+		var item = t.closest( '#wp-admin-bar-qcld-admin-theme-pick .qa-ab-mode, #wp-admin-bar-qcld-admin-theme-pick .qa-ab-where, #wp-admin-bar-qcld-admin-theme-pick .qa-ab-style' );
 		if ( item ) {
 			e.preventDefault();
 			var id = item.id || '';
 			var look = state.mode === 'classic' ? lastLook : state.mode;
-			if ( id.indexOf( '-mode-' ) > -1 ) {
+			if ( id.indexOf( '-style-' ) > -1 ) {
+				save( { mode: state.mode === 'light' || state.mode === 'dark' ? state.mode : plainLook, style: id.split( '-style-' )[ 1 ], scope: state.scope } );
+			} else if ( id.indexOf( '-mode-' ) > -1 ) {
 				save( { mode: id.split( '-mode-' )[ 1 ], scope: state.scope } );
 			} else if ( id.slice( -8 ) === '-classic' ) {
 				save( { mode: 'classic', scope: state.scope } );
@@ -1163,9 +1195,136 @@
 			toggle();
 			return;
 		}
-		if ( t.closest( '#wp-admin-bar-qcld-admin-theme-scifi > .ab-item' ) ) {
+		if ( t.closest( '#wp-admin-bar-qcld-admin-theme-pick > .ab-item' ) && window.matchMedia && window.matchMedia( '(hover: none)' ).matches ) {
+			// Touch screens: the first tap opens the menu instead of following the link.
 			e.preventDefault();
-			toggleScifi();
+		}
+	} );
+
+	// The band's Theme menu (a listbox): a theme keeps Light or Dark; the GRID is dark only.
+	function chooseTheme( v ) {
+		var plain = state.mode === 'light' || state.mode === 'dark' ? state.mode : plainLook;
+		if ( v === themeOf( state ) ) {
+			return;
+		}
+		if ( v === 'grid' ) {
+			save( { mode: 'scifi', style: state.style, scope: state.scope } );
+		} else if ( v === 'off' ) {
+			save( { mode: 'classic', style: state.style, scope: state.scope } );
+		} else {
+			save( { mode: plain, style: v, scope: state.scope } );
+		}
+	}
+
+	function pickParts( pick ) {
+		return { btn: pick.querySelector( '.qa-pick__btn' ), list: pick.querySelector( '.qa-pick__list' ), opts: Array.prototype.slice.call( pick.querySelectorAll( '[role="option"]' ) ) };
+	}
+
+	function pickActive( pick, opt ) {
+		var p = pickParts( pick );
+		p.opts.forEach( function ( x ) {
+			x.classList.toggle( 'is-active', x === opt );
+		} );
+		if ( opt ) {
+			p.list.setAttribute( 'aria-activedescendant', opt.id );
+		}
+	}
+
+	function pickOpen( pick ) {
+		var p = pickParts( pick );
+		pickCloseAll();
+		p.list.hidden = false;
+		p.btn.setAttribute( 'aria-expanded', 'true' );
+		pick.classList.add( 'is-open' );
+		pickActive( pick, p.list.querySelector( '[aria-selected="true"]' ) || p.opts[ 0 ] );
+		p.list.focus();
+	}
+
+	function pickClose( pick, focusButton ) {
+		var p = pickParts( pick );
+		if ( p.list.hidden ) {
+			return;
+		}
+		p.list.hidden = true;
+		p.btn.setAttribute( 'aria-expanded', 'false' );
+		pick.classList.remove( 'is-open' );
+		if ( focusButton ) {
+			p.btn.focus();
+		}
+	}
+
+	function pickCloseAll( except ) {
+		var all = document.querySelectorAll( '[data-qa-pick].is-open' );
+		for ( var x = 0; x < all.length; x++ ) {
+			if ( all[ x ] !== except ) {
+				pickClose( all[ x ], false );
+			}
+		}
+	}
+
+	document.addEventListener( 'click', function ( e ) {
+		var t = e.target && e.target.closest ? e.target : null;
+		if ( ! t ) {
+			return;
+		}
+		var pick = t.closest( '[data-qa-pick]' );
+		if ( ! pick ) {
+			pickCloseAll();
+			return;
+		}
+		if ( t.closest( '.qa-pick__btn' ) ) {
+			e.preventDefault();
+			if ( pick.classList.contains( 'is-open' ) ) {
+				pickClose( pick, true );
+			} else {
+				pickOpen( pick );
+			}
+			return;
+		}
+		var opt = t.closest( '[role="option"]' );
+		if ( opt ) {
+			e.preventDefault();
+			pickClose( pick, true );
+			chooseTheme( opt.getAttribute( 'data-value' ) );
+		}
+	} );
+
+	document.addEventListener( 'keydown', function ( e ) {
+		var t = e.target;
+		if ( ! t || ! t.closest ) {
+			return;
+		}
+		var pick = t.closest( '[data-qa-pick]' );
+		if ( ! pick ) {
+			return;
+		}
+		var p = pickParts( pick );
+		if ( t === p.btn && ( e.key === 'ArrowDown' || e.key === 'ArrowUp' ) ) {
+			e.preventDefault();
+			pickOpen( pick );
+			return;
+		}
+		if ( t !== p.list ) {
+			return;
+		}
+		var cur = p.list.querySelector( '.is-active' ) || p.opts[ 0 ];
+		var idx = p.opts.indexOf( cur );
+		if ( e.key === 'ArrowDown' || e.key === 'ArrowUp' ) {
+			e.preventDefault();
+			idx = e.key === 'ArrowDown' ? Math.min( p.opts.length - 1, idx + 1 ) : Math.max( 0, idx - 1 );
+			pickActive( pick, p.opts[ idx ] );
+		} else if ( e.key === 'Home' || e.key === 'End' ) {
+			e.preventDefault();
+			pickActive( pick, p.opts[ e.key === 'Home' ? 0 : p.opts.length - 1 ] );
+		} else if ( e.key === 'Enter' || e.key === ' ' ) {
+			e.preventDefault();
+			pickClose( pick, true );
+			chooseTheme( cur.getAttribute( 'data-value' ) );
+		} else if ( e.key === 'Escape' ) {
+			e.preventDefault();
+			pickClose( pick, true );
+		} else if ( e.key === 'Tab' ) {
+			pickClose( pick, false );
 		}
 	} );
 
@@ -1211,7 +1370,7 @@
 		}
 		try {
 			var d = JSON.parse( e.newValue );
-			state = { mode: d.mode, scope: d.scope, all: d.all || '' };
+			state = { mode: d.mode, style: cleanStyle( d.style ), scope: d.scope, all: d.all || '' };
 			apply();
 		} catch ( err ) {}
 	} );
@@ -1219,10 +1378,10 @@
 	/* Public API for the host plugins' own scripts. */
 	window.qcldAdminTheme = {
 		get: function () {
-			return { mode: state.mode, scope: state.scope, all: state.all, look: applies( state ) ? look( state.mode ) : 'classic' };
+			return { mode: state.mode, style: state.style, theme: themeOf( state ), scope: state.scope, all: state.all, look: applies( state ) ? look( state.mode ) : 'classic' };
 		},
-		set: function ( mode, scope ) {
-			save( { mode: mode || state.mode, scope: scope || state.scope } );
+		set: function ( mode, scope, style ) {
+			save( { mode: mode || state.mode, style: style || state.style, scope: scope || state.scope } );
 		},
 		keep: keep,
 		revert: revert,
@@ -1598,4 +1757,275 @@
 	} else {
 		start();
 	}
+}() );
+
+/*
+ * Still Water dropdowns (owner, 7 December 2026: "fix the drop down designs in the Still Water mode
+ * everywhere"). The browser draws a select's open list itself, square and in its own colours, and no
+ * stylesheet reaches it. In Still Water a single-choice select opens this list instead: a raised
+ * panel with large corners and pill options, as the theme menu. The select stays the field: it keeps
+ * focus, its value and its form; choosing fires "input" and "change" as the browser's list would.
+ * Keyboard: Enter, Space, Alt+Down, F4 or the arrows open it; arrows, Home, End and typing a letter
+ * move; Enter or Space chooses; Escape or Tab closes. Off in every other theme.
+ */
+( function () {
+	var root = document.documentElement;
+	var SKIP = '.qa-pick, .wpb-sw-stepper, [data-qa-skip], [data-wpb-sw-skip], .select2-hidden-accessible, .chosen-select, .wpb-sw-stepped';
+	var open = null; // { sel, list, items, active }
+	var seq = 0;
+
+	function on() {
+		return root.classList.contains( 'qa-still' );
+	}
+
+	function eligible( sel ) {
+		return sel && sel.tagName === 'SELECT' && on() && ! sel.multiple && ! ( sel.size > 1 ) && ! sel.disabled && ! sel.matches( SKIP ) && ! sel.closest( SKIP ) && sel.options.length > 0;
+	}
+
+	function enabled( i ) {
+		var o = open.sel.options[ i ];
+		return o && ! o.disabled && ! o.hidden && ! ( o.parentNode && o.parentNode.disabled );
+	}
+
+	function setActive( i ) {
+		if ( ! open || ! open.items[ i ] ) {
+			return;
+		}
+		if ( open.items[ open.active ] ) {
+			open.items[ open.active ].classList.remove( 'is-active' );
+		}
+		open.active = i;
+		var li = open.items[ i ];
+		li.classList.add( 'is-active' );
+		open.sel.setAttribute( 'aria-activedescendant', li.id );
+		var top = li.offsetTop;
+		var list = open.list;
+		if ( top < list.scrollTop ) {
+			list.scrollTop = top - 8;
+		} else if ( top + li.offsetHeight > list.scrollTop + list.clientHeight ) {
+			list.scrollTop = top + li.offsetHeight - list.clientHeight + 8;
+		}
+	}
+
+	function move( from, dir ) {
+		var n = open.sel.options.length;
+		for ( var i = from + dir; i >= 0 && i < n; i += dir ) {
+			if ( enabled( i ) && open.items[ i ] ) {
+				return i;
+			}
+		}
+		return from;
+	}
+
+	function place() {
+		if ( ! open ) {
+			return;
+		}
+		var r = open.sel.getBoundingClientRect();
+		var list = open.list;
+		var vw = document.documentElement.clientWidth;
+		var vh = window.innerHeight;
+		list.style.minWidth = Math.max( r.width, 160 ) + 'px';
+		list.style.maxHeight = '';
+		var h = list.offsetHeight;
+		var below = vh - r.bottom - 16;
+		var above = r.top - 16;
+		var up = h > below && above > below;
+		var room = Math.max( 120, ( up ? above : below ) - 8 );
+		if ( h > room ) {
+			list.style.maxHeight = room + 'px';
+			h = room;
+		}
+		list.style.top = ( up ? r.top - h - 8 : r.bottom + 8 ) + 'px';
+		list.style.left = Math.max( 8, Math.min( r.left, vw - list.offsetWidth - 8 ) ) + 'px';
+	}
+
+	function close( refocus ) {
+		if ( ! open ) {
+			return;
+		}
+		var sel = open.sel;
+		if ( open.list.parentNode ) {
+			open.list.parentNode.removeChild( open.list );
+		}
+		sel.setAttribute( 'aria-expanded', 'false' );
+		sel.removeAttribute( 'aria-activedescendant' );
+		sel.removeAttribute( 'aria-controls' );
+		open = null;
+		if ( refocus ) {
+			sel.focus();
+		}
+	}
+
+	function choose( i ) {
+		var sel = open.sel;
+		if ( ! enabled( i ) ) {
+			return;
+		}
+		var changed = sel.selectedIndex !== i;
+		close( true );
+		if ( changed ) {
+			sel.selectedIndex = i;
+			sel.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+			sel.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		}
+	}
+
+	function show( sel ) {
+		close( false );
+		seq++;
+		var list = document.createElement( 'ul' );
+		list.className = 'qa-drop';
+		list.id = 'qa-drop-' + seq;
+		list.setAttribute( 'role', 'listbox' );
+		var name = ( sel.getAttribute( 'aria-label' ) || ( sel.labels && sel.labels[ 0 ] && sel.labels[ 0 ].textContent ) || '' ).trim();
+		if ( name ) {
+			list.setAttribute( 'aria-label', name );
+		}
+		var items = [];
+		var group = null;
+		Array.prototype.forEach.call( sel.options, function ( o, i ) {
+			if ( o.hidden ) {
+				return;
+			}
+			var g = o.parentNode && o.parentNode.tagName === 'OPTGROUP' ? o.parentNode : null;
+			if ( g && g !== group ) {
+				var head = document.createElement( 'li' );
+				head.className = 'qa-drop__group';
+				head.setAttribute( 'role', 'presentation' );
+				head.textContent = g.label;
+				list.appendChild( head );
+			}
+			group = g;
+			var li = document.createElement( 'li' );
+			li.className = 'qa-drop__option' + ( g ? ' qa-drop__option--in' : '' );
+			li.id = list.id + '-' + i;
+			li.setAttribute( 'role', 'option' );
+			li.setAttribute( 'aria-selected', i === sel.selectedIndex ? 'true' : 'false' );
+			if ( o.disabled || ( g && g.disabled ) ) {
+				li.setAttribute( 'aria-disabled', 'true' );
+			}
+			li.textContent = o.textContent.trim() || ' ';
+			li.title = o.textContent.trim();
+			li.addEventListener( 'mousedown', function ( e ) {
+				e.preventDefault();
+			} );
+			li.addEventListener( 'click', function () {
+				choose( i );
+			} );
+			li.addEventListener( 'mousemove', function () {
+				if ( open && open.active !== i && enabled( i ) ) {
+					setActive( i );
+				}
+			} );
+			items[ i ] = li;
+			list.appendChild( li );
+		} );
+		list.addEventListener( 'mousedown', function ( e ) {
+			e.preventDefault();
+		} );
+		document.body.appendChild( list );
+		open = { sel: sel, list: list, items: items, active: -1 };
+		sel.setAttribute( 'aria-expanded', 'true' );
+		sel.setAttribute( 'aria-controls', list.id );
+		place();
+		var start = sel.selectedIndex >= 0 && enabled( sel.selectedIndex ) ? sel.selectedIndex : move( -1, 1 );
+		setActive( start );
+	}
+
+	document.addEventListener( 'mousedown', function ( e ) {
+		var sel = e.target && e.target.closest ? e.target.closest( 'select' ) : null;
+		if ( e.button === 0 && eligible( sel ) ) {
+			e.preventDefault();
+			if ( open && open.sel === sel ) {
+				close( true );
+			} else {
+				sel.focus();
+				show( sel );
+			}
+			return;
+		}
+		if ( open && ! open.list.contains( e.target ) ) {
+			close( false );
+		}
+	}, true );
+
+	document.addEventListener( 'keydown', function ( e ) {
+		var sel = e.target;
+		if ( ! eligible( sel ) ) {
+			return;
+		}
+		var k = e.key;
+		if ( ! open || open.sel !== sel ) {
+			if ( k === 'Enter' || k === ' ' || k === 'F4' || k === 'ArrowDown' || k === 'ArrowUp' ) {
+				// Enter in a form would submit it; here it opens the list, as Space does.
+				e.preventDefault();
+				show( sel );
+			}
+			return;
+		}
+		var n = sel.options.length;
+		if ( k === 'ArrowDown' || k === 'ArrowUp' ) {
+			e.preventDefault();
+			if ( e.altKey && k === 'ArrowUp' ) {
+				choose( open.active );
+				return;
+			}
+			setActive( move( open.active, k === 'ArrowDown' ? 1 : -1 ) );
+		} else if ( k === 'Home' || k === 'PageUp' ) {
+			e.preventDefault();
+			setActive( move( -1, 1 ) );
+		} else if ( k === 'End' || k === 'PageDown' ) {
+			e.preventDefault();
+			setActive( move( n, -1 ) );
+		} else if ( k === 'Enter' || k === ' ' ) {
+			e.preventDefault();
+			choose( open.active );
+		} else if ( k === 'Escape' ) {
+			e.preventDefault();
+			e.stopPropagation();
+			close( true );
+		} else if ( k === 'Tab' ) {
+			close( false );
+		} else if ( k.length === 1 && ! e.ctrlKey && ! e.metaKey ) {
+			// Typing a letter moves to the next option that starts with it.
+			e.preventDefault();
+			var ch = k.toLowerCase();
+			for ( var s = 1; s <= n; s++ ) {
+				var i = ( open.active + s ) % n;
+				if ( enabled( i ) && open.items[ i ] && open.items[ i ].textContent.trim().toLowerCase().indexOf( ch ) === 0 ) {
+					setActive( i );
+					break;
+				}
+			}
+		}
+	}, true );
+
+	// The page scrolls or resizes: follow the field; scrolling the list itself is left alone.
+	window.addEventListener( 'scroll', function ( e ) {
+		if ( open && e.target !== open.list ) {
+			if ( open.sel.getBoundingClientRect().bottom < 0 || open.sel.getBoundingClientRect().top > window.innerHeight ) {
+				close( false );
+			} else {
+				place();
+			}
+		}
+	}, true );
+	window.addEventListener( 'resize', function () {
+		close( false );
+	} );
+	document.addEventListener( 'qcld_admin_theme_change', function () {
+		if ( ! on() ) {
+			close( false );
+		}
+	} );
+	document.addEventListener( 'focusout', function ( e ) {
+		if ( open && e.target === open.sel ) {
+			window.setTimeout( function () {
+				if ( open && document.activeElement !== open.sel ) {
+					close( false );
+				}
+			}, 0 );
+		}
+	} );
 }() );

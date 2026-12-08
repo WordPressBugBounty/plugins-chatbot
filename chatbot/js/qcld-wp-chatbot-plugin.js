@@ -623,8 +623,29 @@ function qcldPushAiContext(role, content) {
         htmlEntities:function(str) {
             return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         },
+        // The chat as it is now, for the server save (null without a chat session). Leaving the page
+        // takes this snapshot even while an answer is still typing out (website session review,
+        // 7 December 2026: the last answer was missing from chats saved when the visitor left
+        // early). The loading dots are left out. Same as WPBot Pro.
+        historyTouched: false,
+        historySnapshot: function () {
+            if (!localStorage.getItem('botsessionid') || globalwpw.settings.obj.is_chat_session_active != 1) {
+                return null;
+            }
+            var node = $("<div>").append($(globalwpw.settings.messageWrapper).contents().clone());
+            node.find(".qcld-wpbot-debug, .wp-chatbot-comment-loader").remove();
+            return wpwKits.historyRequest(node.html());
+        },
+        // The server save request for a conversation (HTML).
+        historyRequest: function (wpwHistory) {
+            var useremail = localStorage.getItem('shopperemail') ? wpwKits.storedEmail() : '';
+            var shopper = globalwpw.hasNameCookie ? globalwpw.hasNameCookie : globalwpw.settings.obj.shopper_demo_name;
+            var shopperphone = localStorage.getItem('shopperphone') || '';
+            return {'action':'qcld_wb_chatbot_conversation_save','session_id': localStorage.getItem('botsessionid'),'name':shopper,'email':useremail, 'phone':shopperphone, 'conversation':wpwKits.htmlEntities(wpwHistory), 'security':globalwpw.settings.obj.ajax_nonce, 'user_id': globalwpw.settings.obj.current_user_id};
+        },
         wpwHistorySave:function () {
             globalwpw.wpwIsWorking=0;
+            wpwKits.historyTouched = true;
             // The admin-only debug block (model, tokens, cost) never goes into the visitor's transcript
             // (session review, 30 November 2026).
             var wpwHistoryNode = $("<div>").append($(globalwpw.settings.messageWrapper).contents().clone());
@@ -650,26 +671,8 @@ function qcldPushAiContext(role, content) {
                     } catch (wpwIgnore) {}
                 }
             }
-            if(localStorage.getItem('botsessionid')){
-                if(!localStorage.getItem('shopperemail')){
-                    var useremail = '';
-                }else{
-                    var useremail = wpwKits.storedEmail();
-                }
-                if(globalwpw.hasNameCookie){
-                    var shopper=globalwpw.hasNameCookie;
-                } else{
-                    var shopper=globalwpw.settings.obj.shopper_demo_name;
-                }
-                if(localStorage.getItem('shopperphone')){
-                    var shopperphone = localStorage.getItem('shopperphone');
-                }else{
-                    var shopperphone = '';
-                }
-                var data = {'action':'qcld_wb_chatbot_conversation_save','session_id': localStorage.getItem('botsessionid'),'name':shopper,'email':useremail, 'phone':shopperphone, 'conversation':wpwKits.htmlEntities(wpwHistory), 'security':globalwpw.settings.obj.ajax_nonce, 'user_id': globalwpw.settings.obj.current_user_id};
-                if( globalwpw.settings.obj.is_chat_session_active == 1 && !wpwReplyPending ){
-                    wpwKits.historyQueue(data);
-                }
+            if( localStorage.getItem('botsessionid') && globalwpw.settings.obj.is_chat_session_active == 1 && !wpwReplyPending ){
+                wpwKits.historyQueue(wpwKits.historyRequest(wpwHistory));
             }
             //},globalwpw.settings.wildcardsShowTime);
         },
@@ -4209,9 +4212,18 @@ function qcldPushAiContext(role, content) {
         }
     });
     });
-    // Send a chat session save that is still waiting when the visitor leaves or hides the page.
+    // When the visitor leaves or hides the page, send the chat as it is now: a save that was still
+    // waiting, or one never queued because an answer was still loading or typing out.
+    // historyFlush() skips it when nothing changed since the last save.
     function qcldFlushHistory() {
-        if (wpwKits && wpwKits.historyPending) {
+        if (!wpwKits || typeof wpwKits.historyFlush !== 'function') {
+            return;
+        }
+        var snapshot = wpwKits.historyTouched && typeof wpwKits.historySnapshot === 'function' ? wpwKits.historySnapshot() : null;
+        if (snapshot && (!wpwKits.historyPending || wpwKits.historyPending.session_id === snapshot.session_id)) {
+            wpwKits.historyPending = snapshot;
+        }
+        if (wpwKits.historyPending) {
             wpwKits.historyFlush(true);
         }
     }

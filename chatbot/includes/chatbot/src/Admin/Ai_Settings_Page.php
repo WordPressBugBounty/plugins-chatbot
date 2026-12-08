@@ -364,7 +364,7 @@ final class Ai_Settings_Page {
 		}
 		echo '<div class="qcwp-main">';
 		$titles = array(
-			'providers' => __( 'Which AI answers the chatbot, with a backup and a cheaper model for short questions. Your other AI features (writing, SEO, social and more) use these keys too, unless you give a feature its own keys.', 'chatbot' ),
+			'providers' => __( 'Who answers the chatbot, its backup and a cheaper model for short questions. Other AI features use these keys too.', 'chatbot' ),
 			'answers'   => __( 'How the chatbot answers. These settings apply to every provider, so the backup answers the same way as the primary.', 'chatbot' ),
 			'knowledge' => __( 'What the chatbot learns from: your site content, database tables and documents.', 'chatbot' ),
 			'known'     => __( 'Everything in the knowledge base, with its status. Answers come from this list.', 'chatbot' ),

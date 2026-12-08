@@ -6,7 +6,10 @@
  *   screens with the body class "qcwpbot-ui". :where() keeps the
  *   specificity low, so a screen's own component styles still win.
  * - .wpbot-switch: opt-in on/off switch. .wpbot-check: tick plus text row.
- * - .wpbot-native on an input keeps WordPress's look.
+ * - .wpbot-native on an input keeps WordPress's look. A checkbox directly inside a component's
+ *   switch or toggle (class containing "switch" or "toggle", e.g. Site Insight's .qcin-switch, which
+ *   hides its checkbox and draws a track) is left to that component (owner, 7 December 2026: the
+ *   ticks gave the hidden checkbox a size and pushed the switch and its label to the right).
  * Colour: the host's brand primary (--wpbot-shell-primary in the shell,
  * --wpbot-ui-primary elsewhere), WPBot purple as the fallback.
  */
@@ -22,8 +25,8 @@
  * ".qcsoc-switch input[type=checkbox]". The tick and dot are background
  * images, so ::before is free for components (switch knobs).
  */
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native)),
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native)) {
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)),
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)) {
 	-webkit-appearance: none;
 	appearance: none;
 	position: relative;
@@ -43,51 +46,51 @@
 	transition: background-color .12s ease, border-color .12s ease;
 }
 
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native)) {
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)) {
 	border-radius: 50%;
 }
 
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native)):checked {
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):checked {
 	border-color: var(--wpbot-control-on);
 	background: var(--wpbot-control-on) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
 }
 
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native)):indeterminate {
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):indeterminate {
 	border-color: var(--wpbot-control-on);
 	background: var(--wpbot-control-on) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8h8' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
 }
 
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native)):checked {
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):checked {
 	border-color: var(--wpbot-control-on);
 	background: radial-gradient(circle, #fff 0 3px, var(--wpbot-control-on) 3.5px);
 }
 
 /* WordPress draws its tick and dot with ::before; ours are backgrounds. */
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native)):checked::before,
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native)):checked::before {
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):checked::before,
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):checked::before {
 	content: none;
 }
 
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native)):hover:not(:disabled):not(:checked),
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native)):hover:not(:disabled):not(:checked) {
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):hover:not(:disabled):not(:checked),
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):hover:not(:disabled):not(:checked) {
 	border-color: var(--wpbot-control-on);
 }
 
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native)):focus,
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native)):focus {
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):focus,
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):focus {
 	border-color: var(--wpbot-control-on);
 	box-shadow: none;
 	outline: 0;
 }
 
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native)):focus-visible,
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native)):focus-visible {
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):focus-visible,
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):focus-visible {
 	outline: 2px solid var(--wpbot-control-on);
 	outline-offset: 2px;
 }
 
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native)):disabled,
-:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native)):disabled {
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=checkbox]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):disabled,
+:where(.qcwpbot-shell, body.qcwpbot-ui #wpbody-content) input[type=radio]:where(:not(.wpbot-native, [class*="switch"] > input, [class*="toggle"] > input)):disabled {
 	opacity: .5;
 	cursor: not-allowed;
 }

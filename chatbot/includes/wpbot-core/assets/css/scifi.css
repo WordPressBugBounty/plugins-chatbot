@@ -180,7 +180,7 @@ html.qa-scifi body.wpbot-design .wpb-notices__panel {
 /* Angled buttons. */
 html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band__shortcut,
 html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-subnav__item.is-current,
-html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-switch,
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-pick__btn,
 html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band__icon,
 html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-pagehead .button,
 html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .button-primary {
@@ -243,7 +243,7 @@ html.qa-scifi body.wpbot-design .wpb-band__search kbd {
 	letter-spacing: 0.08em;
 }
 
-html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-switch,
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-pick__btn,
 html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band__icon {
 	padding: 3px;
 	border: 1px solid var(--wpb-sf-line-2) !important;
@@ -254,7 +254,7 @@ html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band__icon {
 	padding: 0;
 }
 
-html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-switch__btn[aria-pressed="true"] {
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-switch__mode[aria-checked="true"] {
 	border-radius: 0 !important;
 	background: rgba(56, 225, 245, 0.16) !important;
 	color: var(--wpb-sf-cyan) !important;
@@ -896,4 +896,54 @@ html.qa-scifi:not(.qa-scope-all) body.folded .wpb-sf-frame {
 	.wpb-sf-tile__value {
 		font-size: 20px;
 	}
+}
+
+/* The band's Theme menu and Light / Dark switch (owner, 7 December 2026): a cyan field and a glass
+   list with cut corners; the switch is greyed out, as the GRID is dark only. */
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-pick__btn {
+	padding: 0 14px !important;
+	color: var(--wpb-text) !important;
+}
+
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-pick__chev {
+	color: var(--wpb-sf-cyan);
+}
+
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-pick__list {
+	padding: 6px;
+	border: 1px solid var(--wpb-sf-line-2);
+	border-radius: 0;
+	background: var(--wpb-sf-glass), #061634;
+	box-shadow: 0 0 0 1px rgba(56, 225, 245, 0.25), 0 0 32px -8px rgba(56, 225, 245, 0.4);
+	clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-pick__option {
+	border-radius: 0;
+	color: var(--wpb-text);
+}
+
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-pick__option:hover,
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-pick__option.is-active {
+	background: rgba(56, 225, 245, 0.12);
+}
+
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-pick__option[aria-selected="true"]::before {
+	border-color: var(--wpb-sf-cyan);
+}
+
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-pick__note {
+	color: var(--wpb-muted);
+}
+
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-switch__mode {
+	border-radius: 0;
+}
+
+/* Select arrows in cyan on WPBot pages (design.css draws them for Default). */
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]) {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2338e1f5' stroke-width='1.6'/%3E%3C/svg%3E") !important;
+	background-repeat: no-repeat !important;
+	background-position: right 12px center !important;
+	background-size: 12px 8px !important;
 }

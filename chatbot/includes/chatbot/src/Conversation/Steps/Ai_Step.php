@@ -104,6 +104,8 @@ final class Ai_Step implements Step {
 				'history'       => $message->history,
 				// The whole form stays in view while an AI Action is filled in.
 				'history_limit' => '' !== trim( $message->extra( 'ai_action' ) ) ? Ai_Client::FORM_HISTORY_LIMIT : 0,
+				// No not-sure marker while an AI Action runs (Safe_Answer::action_rule()).
+				'in_action'     => '' !== trim( $message->extra( 'ai_action' ) ),
 				'context'       => $this->context( $message, $context, $settings, $tool_mode ? $actions : null ),
 				'feature'       => 'web' === $message->channel ? 'chat' : 'chat_' . $message->channel,
 				// The answer cache leaves the name out of its key and never saves an answer that mentions it.
@@ -136,6 +138,21 @@ final class Ai_Step implements Step {
 		if ( null !== $on_text && ! empty( $settings['ai_forms'] ) && ! $tool_mode ) {
 			list( $on_text, $flush ) = Ai_Forms::stream_guard( $on_text );
 		}
+		// No AI Action runs, yet the reply asks one of an action's questions (website session review,
+		// 8 December 2026, session 45506): held back and asked again below. Tool replies arrive in one
+		// piece, so they can be held; a streamed reply without tools is guarded by the instructions only.
+		$leaked = '';
+		if ( $tool_mode && $actions && '' === trim( $message->extra( 'ai_action' ) ) && null !== $on_text ) {
+			$pass    = $on_text;
+			$on_text = static function ( $piece ) use ( $pass, $actions, &$leaked ) {
+				$name = Actions::leaked_question( (string) $piece, $actions );
+				if ( '' !== $name ) {
+					$leaked = $name;
+					return;
+				}
+				call_user_func( $pass, $piece );
+			};
+		}
 		$reply = Ai_Client::reply( $message->text, $args, $on_text );
 		if ( null !== $flush ) {
 			$flush();
@@ -164,16 +181,64 @@ final class Ai_Step implements Step {
 			return null;
 		}
 
-		$form = ! empty( $settings['ai_forms'] ) && ! $tool_mode ? Ai_Forms::extract( $reply['text'] ) : array(
-			'text' => $reply['text'],
-			'form' => null,
-		);
-		// The buttons the AI named for after its answer (Menu_Next, A).
-		$next         = \QuantumCloud\Chatbot\Menu\Menu_Next::strip( $form['text'] );
-		$form['text'] = $next['text'];
-		// Safe-answer mode: the AI marks replies it is not sure about.
-		$safe         = Safe_Answer::strip( $form['text'] );
-		$form['text'] = $safe['text'];
+		$parse                      = static function ( $text ) use ( $settings, $tool_mode ) {
+			$form = ! empty( $settings['ai_forms'] ) && ! $tool_mode ? Ai_Forms::extract( $text ) : array(
+				'text' => $text,
+				'form' => null,
+			);
+			// The buttons the AI named for after its answer (Menu_Next, A).
+			$next         = \QuantumCloud\Chatbot\Menu\Menu_Next::strip( $form['text'] );
+			$form['text'] = $next['text'];
+			// Safe-answer mode: the AI marks replies it is not sure about.
+			$safe         = Safe_Answer::strip( $form['text'] );
+			$form['text'] = $safe['text'];
+			return array( $form, $next, $safe );
+		};
+		list( $form, $next, $safe ) = $parse( (string) $reply['text'] );
+		$in_action                  = '' !== trim( $message->extra( 'ai_action' ) );
+		if ( ! $in_action && $actions && ! $outcomes && null === $form['form'] && ( '' !== $leaked || ( null === $on_text && '' !== Actions::leaked_question( (string) $form['text'], $actions ) ) ) ) {
+			$again_args             = $args;
+			$again_args['context'] .= "\n\n" . Actions::NOT_STARTED . ' Answer the user\'s last message itself now.';
+			$again                  = Ai_Client::reply( $message->text, $again_args, null );
+			if ( ! is_wp_error( $again ) && ! \QuantumCloud\Chatbot\Spend\Fallback::is_limit( $again ) ) {
+				list( $form, $next, $safe ) = $parse( (string) $again['text'] );
+				foreach ( array( 'tokens_in', 'tokens_out', 'cost' ) as $sum ) {
+					$reply[ $sum ] = ( isset( $reply[ $sum ] ) ? $reply[ $sum ] : 0 ) + ( isset( $again[ $sum ] ) ? $again[ $sum ] : 0 );
+				}
+			}
+			if ( null !== $context->on_text && '' !== trim( $form['text'] ) ) {
+				// Held back above: the new answer goes out in one piece.
+				call_user_func( $context->on_text, $form['text'] );
+				$streamed = true;
+			}
+		}
+		if ( $safe['not_sure'] && ( $in_action || $outcomes ) ) {
+			// The visitor's reply was an answer to a running AI Action, not a knowledge question: never
+			// a knowledge gap (website session review, 7 December 2026: the quiz's last answer got
+			// only the marker back, so no plan, only the handoff buttons). Nothing left to show and no
+			// tool ran: ask once more, with the action's rule repeated. Not after a tool ran, which
+			// could submit the action twice.
+			$safe['not_sure'] = false;
+			if ( '' === trim( $form['text'] ) && null === $form['form'] && ! $outcomes ) {
+				$again_args             = $args;
+				$again_args['context'] .= "\n\n" . Safe_Answer::action_rule();
+				$again                  = Ai_Client::reply( $message->text, $again_args, null );
+				if ( ! is_wp_error( $again ) && ! \QuantumCloud\Chatbot\Spend\Fallback::is_limit( $again ) ) {
+					list( $form, $next, $safe ) = $parse( (string) $again['text'] );
+					$safe['not_sure']           = $safe['not_sure'] && '' === trim( $form['text'] ) && null === $form['form'];
+					foreach ( array( 'tokens_in', 'tokens_out', 'cost' ) as $sum ) {
+						$reply[ $sum ] = ( isset( $reply[ $sum ] ) ? $reply[ $sum ] : 0 ) + ( isset( $again[ $sum ] ) ? $again[ $sum ] : 0 );
+					}
+					if ( null !== $context->on_text && '' !== trim( $form['text'] ) ) {
+						// The stream's guards were flushed above: the retried answer goes out in one piece.
+						call_user_func( $context->on_text, $form['text'] );
+						$streamed = true;
+					}
+				} else {
+					$safe['not_sure'] = true;
+				}
+			}
+		}//end if
 		if ( ! $safe['not_sure'] && null === $form['form'] && ! $outcomes && '' === trim( $message->extra( 'ai_action' ) ) && Safe_Answer::sounds_unsure( $safe['text'] ) ) {
 			// The model said it does not know without the marker: treat it the same way.
 			$safe['not_sure'] = true;
@@ -183,7 +248,8 @@ final class Ai_Step implements Step {
 			'grounded'   => $grounded,
 			'confidence' => $safe['not_sure'] ? 'low' : ( $grounded ? 'high' : 'medium' ),
 		);
-		$own      = $safe['not_sure'] && null === $form['form'] && ! $outcomes && '' === trim( $message->extra( 'ai_action' ) ) ? Safe_Answer::reply_text( (string) $message->language ) : '';
+		// The owner's "not sure" reply; during an AI Action only when the AI gave nothing to show.
+		$own      = $safe['not_sure'] && null === $form['form'] && ! $outcomes && ( ! $in_action || '' === trim( $form['text'] ) ) ? Safe_Answer::reply_text( (string) $message->language ) : '';
 		$own_html = '';
 		if ( '' !== $own ) {
 			// The owner's own reply instead of the AI's "not sure" words (after them when they were
@@ -276,7 +342,16 @@ final class Ai_Step implements Step {
 			$data['sources'] = $context->notes['knowledge_sources'];
 		}
 		if ( ! empty( $context->notes['citations'] ) && self::show_citations( $message, null !== $form['form'], ! empty( $data['not_sure'] ) ) ) {
-			$data['citations'] = $context->notes['citations'];
+			// Only the sources the answer drew on (website session review, 7 December 2026).
+			$used = Knowledge_Step::used_by(
+				$context->notes['citations'],
+				isset( $context->notes['knowledge_results'] ) ? (array) $context->notes['knowledge_results'] : array(),
+				(string) $form['text'],
+				(string) $message->text
+			);
+			if ( $used ) {
+				$data['citations'] = $used;
+			}
 		}
 		$left = Limiter::left( 'ai', $who );
 		if ( null !== $left ) {
@@ -336,10 +411,14 @@ final class Ai_Step implements Step {
 			// Built on the server from the published post (size-limited); never from browser text.
 			$parts[] = Page_Context::text( $message->page_url, $message->page_title, \QuantumCloud\Chatbot\Knowledge\Visitor_Labels::for_message( $message ) );
 		}
+		$in_action = '' !== trim( $message->extra( 'ai_action' ) );
 		if ( ! empty( $context->notes['knowledge'] ) ) {
 			// The same wording as Safe_Answer::rule(): a different "say you don't know" sentence made
-			// models leave out the marker, so Train never saw the gap (QA 9.1).
-			$parts[] = 'Answer from this VERIFIED KNOWLEDGE from the website. Do not invent facts, prices or links. If it does not cover the question, ' . Safe_Answer::when_not_covered() . "\n\n" . $context->notes['knowledge'];
+			// models leave out the marker, so Train never saw the gap (QA 9.1). Not while an AI Action
+			// runs: the visitor's reply is an answer to it, not a question for the knowledge base.
+			$parts[] = $in_action
+				? 'Use this VERIFIED KNOWLEDGE from the website where it helps. Do not invent facts, prices or links.' . "\n\n" . $context->notes['knowledge']
+				: 'Answer from this VERIFIED KNOWLEDGE from the website. Do not invent facts, prices or links. If it does not cover the question, ' . Safe_Answer::when_not_covered() . "\n\n" . $context->notes['knowledge'];
 		}
 		if ( is_array( $actions ) ) {
 			$parts[] = Actions::instructions( $actions, $message->extra( 'ai_action' ), $message->text );
@@ -349,7 +428,10 @@ final class Ai_Step implements Step {
 				$parts[] = $forms;
 			}
 		}
-		$parts[] = Safe_Answer::rule();
+		if ( ! $in_action ) {
+			// While an AI Action runs, Ai_Client adds Safe_Answer::action_rule() after the scope rules.
+			$parts[] = Safe_Answer::rule();
+		}
 		if ( '' === trim( $message->extra( 'ai_action' ) ) ) {
 			// The start menu items the AI may name for after its answer (A); not while a form is filled in.
 			$parts[] = \QuantumCloud\Chatbot\Menu\Menu_Next::rule( (string) $message->language );

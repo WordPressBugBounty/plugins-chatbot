@@ -127,6 +127,9 @@ final class Ai_Forms {
 			$text .= "\n\nThe form \"" . sanitize_text_field( (string) $active['title'] ) . "\" is being filled in now: the user's message answers your last question. Ask only this form's questions. Never repeat a question already answered; ask the next missing one, or output the final block when all are answered.";
 		} elseif ( $in_progress ) {
 			$text .= "\n\nA form is being filled in now: the user's message answers your last question. Never repeat a question already answered; ask the next missing one, or output the final block when all are answered.";
+		} else {
+			// Website session review, 8 December 2026 (session 45506): a form's questions leaked into a normal answer.
+			$text .= "\n\n" . \QuantumCloud\Chatbot\Actions\Actions::NOT_STARTED;
 		}
 		return $text;
 	}

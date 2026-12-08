@@ -19,13 +19,17 @@ defined( 'ABSPATH' ) || exit;
  * 2. it then runs as a trial: a bar on every admin page offers "Keep it" or "Switch back" until the user keeps it.
  * Right after the switch a toast offers Undo. Switching back restores exactly the preference the user had before.
  *
- * The switch shows Light, Dark and the GRID, then a divider and "Default": the host's default look on
- * its own pages, with WordPress's own look everywhere else (owner, 21 November 2026). "Match device"
- * ("auto") is retired: a stored "auto" reads as the default look.
+ * Three themes (owner, 7 December 2026): Still Water (soft raised surfaces and glass, Inter, deep blue;
+ * the default) and Classic (Premium Studio: emerald, system font; saved as "default"), both in Light and
+ * Dark, and the GRID (dark only). The theme is
+ * stored apart from the mode: META_STYLE is "default" or "still", META_MODE stays light, dark, scifi
+ * (the GRID) or classic (Off). The switch shows the three themes, then Light and Dark (greyed out in the
+ * GRID), then "Reset": the host's default look on its own pages, with WordPress's own look everywhere
+ * else. "Match device" ("auto") is retired: a stored "auto" reads as the default look.
  */
 final class Qcld_Admin_Theme {
 
-	/** Text domain: WPBot Free's own (retargeted from qcld-admin-theme, see README), so WordPress.org translations cover it. */
+	/** Text domain of the module (see README: hosts on WordPress.org can retarget it). */
 	const TEXT_DOMAIN = 'chatbot';
 
 	/** User meta: light, dark, scifi or classic. */
@@ -45,6 +49,12 @@ final class Qcld_Admin_Theme {
 
 	/** User meta: the last look other than Classic and GRID (for "Leave the GRID"). */
 	const META_PLAIN = 'qcld_admin_theme_plain';
+
+	/** User meta: the theme drawn in Light and Dark: "default" (Premium Studio) or "still" (Still Water). */
+	const META_STYLE = 'qcld_admin_theme_style';
+
+	/** Themes drawn in Light and Dark (the GRID is a mode of its own: "scifi"). */
+	const STYLES = array( 'default', 'still' );
 
 	/** AJAX and admin-post action. */
 	const ACTION = 'qcld_admin_theme_save';
@@ -170,6 +180,32 @@ final class Qcld_Admin_Theme {
 	}
 
 	/**
+	 * Theme for users who never chose one: still (Still Water, the default since 7 December 2026) or
+	 * default (shown as "Classic": Premium Studio).
+	 *
+	 * @return string
+	 */
+	public static function default_style() {
+		/**
+		 * Theme drawn in Light and Dark for users who never chose one, also what "Reset" picks.
+		 *
+		 * @param string $style "still" (Still Water) or "default" (Classic, Premium Studio). Default "still".
+		 */
+		$style = (string) apply_filters( 'qcld_admin_theme_default_style', 'still' );
+		return in_array( $style, self::STYLES, true ) ? $style : 'still';
+	}
+
+	/**
+	 * Clean a theme.
+	 *
+	 * @param mixed $style Value.
+	 * @return string
+	 */
+	private static function clean_style( $style ) {
+		return in_array( $style, self::STYLES, true ) ? $style : self::default_style();
+	}
+
+	/**
 	 * Clean a mode.
 	 *
 	 * @param mixed $mode Value.
@@ -183,13 +219,14 @@ final class Qcld_Admin_Theme {
 	 * The user's preference.
 	 *
 	 * @param int $user_id User ID (default: current user).
-	 * @return array{mode: string, scope: string, all: string}
+	 * @return array{mode: string, style: string, scope: string, all: string}
 	 */
 	public static function get_preference( $user_id = 0 ) {
 		$user_id = $user_id ? (int) $user_id : get_current_user_id();
 		if ( ! $user_id ) {
 			return array(
 				'mode'  => self::default_mode(),
+				'style' => self::default_style(),
 				'scope' => 'plugin',
 				'all'   => '',
 			);
@@ -203,6 +240,7 @@ final class Qcld_Admin_Theme {
 		}
 		return array(
 			'mode'  => self::clean_mode( (string) get_user_meta( $user_id, self::META_MODE, true ) ),
+			'style' => self::clean_style( (string) get_user_meta( $user_id, self::META_STYLE, true ) ),
 			'scope' => $scope,
 			'all'   => $all,
 		);
@@ -218,12 +256,14 @@ final class Qcld_Admin_Theme {
 	 * @param string $mode      light, dark, scifi (the GRID) or classic.
 	 * @param string $scope     plugin or all.
 	 * @param bool   $confirmed Whether the user confirmed "Entire dashboard".
+	 * @param string $style     default or still (null keeps the current theme).
 	 * @return array|WP_Error The new preference, or confirm_required.
 	 */
-	public static function change_preference( $user_id, $mode, $scope, $confirmed = false ) {
+	public static function change_preference( $user_id, $mode, $scope, $confirmed = false, $style = null ) {
 		$user_id = (int) $user_id;
 		$current = self::get_preference( $user_id );
 		$mode    = self::clean_mode( $mode );
+		$style   = null === $style ? $current['style'] : self::clean_style( $style );
 		$scope   = 'all' === $scope ? 'all' : 'plugin';
 
 		if ( 'all' === $scope && 'all' !== $current['scope'] ) {
@@ -235,6 +275,7 @@ final class Qcld_Admin_Theme {
 				self::META_PREV,
 				array(
 					'mode'  => $current['mode'],
+					'style' => $current['style'],
 					'scope' => $current['scope'],
 				)
 			);
@@ -245,6 +286,7 @@ final class Qcld_Admin_Theme {
 		}
 
 		update_user_meta( $user_id, self::META_MODE, $mode );
+		update_user_meta( $user_id, self::META_STYLE, $style );
 		update_user_meta( $user_id, self::META_SCOPE, $scope );
 		if ( 'classic' !== $mode ) {
 			update_user_meta( $user_id, self::META_LAST, $mode );
@@ -317,7 +359,9 @@ final class Qcld_Admin_Theme {
 		$current = self::get_preference( $user_id );
 		$prev    = get_user_meta( $user_id, self::META_PREV, true );
 		$mode    = is_array( $prev ) && isset( $prev['mode'] ) ? self::clean_mode( $prev['mode'] ) : $current['mode'];
+		$style   = is_array( $prev ) && isset( $prev['style'] ) ? self::clean_style( $prev['style'] ) : $current['style'];
 		update_user_meta( $user_id, self::META_MODE, $mode );
+		update_user_meta( $user_id, self::META_STYLE, $style );
 		update_user_meta( $user_id, self::META_SCOPE, 'plugin' );
 		delete_user_meta( $user_id, self::META_ALL );
 		delete_user_meta( $user_id, self::META_PREV );
@@ -342,7 +386,7 @@ final class Qcld_Admin_Theme {
 	}
 
 	/**
-	 * Apply a request: op = save (mode, scope, confirm_all), keep or revert.
+	 * Apply a request: op = save (mode, style, scope, confirm_all), keep or revert.
 	 *
 	 * @param array $request Request data.
 	 * @return array|WP_Error
@@ -359,7 +403,8 @@ final class Qcld_Admin_Theme {
 		$pref  = self::get_preference( $user_id );
 		$mode  = isset( $request['mode'] ) ? sanitize_key( wp_unslash( $request['mode'] ) ) : $pref['mode'];
 		$scope = isset( $request['scope'] ) ? sanitize_key( wp_unslash( $request['scope'] ) ) : $pref['scope'];
-		return self::change_preference( $user_id, in_array( $mode, self::MODES, true ) ? $mode : $pref['mode'], $scope, ! empty( $request['confirm_all'] ) );
+		$style = isset( $request['style'] ) ? sanitize_key( wp_unslash( $request['style'] ) ) : $pref['style'];
+		return self::change_preference( $user_id, in_array( $mode, self::MODES, true ) ? $mode : $pref['mode'], $scope, ! empty( $request['confirm_all'] ), in_array( $style, self::STYLES, true ) ? $style : $pref['style'] );
 	}
 
 	/**
@@ -399,7 +444,7 @@ final class Qcld_Admin_Theme {
 		$back   = wp_get_referer() ? wp_get_referer() : admin_url();
 		$result = $this->handle_request( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Checked above.
 		if ( is_wp_error( $result ) && 'confirm_required' === $result->get_error_code() ) {
-			$args    = array_map( 'sanitize_key', wp_unslash( array_intersect_key( $_GET, array_flip( array( 'mode', 'scope' ) ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Checked above.
+			$args    = array_map( 'sanitize_key', wp_unslash( array_intersect_key( $_GET, array_flip( array( 'mode', 'style', 'scope' ) ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Checked above.
 			$confirm = $this->save_url( array_merge( $args, array( 'confirm_all' => '1' ) ) );
 			$s       = $this->strings();
 			wp_die(
@@ -416,7 +461,7 @@ final class Qcld_Admin_Theme {
 	/**
 	 * Link that applies a change without JavaScript.
 	 *
-	 * @param array $args op, mode, scope, confirm_all.
+	 * @param array $args op, mode, style, scope, confirm_all.
 	 * @return string
 	 */
 	private function save_url( array $args ) {
@@ -683,13 +728,19 @@ final class Qcld_Admin_Theme {
 			'notHere'      => $names ? sprintf( __( 'Saved for %s pages. This page keeps the classic look.', 'chatbot' ), $names ) : __( 'Saved for plugin pages. This page keeps the classic look.', 'chatbot' ),
 			'useAll'       => __( 'Use everywhere', 'chatbot' ),
 			'scifiMode'    => __( 'the GRID', 'chatbot' ),
+			'theme'        => __( 'Admin theme', 'chatbot' ),
+			'themeGroup'   => __( 'Theme', 'chatbot' ),
+			'modeGroup'    => __( 'Light or dark', 'chatbot' ),
+			'gridDarkOnly' => __( 'The GRID is dark only', 'chatbot' ),
+			'darkOnly'     => __( '(dark only)', 'chatbot' ),
+			'offLabel'     => __( 'Off (WordPress’s own look)', 'chatbot' ),
 			'toScifi'      => __( 'Switch to the GRID theme', 'chatbot' ),
 			'leaveScifi'   => __( 'Leave the GRID theme', 'chatbot' ),
 			'defaultLook'  => $names
-				/* translators: 1: the default look, e.g. "Light"; 2: plugin names, e.g. "WPBot". */
-				? sprintf( __( 'Default: WordPress’s own look, %1$s on the %2$s dashboard', 'chatbot' ), $this->default_label(), $names )
-				/* translators: %s: the default look, e.g. "Light". */
-				: sprintf( __( 'Default: WordPress’s own look, %s on plugin pages', 'chatbot' ), $this->default_label() ),
+				/* translators: 1: the default look, e.g. "Default, Light"; 2: plugin names, e.g. "WPBot". */
+				? sprintf( __( 'Reset: WordPress’s own look, %1$s on the %2$s dashboard', 'chatbot' ), $this->default_label(), $names )
+				/* translators: %s: the default look, e.g. "Default, Light". */
+				: sprintf( __( 'Reset: WordPress’s own look, %s on plugin pages', 'chatbot' ), $this->default_label() ),
 		);
 	}
 
@@ -701,7 +752,13 @@ final class Qcld_Admin_Theme {
 	private function default_label() {
 		$labels = self::mode_labels();
 		$mode   = self::default_mode();
-		return isset( $labels[ $mode ] ) ? $labels[ $mode ] : $mode;
+		$label  = isset( $labels[ $mode ] ) ? $labels[ $mode ] : $mode;
+		if ( in_array( $mode, array( 'light', 'dark' ), true ) ) {
+			$styles = self::style_labels();
+			/* translators: 1: theme, e.g. "Default"; 2: mode, e.g. "Light". */
+			$label = sprintf( __( '%1$s, %2$s', 'chatbot' ), $styles[ self::default_style() ], $label );
+		}
+		return $label;
 	}
 
 	/**
@@ -711,7 +768,38 @@ final class Qcld_Admin_Theme {
 	 * @return bool
 	 */
 	public static function is_default( array $pref ) {
-		return self::default_mode() === $pref['mode'] && 'plugin' === $pref['scope'];
+		$style = isset( $pref['style'] ) ? $pref['style'] : self::default_style();
+		return self::default_mode() === $pref['mode'] && 'plugin' === $pref['scope'] && ( ! in_array( $pref['mode'], array( 'light', 'dark' ), true ) || self::default_style() === $style );
+	}
+
+	/**
+	 * Labels of the themes drawn in Light and Dark.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function style_labels() {
+		// Still Water first: it is the default theme; "default" (Premium Studio) is shown as Classic
+		// (owner, 7 December 2026). The saved values stay "default" and "still".
+		return array(
+			'still'   => __( 'Still Water', 'chatbot' ),
+			'default' => __( 'Classic', 'chatbot' ),
+		);
+	}
+
+	/**
+	 * The theme a preference shows: default, still, grid or off.
+	 *
+	 * @param array $pref Preference (get_preference()).
+	 * @return string
+	 */
+	public static function theme_of( array $pref ) {
+		if ( 'scifi' === $pref['mode'] ) {
+			return 'grid';
+		}
+		if ( 'classic' === $pref['mode'] ) {
+			return 'off';
+		}
+		return isset( $pref['style'] ) && 'still' === $pref['style'] ? 'still' : 'default';
 	}
 
 	/**
@@ -724,7 +812,7 @@ final class Qcld_Admin_Theme {
 			'light'   => __( 'Light', 'chatbot' ),
 			'dark'    => __( 'Dark', 'chatbot' ),
 			'scifi'   => __( 'the GRID', 'chatbot' ),
-			'classic' => __( 'Classic WordPress', 'chatbot' ),
+			'classic' => __( 'WordPress’s own look', 'chatbot' ),
 		);
 	}
 
@@ -748,9 +836,10 @@ final class Qcld_Admin_Theme {
 		/**
 		 * URL of the stylesheet with the heading font ('' to use the system serif).
 		 *
-		 * @param string $url Default: Google Fonts, Source Serif 4.
+		 * @param string $url Default '' (owner, 7 December 2026: Default is Premium Studio with the system
+		 *                    font; Still Water and the GRID use fonts bundled with the module).
 		 */
-		$font = (string) apply_filters( 'qcld_admin_theme_font_url', 'https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap' );
+		$font = (string) apply_filters( 'qcld_admin_theme_font_url', '' );
 		if ( '' !== $font ) {
 			wp_enqueue_style( 'qcld-admin-theme-font', $font, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Font service URL.
 			$deps[] = 'qcld-admin-theme-font';
@@ -767,17 +856,19 @@ final class Qcld_Admin_Theme {
 			'qcldAdminThemeConfig',
 			array(
 				'mode'         => $pref['mode'],
+				'style'        => $pref['style'],
 				'scope'        => $pref['scope'],
 				'all'          => $pref['all'],
 				'last'         => self::last_look(),
 				'plain'        => self::plain_look(),
 				'isPluginPage' => $this->is_plugin_screen(),
 				'defaultMode'  => self::default_mode(),
+				'defaultStyle' => self::default_style(),
 				'skip'         => $this->skip_selectors(),
 				'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
 				'action'       => self::ACTION,
 				'nonce'        => wp_create_nonce( self::NONCE ),
-				'i18n'         => $this->strings(),
+				'i18n'         => array_merge( $this->strings(), array( 'themes' => self::theme_labels() ) ),
 			)
 		);
 	}
@@ -820,7 +911,7 @@ final class Qcld_Admin_Theme {
 		}
 		$pref = self::get_preference();
 		?>
-<script>(function(d,m,a){var t=m==='scifi'?'dark':m;d.setAttribute('data-qa-theme',t);d.className+=' qa-theme qa-preload'+(m==='scifi'?' qa-scifi':'')+(a?' qa-scope-all':'');})(document.documentElement,<?php echo wp_json_encode( $pref['mode'] ); ?>,<?php echo 'all' === $pref['scope'] ? 'true' : 'false'; ?>);</script>
+<script>(function(d,m,a,s){var t=m==='scifi'?'dark':m;d.setAttribute('data-qa-theme',t);d.className+=' qa-theme qa-preload'+(m==='scifi'?' qa-scifi':(s==='still'?' qa-still':''))+(a?' qa-scope-all':'');})(document.documentElement,<?php echo wp_json_encode( $pref['mode'] ); ?>,<?php echo 'all' === $pref['scope'] ? 'true' : 'false'; ?>,<?php echo wp_json_encode( $pref['style'] ); ?>);</script>
 		<?php
 	}
 
@@ -869,37 +960,57 @@ final class Qcld_Admin_Theme {
 		if ( ! is_admin() || ! $this->shows_controls() ) {
 			return;
 		}
-		$pref = self::get_preference();
-		$s    = $this->strings();
-		// Without JavaScript the server only knows the stored look.
-		$dark  = in_array( $pref['mode'], array( 'dark', 'scifi' ), true );
-		$scifi = 'scifi' === $pref['mode'];
+		$pref   = self::get_preference();
+		$s      = $this->strings();
+		$labels = self::mode_labels();
+		$theme  = self::theme_of( $pref );
+		$grid   = 'grid' === $theme;
+		$plain  = in_array( $pref['mode'], array( 'light', 'dark' ), true ) ? $pref['mode'] : self::plain_look();
+		$names  = self::theme_labels();
+		// Two controls (owner, 7 December 2026): the theme menu, then the Dark mode switch.
 		$bar->add_node(
 			array(
-				'id'     => 'qcld-admin-theme',
+				'id'     => 'qcld-admin-theme-pick',
 				'parent' => 'top-secondary',
-				'title'  => '<span class="qa-ab-toggle" aria-hidden="true"><span class="qa-ab-toggle__knob">' . self::icon( 'light' ) . self::icon( 'dark' ) . '</span></span><span class="ab-label">' . esc_html( $s['darkMode'] ) . '</span>',
-				'href'   => $this->save_url( array( 'mode' => $dark ? 'light' : 'dark' ) ),
-				'meta'   => array(
-					'class' => 'qa-ab' . ( $dark ? ' qa-is-dark' : '' ),
-					'title' => $dark ? $s['toLight'] : $s['toDark'],
-				),
+				'title'  => '<span class="ab-label">' . esc_html( $s['themeGroup'] ) . ': <span class="qa-ab-pick__name">' . esc_html( $names[ $theme ] ) . '</span></span><span class="qa-ab-caret" aria-hidden="true"></span>',
+				// Without JavaScript the menu opens on hover; the link itself leads to the profile's form.
+				'href'   => admin_url( 'profile.php#qcld-admin-theme' ),
+				'meta'   => array( 'class' => 'qa-ab-pick' ),
 			)
 		);
-		// GRID, one click, beside the Dark mode toggle (a second click goes back to the last other look).
+		foreach ( self::style_labels() as $style => $label ) {
+			$bar->add_node(
+				array(
+					'id'     => 'qcld-admin-theme-style-' . $style,
+					'parent' => 'qcld-admin-theme-pick',
+					'title'  => '<span class="qa-ab-check" aria-hidden="true"></span>' . esc_html( $label ),
+					'href'   => $this->save_url(
+						array(
+							'mode'  => $plain,
+							'style' => $style,
+						)
+					),
+					'meta'   => array( 'class' => 'qa-ab-style' . ( $style === $theme ? ' qa-selected' : '' ) ),
+				)
+			);
+		}
 		$bar->add_node(
 			array(
-				'id'     => 'qcld-admin-theme-scifi',
-				'parent' => 'top-secondary',
-				'title'  => self::icon( 'scifi' ) . '<span class="ab-label">' . esc_html( $s['scifiMode'] ) . '</span>',
-				'href'   => $this->save_url( array( 'mode' => $scifi ? self::plain_look() : 'scifi' ) ),
-				'meta'   => array(
-					'class' => 'qa-ab-scifi' . ( $scifi ? ' qa-is-on' : '' ),
-					'title' => $scifi ? $s['leaveScifi'] : $s['toScifi'],
-				),
+				'id'     => 'qcld-admin-theme-mode-scifi',
+				'parent' => 'qcld-admin-theme-pick',
+				'title'  => '<span class="qa-ab-check" aria-hidden="true"></span>' . esc_html( $labels['scifi'] ) . ' <span class="qa-ab-note">' . esc_html( $s['darkOnly'] ) . '</span>',
+				'href'   => $this->save_url( array( 'mode' => 'scifi' ) ),
+				'meta'   => array( 'class' => 'qa-ab-mode qa-ab-mode--scifi' . ( $grid ? ' qa-selected' : '' ) ),
 			)
 		);
-		// Quick options: where the theme applies, or Classic (theme off).
+		// Where it applies, or Off (classic WordPress).
+		$bar->add_group(
+			array(
+				'id'     => 'qcld-admin-theme-where',
+				'parent' => 'qcld-admin-theme-pick',
+				'meta'   => array( 'class' => 'ab-sub-secondary' ),
+			)
+		);
 		$look  = 'classic' === $pref['mode'] ? self::last_look() : $pref['mode'];
 		$quick = array(
 			'plugin'  => array(
@@ -919,7 +1030,7 @@ final class Qcld_Admin_Theme {
 				'on'    => 'classic' !== $pref['mode'] && 'all' === $pref['scope'],
 			),
 			'classic' => array(
-				'label' => $s['classicOff'],
+				'label' => $s['offLabel'],
 				'args'  => array( 'mode' => 'classic' ),
 				'on'    => 'classic' === $pref['mode'],
 			),
@@ -928,7 +1039,7 @@ final class Qcld_Admin_Theme {
 			$bar->add_node(
 				array(
 					'id'     => 'qcld-admin-theme-where-' . $id,
-					'parent' => 'qcld-admin-theme',
+					'parent' => 'qcld-admin-theme-where',
 					'title'  => '<span class="qa-ab-check" aria-hidden="true"></span>' . esc_html( $item['label'] ),
 					'href'   => $this->save_url( $item['args'] ),
 					'meta'   => array(
@@ -938,30 +1049,27 @@ final class Qcld_Admin_Theme {
 				)
 			);
 		}
-		// The look: Light, Dark or GRID.
-		$bar->add_group(
+		// Light / Dark, one click. Greyed out in the GRID (dark only). Without JavaScript the server only knows the stored look.
+		$dark = in_array( $pref['mode'], array( 'dark', 'scifi' ), true );
+		$bar->add_node(
 			array(
-				'id'     => 'qcld-admin-theme-look',
-				'parent' => 'qcld-admin-theme',
-				'meta'   => array( 'class' => 'ab-sub-secondary' ),
+				'id'     => 'qcld-admin-theme',
+				'parent' => 'top-secondary',
+				'title'  => '<span class="qa-ab-toggle" aria-hidden="true"><span class="qa-ab-toggle__knob">' . self::icon( 'light' ) . self::icon( 'dark' ) . '</span></span><span class="ab-label">' . esc_html( $s['darkMode'] ) . '</span>',
+				'href'   => $grid ? '#' : $this->save_url( array( 'mode' => $dark ? 'light' : 'dark' ) ),
+				'meta'   => array(
+					'class' => 'qa-ab' . ( $dark ? ' qa-is-dark' : '' ) . ( $grid ? ' qa-is-locked' : '' ),
+					'title' => $grid ? $s['gridDarkOnly'] : ( $dark ? $s['toLight'] : $s['toDark'] ),
+				),
 			)
 		);
-		$labels = self::mode_labels();
-		foreach ( self::LOOKS as $mode ) {
-			$bar->add_node(
-				array(
-					'id'     => 'qcld-admin-theme-mode-' . $mode,
-					'parent' => 'qcld-admin-theme-look',
-					'title'  => '<span class="qa-ab-check" aria-hidden="true"></span>' . esc_html( $labels[ $mode ] ),
-					'href'   => $this->save_url( array( 'mode' => $mode ) ),
-					'meta'   => array( 'class' => 'qa-ab-mode' . ( $mode === $pref['mode'] ? ' qa-selected' : '' ) ),
-				)
-			);
-		}
 	}
 
 	/**
 	 * The switch hosts print in their page headers: do_action( 'qcld_admin_theme_switch' ).
+	 * Two controls (owner, 7 December 2026): a Theme menu (Default, Still Water, the GRID; a listbox
+	 * styled by each theme, as a native <select> list cannot be) and one Light / Dark switch, greyed
+	 * out in the GRID (dark only).
 	 *
 	 * @return void
 	 */
@@ -970,22 +1078,51 @@ final class Qcld_Admin_Theme {
 			return;
 		}
 		$pref    = self::get_preference();
-		$labels  = self::mode_labels();
 		$strings = self::$instance->strings();
-		$default = self::is_default( $pref );
+		$theme   = self::theme_of( $pref );
+		$grid    = 'grid' === $theme;
+		$dark    = in_array( $pref['mode'], array( 'dark', 'scifi' ), true );
+		$names   = self::theme_labels();
+		static $n = 0;
+		++$n;
 		?>
-		<div class="qa-switch" role="group" aria-label="<?php echo esc_attr( $strings['darkMode'] ); ?>">
-			<?php foreach ( self::LOOKS as $mode ) : ?>
-				<button type="button" class="qa-switch__btn qa-switch__btn--<?php echo esc_attr( $mode ); ?>" data-qa-mode="<?php echo esc_attr( $mode ); ?>" aria-pressed="<?php echo ! $default && $mode === $pref['mode'] ? 'true' : 'false'; ?>" title="<?php echo esc_attr( $labels[ $mode ] ); ?>" aria-label="<?php echo esc_attr( $labels[ $mode ] ); ?>">
-					<?php echo self::icon( $mode ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?>
+		<div class="qa-switch qa-switch--compact" role="group" aria-label="<?php echo esc_attr( $strings['theme'] ); ?>">
+			<div class="qa-pick" data-qa-pick>
+				<span class="screen-reader-text" id="qa-pick-label-<?php echo (int) $n; ?>"><?php echo esc_html( $strings['themeGroup'] ); ?></span>
+				<button type="button" class="qa-pick__btn" id="qa-pick-btn-<?php echo (int) $n; ?>" aria-haspopup="listbox" aria-expanded="false" aria-controls="qa-pick-list-<?php echo (int) $n; ?>" aria-labelledby="qa-pick-label-<?php echo (int) $n; ?> qa-pick-btn-<?php echo (int) $n; ?>">
+					<span class="qa-pick__value"><?php echo esc_html( $names[ $theme ] ); ?></span>
+					<span class="qa-pick__chev" aria-hidden="true"></span>
 				</button>
-			<?php endforeach; ?>
-			<span class="qa-switch__div" aria-hidden="true"></span>
-			<button type="button" class="qa-switch__btn qa-switch__btn--default" data-qa-mode="<?php echo esc_attr( self::default_mode() ); ?>" data-qa-scope="plugin" data-qa-default="1" aria-pressed="<?php echo $default ? 'true' : 'false'; ?>" title="<?php echo esc_attr( $strings['defaultLook'] ); ?>" aria-label="<?php echo esc_attr( $strings['defaultLook'] ); ?>">
-				<?php echo self::icon( 'default' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?>
+				<ul class="qa-pick__list" id="qa-pick-list-<?php echo (int) $n; ?>" role="listbox" tabindex="-1" aria-labelledby="qa-pick-label-<?php echo (int) $n; ?>" hidden>
+					<?php foreach ( array( 'still', 'default', 'grid' ) as $id ) : ?>
+						<li class="qa-pick__option" role="option" id="qa-pick-<?php echo (int) $n . '-' . esc_attr( $id ); ?>" data-value="<?php echo esc_attr( $id ); ?>" aria-selected="<?php echo $id === $theme ? 'true' : 'false'; ?>">
+							<span class="qa-pick__name"><?php echo esc_html( $names[ $id ] ); ?></span>
+							<?php if ( 'grid' === $id ) : ?>
+								<span class="qa-pick__note"><?php echo esc_html( $strings['darkOnly'] ); ?></span>
+							<?php endif; ?>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			</div>
+			<button type="button" class="qa-switch__mode" role="switch" aria-checked="<?php echo $dark ? 'true' : 'false'; ?>"<?php echo $grid ? ' aria-disabled="true"' : ''; ?> aria-label="<?php echo esc_attr( $strings['darkMode'] ); ?>" title="<?php echo esc_attr( $grid ? $strings['gridDarkOnly'] : ( $dark ? $strings['toLight'] : $strings['toDark'] ) ); ?>">
+				<span class="qa-switch__knob" aria-hidden="true"><?php echo self::icon( 'light' ) . self::icon( 'dark' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 			</button>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Names of the four choices: Default, Still Water, the GRID, Off.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function theme_labels() {
+		$labels = self::mode_labels();
+		$s      = null === self::$instance ? array( 'offLabel' => $labels['classic'] ) : self::$instance->strings();
+		return self::style_labels() + array(
+			'grid' => $labels['scifi'],
+			'off'  => $s['offLabel'],
+		);
 	}
 
 	/**
@@ -1001,14 +1138,28 @@ final class Qcld_Admin_Theme {
 		$pref = self::get_preference( $user->ID );
 		$s    = $this->strings();
 		?>
-		<tr class="user-qcld-admin-theme-wrap">
+		<tr class="user-qcld-admin-theme-wrap" id="qcld-admin-theme">
 			<th scope="row"><?php esc_html_e( 'Admin theme', 'chatbot' ); ?></th>
 			<td>
 				<fieldset>
 					<legend class="screen-reader-text"><span><?php esc_html_e( 'Admin theme', 'chatbot' ); ?></span></legend>
 					<?php wp_nonce_field( self::NONCE, 'qcld_admin_theme_nonce' ); ?>
-					<?php foreach ( self::mode_labels() as $mode => $label ) : ?>
-						<label><input type="radio" name="qcld_admin_theme" value="<?php echo esc_attr( $mode ); ?>" <?php checked( $mode, $pref['mode'] ); ?> /> <?php echo esc_html( $label ); ?></label><br />
+					<?php
+					$labels = self::mode_labels();
+					$themes = self::style_labels() + array(
+						'grid' => $labels['scifi'],
+						'off'  => $s['offLabel'],
+					);
+					$theme  = self::theme_of( $pref );
+					$plain  = in_array( $pref['mode'], array( 'light', 'dark' ), true ) ? $pref['mode'] : self::plain_look();
+					?>
+					<p><strong><?php echo esc_html( $s['themeGroup'] ); ?></strong></p>
+					<?php foreach ( $themes as $id => $label ) : ?>
+						<label><input type="radio" name="qcld_admin_theme_theme" value="<?php echo esc_attr( $id ); ?>" <?php checked( $id, $theme ); ?> /> <?php echo esc_html( $label ); ?></label><br />
+					<?php endforeach; ?>
+					<p><strong><?php echo esc_html( $s['modeGroup'] ); ?></strong> <span class="description"><?php echo esc_html( $s['gridDarkOnly'] ); ?></span></p>
+					<?php foreach ( array( 'light', 'dark' ) as $mode ) : ?>
+						<label><input type="radio" name="qcld_admin_theme" value="<?php echo esc_attr( $mode ); ?>" <?php checked( $mode, $plain ); ?> /> <?php echo esc_html( $labels[ $mode ] ); ?></label><br />
 					<?php endforeach; ?>
 					<p><strong><?php esc_html_e( 'Use it on', 'chatbot' ); ?></strong></p>
 					<label><input type="radio" name="qcld_admin_theme_scope" value="plugin" <?php checked( 'plugin', $pref['scope'] ); ?> /> <?php echo esc_html( $s['scopePlugin'] ); ?></label><br />
@@ -1037,12 +1188,23 @@ final class Qcld_Admin_Theme {
 		if ( get_current_user_id() !== (int) $user_id || ! $this->user_can_use() ) {
 			return;
 		}
-		$mode   = isset( $_POST['qcld_admin_theme'] ) ? sanitize_key( wp_unslash( $_POST['qcld_admin_theme'] ) ) : 'classic';
-		$scope  = isset( $_POST['qcld_admin_theme_scope'] ) ? sanitize_key( wp_unslash( $_POST['qcld_admin_theme_scope'] ) ) : 'plugin';
-		$result = self::change_preference( $user_id, $mode, $scope, ! empty( $_POST['qcld_admin_theme_confirm_all'] ) );
+		$mode  = isset( $_POST['qcld_admin_theme'] ) ? sanitize_key( wp_unslash( $_POST['qcld_admin_theme'] ) ) : 'classic';
+		$theme = isset( $_POST['qcld_admin_theme_theme'] ) ? sanitize_key( wp_unslash( $_POST['qcld_admin_theme_theme'] ) ) : '';
+		$scope = isset( $_POST['qcld_admin_theme_scope'] ) ? sanitize_key( wp_unslash( $_POST['qcld_admin_theme_scope'] ) ) : 'plugin';
+		$style = null;
+		// Theme and mode (owner, 7 December 2026); a form without the theme field (older copies) sends the mode only.
+		if ( 'grid' === $theme ) {
+			$mode = 'scifi';
+		} elseif ( 'off' === $theme ) {
+			$mode = 'classic';
+		} elseif ( in_array( $theme, self::STYLES, true ) ) {
+			$style = $theme;
+			$mode  = in_array( $mode, array( 'light', 'dark' ), true ) ? $mode : self::plain_look( $user_id );
+		}
+		$result = self::change_preference( $user_id, $mode, $scope, ! empty( $_POST['qcld_admin_theme_confirm_all'] ), $style );
 		if ( is_wp_error( $result ) ) {
 			// Keep the look, stay on the plugins' pages, and tell the user why.
-			self::change_preference( $user_id, $mode, 'plugin' );
+			self::change_preference( $user_id, $mode, 'plugin', false, $style );
 			$this->profile_needs_confirm = true;
 		}
 	}

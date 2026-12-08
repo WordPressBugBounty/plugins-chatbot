@@ -58,6 +58,10 @@ final class Provider_Client {
 				list( $url, $headers, $body ) = self::openai_payload( $base, $model, $key, $request, $provider );
 		}
 		$tools = Tool_Calls::wanted( $request ) && ! $request->web_search;
+		if ( $tools && Providers::FORMAT_OPENAI === $definition['format'] && Tool_Calls::tools_off( $provider, $model ) ) {
+			// This model refused function tools on chat/completions before: answer without them.
+			$tools = false;
+		}
 		if ( $tools ) {
 			$body = Tool_Calls::apply( (string) $definition['format'], $body, $request );
 		}
@@ -79,6 +83,17 @@ final class Provider_Client {
 		$text   = (string) wp_remote_retrieve_body( $raw );
 
 		if ( $status < 200 || $status >= 300 ) {
+			if ( $tools && Providers::FORMAT_OPENAI === $definition['format'] && Tool_Calls::rejects_tools( $status, $text ) && empty( $request->tool_calls_retry ) ) {
+				// Some GPT-5.4+ models take function tools on chat/completions only with
+				// reasoning_effort 'none', and others refuse 'none' (customer, 8 December 2026:
+				// "'reasoning_effort' does not support 'none' with this model"). Remember the model,
+				// so callers use their text path from now on, and answer this turn without tools.
+				Tool_Calls::note_tools_off( $provider, $model );
+				$again                   = clone $request;
+				$again->tools            = array();
+				$again->tool_calls_retry = true;
+				return self::send( $provider, $model, $key, $again, $base_url );
+			}
 			$cause = Error_Classifier::classify( $status, $text );
 			Rejected_Keys::note( $provider, $key, $cause );
 			return self::error( $cause, $status, $definition['label'], $text );

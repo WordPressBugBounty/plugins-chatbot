@@ -4,7 +4,7 @@ Donate link: https://www.wpbot.pro/
 Tags: chatbot, AI chatbot, AI marketing, SEO analyzer, social media marketing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 9.9
+Stable tag: 9.9.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -342,6 +342,17 @@ Some parts of the plugin's features and code were inspired by other people's wor
 24. The Chat window menu.
 
 == Changelog ==
+
+= 9.9.1 =
+# Added Still Water, a new glass look for WPBot's admin pages, now the default. Classic and the GRID are still available from the Theme menu in the header, with a Light / Dark switch.
+# Changed "Talk to a person" always offers your contact options, never an AI answer.
+# Changed the sources under an AI answer list only the pages the answer used.
+# Changed ChatBot > Voice shows what Voice chat and Voice messages add in WPBot Pro.
+# Fixed WP Rocket and other caching plugins no longer remove the chat window's styles.
+# Fixed an AI Action's questions stay inside the action, and its last answer always gets a reply.
+# Fixed the chat is saved with the answer when a visitor leaves while it is still typing.
+# Fixed OpenAI models that refuse tool calls still run AI Actions.
+# Fixed the "Your start menu uses the recommended items" notice can be dismissed.
 
 = 9.9 =
 # Added Voice (ChatBot > Voice): visitors can speak their question with the mic in the message box, and replies can be read aloud.

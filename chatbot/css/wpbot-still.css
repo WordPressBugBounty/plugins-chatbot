@@ -1,0 +1,783 @@
+/**
+ * WPBot admin design, Still Water theme: the hosts' own page markup (same file in WPBot Free and
+ * WPBot Pro; owner, 6 and 7 December 2026).
+ *
+ * WPBot Core's assets/css/still.css sets the tokens and restyles the band, page head and tabs; the
+ * admin theme loads Inter and styles WordPress's own parts. This file restyles the ChatBot settings
+ * screens the hosts print: the "Get Started" block (concentric rings around the logo), the settings
+ * list as a raised side panel, the settings panels and their fields, and the save bar. Applies only
+ * under html.qa-still. Every field keeps a 1 px edge of --wpb-line-strong (3:1) and a focus ring.
+ */
+
+/* Raised panels: Get Started, the settings list, the settings area. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcld-wp-chatbot-wrap-header-doc,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > .content-wrap {
+	border: 0 !important;
+	border-radius: 28px !important;
+	background: var(--wpb-sw-raised) !important;
+	box-shadow: var(--wpb-sw-up) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcld-wp-chatbot-wrap-header-doc {
+	margin-bottom: 28px;
+	overflow: hidden;
+}
+
+html.qa-still body.wpbot-design .wp-chatbot-wrap,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .panel,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .panel-body {
+	border-color: transparent !important;
+	background: transparent !important;
+	box-shadow: none !important;
+}
+
+/* Each setting is a pressed well. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .form-group {
+	margin-bottom: 18px !important;
+	padding: 22px 26px !important;
+	border: 0 !important;
+	border-radius: 22px !important;
+	background: var(--wpb-soft) !important;
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+/* Inside a setting's well, its blocks sit on the well (no second surface). */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .form-group .cxsc-settings-blocks {
+	border: 0 !important;
+	background: transparent !important;
+	box-shadow: none !important;
+}
+
+/* As in the mockup: each setting's title is a small spaced capital label, its control below with room. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .form-group .qc-opt-title {
+	margin: 0 0 14px !important;
+	padding: 0 !important;
+	background: transparent !important;
+	color: var(--wpb-muted) !important;
+	font-size: 11px !important;
+	font-weight: 500 !important;
+	letter-spacing: 0.12em !important;
+	line-height: 1.4 !important;
+	text-transform: uppercase;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .form-group label {
+	display: inline-flex;
+	align-items: center;
+	color: var(--wpb-text) !important;
+	font-size: 15px;
+}
+
+/* "Get Started": the logo inside concentric raised and pressed rings. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcld-wp-chatbot-wrap--doc_logo .docs_icon {
+	border-radius: 50% !important;
+	background: var(--wpb-sw-raised) !important;
+	box-shadow: var(--wpb-sw-up), 0 0 0 14px var(--wpb-soft), 0 0 0 15px var(--wpb-line) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcld-wp-chatbot-wrap--doc_logo .docs_icon i {
+	color: var(--wpb-accent-text) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcld-wp-chatbot-wrap-header-doc-details h3 {
+	color: var(--wpb-text) !important;
+	font-weight: 400 !important;
+	letter-spacing: -0.02em;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcld-wp-chatbot-wrap-header-doc-details p {
+	color: var(--wpb-muted) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcld-wp-chatbot-wrap-header-doc-button a {
+	display: inline-flex !important;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 22px !important;
+	border: 1px solid var(--wpb-line-strong) !important;
+	border-radius: 999px !important;
+	background: var(--wpb-sw-raised) !important;
+	color: var(--wpb-text) !important;
+	box-shadow: var(--wpb-sw-up-sm) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcld-wp-chatbot-wrap-header-doc-button a.GetStartedwithYourChatBot {
+	border-color: var(--wpb-accent) !important;
+	background: var(--wpb-accent) !important;
+	color: var(--wpb-on-accent) !important;
+}
+
+/* Settings list (left): small spaced capital group labels, the open item pressed with an edge. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav {
+	padding: 14px 10px !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li::before {
+	color: var(--wpb-muted) !important;
+	font-size: 11px !important;
+	font-weight: 500 !important;
+	letter-spacing: 0.12em !important;
+	text-transform: uppercase;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li a,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li a span {
+	color: var(--wpb-text-soft) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li a {
+	min-height: 44px;
+	border: 1px solid transparent !important;
+	border-radius: 14px !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li a::after {
+	display: none !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li a .wpwbot-admin-tab-icon {
+	background: transparent !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li a .wpwbot-admin-tab-icon i {
+	color: var(--wpb-muted) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li a:hover {
+	background: var(--wpb-band-soft) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li.tab-current a {
+	border-color: var(--wpb-line-strong) !important;
+	background: var(--wpb-soft) !important;
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li.tab-current a,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li.tab-current a * {
+	color: var(--wpb-text) !important;
+	font-weight: 600 !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs > nav li.tab-current a .wpwbot-admin-tab-icon i {
+	color: var(--wpb-accent-text) !important;
+}
+
+/* Settings panels (right): raised rows that open; the title in the light weight. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .panel-heading {
+	min-height: 64px;
+	border: 0 !important;
+	border-radius: 22px !important;
+	background: var(--wpb-sw-raised) !important;
+	box-shadow: var(--wpb-sw-up-sm) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .panel-title,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .panel-title a,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .panel-title span {
+	color: var(--wpb-text) !important;
+	font-size: 17px !important;
+	font-weight: 500 !important;
+	letter-spacing: -0.01em;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs h4,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .qc-opt-title {
+	color: var(--wpb-text) !important;
+	font-weight: 500 !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs label,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .cxsc-settings-blocks {
+	color: var(--wpb-text-soft) !important;
+}
+
+/* Fields: pressed, with an edge. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs input[type="text"],
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs input[type="number"],
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs input[type="email"],
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs input[type="url"],
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs select,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs textarea {
+	min-height: 44px;
+	border: 1px solid var(--wpb-line-strong) !important;
+	border-radius: 14px !important;
+	background-color: var(--wpb-bg) !important;
+	color: var(--wpb-text) !important;
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs input:focus,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs select:focus,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs textarea:focus {
+	border-color: var(--wpb-accent-text) !important;
+	outline: 2px solid var(--wpb-accent-text) !important;
+	outline-offset: 2px;
+}
+
+html.qa-still body.wpbot-design input[type="checkbox"],
+html.qa-still body.wpbot-design input[type="radio"] {
+	accent-color: var(--wpb-accent);
+}
+
+/* Save bar: the ground, and a raised pill with the accent text. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-admin-footer {
+	border-top: 0 !important;
+	background: var(--wpb-bg) !important;
+	box-shadow: none !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-admin-footer .submit-button {
+	min-height: 48px;
+	padding: 0 28px !important;
+	border: 1px solid var(--wpb-line-strong) !important;
+	border-radius: 999px !important;
+	background: var(--wpb-sw-raised) !important;
+	color: var(--wpb-accent-text) !important;
+	font-weight: 600 !important;
+	box-shadow: var(--wpb-sw-up-sm) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-admin-footer .submit-button:active {
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+/* The QuantumCloud badge sits quietly. */
+html.qa-still body.wpbot-design .wp-chatbot-admin-header img,
+html.qa-still body.wpbot-design .wpqcld_chk_seft img {
+	opacity: 0.85;
+}
+
+/* The band's switch in Still Water: the menu is styled by the admin theme (a raised pill and a raised
+   list); the switch is a pressed track, the accent when dark. */
+html.qa-still body.wpbot-design .wpb-band .qa-switch__mode {
+	width: 56px;
+	height: 32px;
+	border-color: var(--wpb-line-strong);
+	background: var(--wpb-bg);
+	box-shadow: var(--wpb-sw-in);
+}
+
+html.qa-still body.wpbot-design .wpb-band .qa-switch__mode .qa-switch__knob {
+	top: 3px;
+	left: 3px;
+	width: 24px;
+	height: 24px;
+	background: var(--wpb-sw-raised);
+	color: var(--wpb-text);
+	box-shadow: var(--wpb-sw-up-sm);
+}
+
+html.qa-still body.wpbot-design .wpb-band .qa-switch__mode[aria-checked="true"] {
+	border-color: var(--wpb-accent-text);
+	background: var(--wpb-accent-soft);
+}
+
+html.qa-still body.wpbot-design .wpb-band .qa-switch__mode[aria-checked="true"] .qa-switch__knob {
+	transform: translateX(24px);
+	color: var(--wpb-accent-text);
+}
+
+/*
+ * Panels of the WPBot screens (AI / Settings, AI Actions, Permissions, Modules, SEO & AI Search,
+ * Business Context, Inbox, Site Insight, Channels): raised, with no border line, 22 px corners.
+ * Module markup stays Premium Studio's; this file is where Still Water raises it.
+ */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(
+	.qcwp-card,
+	.qcwp-provider,
+	.qcwp-table-wrap,
+	.ai-template-card,
+	.qcld-ai-playground,
+	.qcwc-section,
+	.qcwc-bc__option,
+	.qcseo-connect-card-small,
+	.qcseo-metric,
+	.qcseo-opp,
+	.qcin-card,
+	.qcld-inbox-list,
+	.qcld-inbox-chat,
+	.qcld-wpbot-hub-card,
+	.card
+) {
+	border-color: transparent !important;
+	border-radius: 22px !important;
+	background-color: var(--wpb-sw-raised) !important;
+	box-shadow: var(--wpb-sw-up) !important;
+}
+
+/* A provider that is off reads as pressed (resting) rather than raised. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .qcwp-provider.is-off {
+	background-color: var(--wpb-soft) !important;
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+/* Tables inside a soft frame. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content table.widefat {
+	border-color: var(--wpb-line) !important;
+	border-radius: 18px;
+	overflow: hidden;
+	box-shadow: var(--wpb-sw-up-sm) !important;
+}
+
+/*
+ * On/off ticks of the ChatBot settings (WPBot Pro hides the checkbox and draws an 18 px box on its
+ * label): shown as the mockup's switch. The label keeps its text; the track is ::before, the knob
+ * ::after. The hidden checkbox still carries the value; clicking the label toggles it as before.
+ */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-wrap .cxsc-settings-blocks input[type=checkbox] + label {
+	width: auto !important;
+	height: auto !important;
+	min-height: 28px;
+	border: 0 !important;
+	border-radius: 0 !important;
+	text-indent: 0 !important;
+	white-space: normal !important;
+	padding: 2px 0 2px 60px !important;
+	cursor: pointer;
+	background: transparent !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-wrap .cxsc-settings-blocks input[type=checkbox] + label::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 50%;
+	width: 46px;
+	height: 26px;
+	margin-top: -13px;
+	box-sizing: border-box;
+	border: 1px solid var(--wpb-line-strong);
+	border-radius: 999px;
+	background: var(--wpb-sw-track);
+	box-shadow: var(--wpb-sw-field-shadow);
+	transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-wrap .cxsc-settings-blocks input[type=checkbox] + label::after {
+	content: "" !important;
+	position: absolute !important;
+	left: 4px !important;
+	top: 50% !important;
+	width: 18px !important;
+	height: 18px !important;
+	margin-top: -9px;
+	border: 0 !important;
+	border-radius: 50% !important;
+	background: var(--wpb-sw-knob) !important;
+	box-shadow: var(--wpb-sw-knob-shadow) !important;
+	transform: none !important;
+	opacity: 1 !important;
+	transition: left 0.2s ease, background-color 0.2s ease !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-wrap .cxsc-settings-blocks input[type=checkbox]:checked + label::before {
+	background: var(--wpb-sw-track-on);
+	border-color: var(--wpb-accent);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 2px rgba(0, 0, 0, 0.2);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-wrap .cxsc-settings-blocks input[type=checkbox]:checked + label::after {
+	left: 24px !important;
+}
+
+/* No extra lines (owner, 7 December 2026): the ChatBot tab titles lose their underline; the Leads
+   page's sections are soft wells instead of rows split by lines. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcld-wpbot-main-tabs-title {
+	border-bottom-color: transparent !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcld-leads-section {
+	margin: 0 0 18px;
+	padding: 26px 30px;
+	border: 0;
+	border-radius: 22px;
+	background: var(--wpb-soft);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcld-leads-bar {
+	border-top-color: transparent !important;
+}
+
+/*
+ * AI / Settings (owner, 7 December 2026): the section intro runs on one line where it fits, the note
+ * under the spending cards has room above it, and the scroll arrows sit over the ends of the card row
+ * so the first card lines up with the boxes below.
+ */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwp-lead {
+	max-width: none !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwp-spend-note {
+	margin-top: 22px !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwp-spend-row .qcwp-spend-arrow {
+	position: absolute;
+	top: 50%;
+	z-index: 2;
+	width: 36px;
+	height: 36px;
+	transform: translateY(-50%);
+	border: 1px solid var(--wpb-line-strong) !important;
+	border-radius: 999px !important;
+	background: var(--wpb-sw-raised) !important;
+	box-shadow: var(--wpb-sw-up-sm) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwp-spend-row .qcwp-spend-arrow.is-prev {
+	left: -18px;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwp-spend-row .qcwp-spend-arrow.is-next {
+	right: -18px;
+}
+
+/* The card row has 14 px of room inside (for the light around the cards); snapping counts it, so the
+   row starts at its first card instead of 12 px in. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwp-spend-strip {
+	scroll-padding-inline: 14px !important;
+}
+
+/*
+ * Section menus that modules print as a side menu (Site Insight's aside, the .qcwpbot-sidebar list)
+ * and wpbot-design.css turns into a tab row (owner, 7 December 2026): in Still Water the same raised
+ * bar with glass tabs as the WPBot tabs, not a flat box whose text touched its edges. The status line
+ * under Site Insight's tabs ("Recording is on") lines up with the tab text.
+ */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .qcin-sidebar.qcin-sidebar,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .qcwpbot-sidebar.qcwpbot-sidebar {
+	padding: 0 !important;
+	border: 0 !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	overflow: visible !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcin-sidebar > nav,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwpbot-sidebar > ul {
+	gap: 4px !important;
+	padding: 12px 28px !important;
+	border: 0 !important;
+	border-radius: 999px;
+	background: var(--wpb-sw-raised);
+	box-shadow: var(--wpb-sw-up);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcin-sidebar .qcin-nav,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwpbot-sidebar > ul > li {
+	min-height: 44px !important;
+	padding: 0 14px !important;
+	border: 1px solid transparent !important;
+	border-radius: 999px !important;
+	background: transparent !important;
+	color: var(--wpb-muted) !important;
+	text-decoration: none !important;
+	box-shadow: none !important;
+	transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcin-sidebar .qcin-nav:not(.is-active):hover,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwpbot-sidebar > ul > li:not(.active):hover {
+	border-color: var(--wpb-sw-glass-soft-edge) !important;
+	background: var(--wpb-sw-glass-soft) !important;
+	color: var(--wpb-text) !important;
+	-webkit-backdrop-filter: blur(10px) saturate(150%);
+	backdrop-filter: blur(10px) saturate(150%);
+	box-shadow: var(--wpb-sw-glass-soft-shadow) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcin-sidebar .qcin-nav.is-active,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwpbot-sidebar > ul > li.active {
+	border-color: var(--wpb-sw-glass-edge) !important;
+	background: var(--wpb-sw-glass) !important;
+	color: var(--wpb-text) !important;
+	font-weight: 700;
+	-webkit-backdrop-filter: blur(12px) saturate(160%);
+	backdrop-filter: blur(12px) saturate(160%);
+	box-shadow: var(--wpb-sw-glass-shadow) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcin-sidebar .qcin-nav.is-active::after,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwpbot-sidebar > ul > li.active::after {
+	display: none !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcin-recording-state {
+	margin: 16px 0 0 42px !important;
+}
+
+/* AI / Settings: "Set up AI" on its own line under the section intro (owner, 7 December 2026). */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwp-card-head {
+	display: flex !important;
+	flex-wrap: wrap !important;
+	align-items: flex-start;
+	gap: 14px 32px;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwp-card-head > div {
+	flex: 1 0 100%;
+	min-width: 0;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .qcwp-card-head > .qcwp-btn {
+	flex: none;
+}
+
+/*
+ * The modules' own switches (Site Insight's .qcin-switch with its track, Social's .qcsoc-switch):
+ * the same glass as every switch in Still Water: a frosted track with an edge, a blue glass track when
+ * on, a white glass knob that moves right. (Their hidden checkbox is left alone; before, the generic
+ * switch rule gave it a size and pushed the switch and its label to the right.)
+ */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .qcin-switch__track {
+	width: 46px;
+	height: 26px;
+	border: 1px solid var(--wpb-line-strong);
+	box-sizing: border-box;
+	background: var(--wpb-sw-track);
+	box-shadow: var(--wpb-sw-field-shadow);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .qcin-switch__track::after {
+	top: 3px;
+	left: 3px;
+	width: 18px;
+	height: 18px;
+	background: var(--wpb-sw-knob);
+	box-shadow: var(--wpb-sw-knob-shadow);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .qcin-switch input:checked + .qcin-switch__track {
+	border-color: var(--wpb-accent);
+	background: var(--wpb-sw-track-on);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 2px rgba(0, 0, 0, 0.2);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .qcin-switch input:checked + .qcin-switch__track::after {
+	transform: translateX(20px);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .qcsoc-switch input[type=checkbox] {
+	width: 46px;
+	min-width: 46px;
+	height: 26px;
+	border: 1px solid var(--wpb-line-strong);
+	background: var(--wpb-sw-track);
+	box-shadow: var(--wpb-sw-field-shadow);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .qcsoc-switch input[type=checkbox]::before {
+	top: 3px;
+	left: 3px;
+	width: 18px;
+	height: 18px;
+	background: var(--wpb-sw-knob);
+	box-shadow: var(--wpb-sw-knob-shadow);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .qcsoc-switch input[type=checkbox]:checked {
+	border-color: var(--wpb-accent);
+	background: var(--wpb-sw-track-on);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 2px rgba(0, 0, 0, 0.2);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .qcsoc-switch input[type=checkbox]:checked::before {
+	left: 23px;
+	width: 18px;
+	height: 18px;
+	background: var(--wpb-sw-knob);
+}
+
+/*
+ * The AI setup wizard in Still Water (owner, 7 December 2026: "make it glassy"): a see-through frosted
+ * panel with a bright rim and a diagonal shine over a softly blurred page; cards, fields, choices,
+ * switches and buttons in the same glass. Text keeps the theme's colours (contrast as everywhere).
+ */
+html.qa-still body.wpbot-design .qcwz {
+	--z-bg: rgba(255, 255, 255, 0.34);
+	--z-soft: rgba(255, 255, 255, 0.28);
+	--z-soft2: rgba(255, 255, 255, 0.2);
+	--z-line: rgba(255, 255, 255, 0.6);
+	--z-radius: 30px;
+	--z-shine: rgba(255, 255, 255, 0.42);
+	--z-rim: rgba(255, 255, 255, 0.85);
+	border: 1px solid var(--z-rim);
+	background:
+		linear-gradient(115deg, transparent 0 34%, var(--z-shine) 42%, transparent 52%),
+		linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(240, 243, 247, 0.55) 45%, rgba(226, 230, 236, 0.5) 100%);
+	-webkit-backdrop-filter: blur(26px) saturate(170%);
+	backdrop-filter: blur(26px) saturate(170%);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 40px 90px -24px rgba(30, 40, 60, 0.5);
+	font-family: var(--wpb-font);
+}
+
+html.qa-still[data-qa-theme="dark"] body.wpbot-design .qcwz {
+	--z-bg: rgba(255, 255, 255, 0.06);
+	--z-soft: rgba(255, 255, 255, 0.05);
+	--z-soft2: rgba(255, 255, 255, 0.04);
+	--z-line: rgba(255, 255, 255, 0.14);
+	--z-shine: rgba(255, 255, 255, 0.07);
+	--z-rim: rgba(255, 255, 255, 0.24);
+	background:
+		linear-gradient(115deg, transparent 0 34%, var(--z-shine) 42%, transparent 52%),
+		linear-gradient(135deg, rgba(58, 64, 74, 0.72) 0%, rgba(36, 40, 46, 0.7) 50%, rgba(28, 31, 36, 0.74) 100%);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 40px 90px -24px rgba(0, 0, 0, 0.8), 0 0 40px rgba(147, 172, 245, 0.08);
+}
+
+html.qa-still body.wpbot-design .qcwz::backdrop {
+	background: rgba(24, 30, 42, 0.28);
+	-webkit-backdrop-filter: blur(6px);
+	backdrop-filter: blur(6px);
+}
+
+html.qa-still[data-qa-theme="dark"] body.wpbot-design .qcwz::backdrop {
+	background: rgba(4, 6, 10, 0.5);
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-foot {
+	border-top-color: transparent;
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-x {
+	border-radius: 999px;
+}
+
+/* Choice cards: frosted glass; the chosen one clearer glass with an accent rim. */
+html.qa-still body.wpbot-design .qcwz .qcwz-card {
+	border: 1px solid var(--wpb-sw-glass-soft-edge);
+	border-radius: 20px;
+	background: var(--wpb-sw-glass-soft);
+	box-shadow: var(--wpb-sw-glass-soft-shadow);
+	transition: background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-card:hover {
+	border-color: var(--wpb-sw-glass-edge);
+	background: var(--wpb-sw-glass);
+	box-shadow: var(--wpb-sw-glass-shadow);
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-card.is-on {
+	border-color: var(--wpb-accent-text);
+	background: var(--wpb-sw-glass-hover);
+	box-shadow: var(--wpb-sw-glass-shadow), 0 0 0 1px var(--wpb-accent-text);
+}
+
+/* Fields: frosted and set in, with their edge. */
+html.qa-still body.wpbot-design .qcwz :is(.qcwz-field, .qcwz-in, .qcwz-ta, textarea, select) {
+	border: 1px solid var(--wpb-line-strong);
+	border-radius: 16px;
+	background: var(--wpb-sw-field);
+	box-shadow: var(--wpb-sw-field-shadow);
+	color: var(--wpb-text);
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-field input {
+	background: transparent;
+	box-shadow: none;
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-field:focus-within {
+	border-color: var(--wpb-accent-text);
+	box-shadow: var(--wpb-sw-field-shadow), 0 0 0 3px color-mix(in srgb, var(--wpb-accent-text) 22%, transparent);
+}
+
+/* Segmented choices: a glass bar; the chosen one a glass pill in bold. */
+html.qa-still body.wpbot-design .qcwz .qcwz-seg {
+	gap: 4px;
+	padding: 4px;
+	border: 1px solid var(--wpb-sw-glass-soft-edge);
+	border-radius: 999px;
+	background: var(--wpb-sw-glass-soft);
+	box-shadow: var(--wpb-sw-field-shadow);
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-seg button {
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--wpb-muted);
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-seg button.is-on {
+	border-color: var(--wpb-sw-glass-edge);
+	background: var(--wpb-sw-glass);
+	color: var(--wpb-text);
+	box-shadow: var(--wpb-sw-glass-shadow);
+}
+
+/* Switches: the glass switch. */
+html.qa-still body.wpbot-design .qcwz .qcwz-sw {
+	width: 46px;
+	height: 26px;
+	border: 1px solid var(--wpb-line-strong);
+	background: var(--wpb-sw-track);
+	box-shadow: var(--wpb-sw-field-shadow);
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-sw::after {
+	top: 3px;
+	left: 3px;
+	width: 18px;
+	height: 18px;
+	background: var(--wpb-sw-knob);
+	box-shadow: var(--wpb-sw-knob-shadow);
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-sw[aria-checked="true"] {
+	border-color: var(--wpb-accent);
+	background: var(--wpb-sw-track-on);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 2px rgba(0, 0, 0, 0.2);
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-sw[aria-checked="true"]::after {
+	left: 23px;
+}
+
+/* Buttons: the glass button; the main one with the accent text. */
+html.qa-still body.wpbot-design .qcwz .qcwz-btn:not(.is-ghost) {
+	height: 42px;
+	padding: 0 22px;
+	border: 1px solid var(--wpb-sw-glass-edge);
+	border-radius: 999px;
+	background: var(--wpb-sw-glass);
+	color: var(--wpb-text);
+	-webkit-backdrop-filter: blur(12px) saturate(160%);
+	backdrop-filter: blur(12px) saturate(160%);
+	box-shadow: var(--wpb-sw-glass-shadow);
+	transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-btn:not(.is-ghost):hover {
+	background: var(--wpb-sw-glass-hover);
+	box-shadow: var(--wpb-sw-glass-hover-shadow);
+	transform: translateY(-1px);
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-btn.is-main {
+	color: var(--wpb-accent-text);
+	font-weight: 700;
+}
+
+/* Progress, tags and chat bubbles: glass with rounded ends. */
+html.qa-still body.wpbot-design .qcwz :is(.qcwz-bar i, .qcwz-prog) {
+	border-radius: 999px;
+}
+
+html.qa-still body.wpbot-design .qcwz :is(.qcwz-pill, .qcwz-tag) {
+	border-radius: 999px;
+}
+
+html.qa-still body.wpbot-design .qcwz .qcwz-b {
+	border-radius: 18px;
+	background: var(--wpb-sw-glass-soft);
+	box-shadow: var(--wpb-sw-glass-soft-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html.qa-still body.wpbot-design .qcwz * {
+		transition: none !important;
+	}
+}
