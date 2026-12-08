@@ -207,6 +207,7 @@ final class Window_Settings {
 			),
 			'flags'            => array(
 				'push'           => __( 'Push the page aside (Side panel)', 'chatbot' ),
+				'expand'         => __( 'Let visitors expand the chat to full screen', 'chatbot' ),
 				'customFonts'    => __( 'Use the fonts from the old Custom Fonts settings', 'chatbot' ),
 				'motion.breathe' => __( 'Breathing agent picture', 'chatbot' ),
 				'motion.scan'    => __( 'Scan line', 'chatbot' ),

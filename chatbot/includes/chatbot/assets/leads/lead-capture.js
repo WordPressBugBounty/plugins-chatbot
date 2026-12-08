@@ -303,8 +303,12 @@
 		var card = document.createElement( 'div' );
 		card.className = 'qcld-lead-card';
 		var nameField = '';
+		var labelled = !! opts.labels;
 		if ( opts.withName && 'no' !== S.askName ) {
-			nameField = '<input type="text" class="qcld-lead-name" autocomplete="name" placeholder="' + esc( 'required' === S.askName ? T.name : T.nameOptional ) + '" value="' + esc( record().name || '' ) + '">';
+			nameField = '<input type="text" class="qcld-lead-name" autocomplete="name" placeholder="' + esc( labelled ? T.name : ( 'required' === S.askName ? T.name : T.nameOptional ) ) + '" value="' + esc( record().name || '' ) + '"' + ( labelled && 'required' === S.askName ? ' required' : '' ) + '>';
+			if ( labelled ) {
+				nameField = '<label class="qcld-lead-f"><span>' + esc( 'required' === S.askName ? ( T.nameLabel || T.name ) : ( T.nameOptLabel || T.nameOptional ) ) + '</span>' + nameField + '</label>';
+			}
 		}
 		var consent = '';
 		if ( opts.consent && S.consent ) {
@@ -313,9 +317,11 @@
 		}
 		card.innerHTML = ( opts.intro ? '<p class="qcld-lead-intro">' + esc( opts.intro ) + '</p>' : '' ) +
 			'<form class="qcld-lead-form" novalidate>' + nameField +
-			'<input type="email" class="qcld-lead-email" autocomplete="email" placeholder="' + esc( T.email ) + '" value="' + esc( knownEmail() ) + '">' +
+			( labelled ? '<label class="qcld-lead-f"><span>' + esc( T.emailLabel || T.email ) + '</span>' : '' ) +
+			'<input type="email" class="qcld-lead-email" autocomplete="email" placeholder="' + esc( T.email ) + '" value="' + esc( knownEmail() ) + '"' + ( labelled ? ' required aria-describedby="qcld-lead-gate-note"' : '' ) + '>' +
+			( labelled ? '</label>' : '' ) +
 			consent +
-			'<p class="qcld-lead-note" role="status" aria-live="polite"></p>' +
+			'<p class="qcld-lead-note" role="status" aria-live="polite"' + ( labelled ? ' id="qcld-lead-gate-note"' : '' ) + '></p>' +
 			'<div class="qcld-lead-actions"><button type="submit" class="qcld-lead-send">' + esc( opts.submitLabel || T.send ) + '</button>' +
 			( opts.onDecline ? '<button type="button" class="qcld-lead-skip">' + esc( T.noThanks ) + '</button>' : '' ) + '</div></form>';
 		host.appendChild( card );
@@ -324,9 +330,21 @@
 		var misses = 0;
 		var riskyOk = false;
 		var code = '';
-		function say( text, html ) {
+		function say( text, html, info ) {
 			note.innerHTML = html ? text : esc( text );
+			note.classList.toggle( 'qcld-lead-info', !! info );
+			var field = card.querySelector( '.qcld-lead-email' );
+			if ( field && ! info ) {
+				// The field shows the problem until the visitor changes it (the form before the chat's design).
+				field.classList.toggle( 'qcld-lead-bad', '' !== String( text || '' ) );
+				field.setAttribute( 'aria-invalid', '' !== String( text || '' ) ? 'true' : 'false' );
+			}
 		}
+		card.addEventListener( 'input', function ( ev ) {
+			if ( ev.target && ev.target.classList && ev.target.classList.contains( 'qcld-lead-email' ) ) {
+				ev.target.classList.remove( 'qcld-lead-bad' );
+			}
+		} );
 		function done( email ) {
 			card.classList.add( 'qcld-lead-done' );
 			form.parentNode.removeChild( form );
@@ -354,6 +372,11 @@
 		}
 		form.addEventListener( 'submit', function ( ev ) {
 			ev.preventDefault();
+			var codeInput = card.querySelector( '.qcld-lead-code' );
+			if ( codeInput && card.classList.contains( 'qcld-lead-coding' ) ) {
+				// Enter in the code field confirms the code (it used to ask for a new one).
+				code = String( codeInput.value || '' ).replace( /\D/g, '' );
+			}
 			var emailInput = card.querySelector( '.qcld-lead-email' );
 			var email = String( emailInput.value || '' ).trim();
 			var nameInput = card.querySelector( '.qcld-lead-name' );
@@ -442,15 +465,17 @@
 					say( sent.message || T.error );
 					return;
 				}
-				say( message || fmt( T.codeSent, masked( email ) ) );
+				say( message || fmt( T.codeSent, masked( email ) ), false, true );
+				card.classList.add( 'qcld-lead-coding' );
 				var row = document.createElement( 'div' );
 				row.className = 'qcld-lead-code-row';
-				row.innerHTML = '<input type="text" inputmode="numeric" maxlength="6" class="qcld-lead-code" placeholder="' + esc( T.code ) + '"> <button type="button" class="qcld-lead-verify">' + esc( T.verify ) + '</button> <button type="button" class="qcld-lead-resend" disabled>' + esc( T.resend ) + '</button> <button type="button" class="qcld-lead-other">' + esc( T.otherEmail ) + '</button>';
+				row.innerHTML = '<input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="qcld-lead-code" placeholder="' + esc( T.code ) + '" aria-label="' + esc( T.code ) + '"> <button type="button" class="qcld-lead-verify">' + esc( T.verify ) + '</button> <button type="button" class="qcld-lead-resend" disabled>' + esc( T.resend ) + '</button> <button type="button" class="qcld-lead-other">' + esc( T.otherEmail ) + '</button>';
 				var old = form.querySelector( '.qcld-lead-code-row' );
 				if ( old ) {
 					old.parentNode.removeChild( old );
 				}
 				form.insertBefore( row, note );
+				row.querySelector( '.qcld-lead-code' ).focus();
 				var resend = row.querySelector( '.qcld-lead-resend' );
 				window.setTimeout( function () {
 					resend.disabled = false;
@@ -461,6 +486,7 @@
 				} );
 				row.querySelector( '.qcld-lead-other' ).addEventListener( 'click', function () {
 					row.parentNode.removeChild( row );
+					card.classList.remove( 'qcld-lead-coding' );
 					code = '';
 					card.querySelector( '.qcld-lead-email' ).focus();
 					say( '' );
@@ -769,33 +795,300 @@
 	/* ---------- the form before the chat ---------- */
 
 	function formNeeded() {
-		return 'before_chat' === S.askWhen && ! knownEmail() && '1' !== ssGet( 'qcld_lead_form_done' );
+		return 'before_chat' === S.askWhen && ! knownEmail() && '1' !== ssGet( 'qcld_lead_form_done' ) && ! ( S.formSkip && '1' === ssGet( 'qcld_lead_form_skipped' ) );
+	}
+	// The form before the chat (owner's design A, 4 December 2026): the window's header and message box
+	// stay; the bot asks in its own bubble and the form is a card under it. The message box is greyed
+	// until the visitor starts. Colours come from the window's tokens, so every window design matches.
+	var lockWatch = null;
+	function lockComposer( board, on ) {
+		var editor = document.getElementById( 'wp-chatbot-editor' );
+		var sendBtn = document.getElementById( 'wp-chatbot-send-message' );
+		board.classList.toggle( 'qcld-lead-locked', on );
+		if ( lockWatch ) {
+			lockWatch.disconnect();
+			lockWatch = null;
+		}
+		if ( editor ) {
+			if ( on ) {
+				editor.setAttribute( 'data-qcld-ph', editor.getAttribute( 'placeholder' ) || '' );
+				editor.setAttribute( 'placeholder', T.formLocked || '' );
+				editor.setAttribute( 'readonly', 'readonly' );
+				editor.setAttribute( 'aria-disabled', 'true' );
+				// The chat sets its own placeholder as it starts: keep "Add your email to start..." until
+				// the visitor starts, and give the chat's text back afterwards.
+				if ( window.MutationObserver ) {
+					lockWatch = new window.MutationObserver( function () {
+						var now = editor.getAttribute( 'placeholder' ) || '';
+						if ( now !== ( T.formLocked || '' ) ) {
+							editor.setAttribute( 'data-qcld-ph', now );
+							editor.setAttribute( 'placeholder', T.formLocked || '' );
+						}
+					} );
+					lockWatch.observe( editor, { attributes: true, attributeFilter: [ 'placeholder' ] } );
+				}
+			} else if ( editor.hasAttribute( 'data-qcld-ph' ) ) {
+				editor.setAttribute( 'placeholder', editor.getAttribute( 'data-qcld-ph' ) );
+				editor.removeAttribute( 'data-qcld-ph' );
+				editor.removeAttribute( 'readonly' );
+				editor.removeAttribute( 'aria-disabled' );
+			}
+		}
+		if ( sendBtn ) {
+			if ( on ) {
+				sendBtn.setAttribute( 'aria-disabled', 'true' );
+				sendBtn.setAttribute( 'tabindex', '-1' );
+			} else {
+				sendBtn.removeAttribute( 'aria-disabled' );
+				sendBtn.removeAttribute( 'tabindex' );
+			}
+		}
+	}
+	// A window whose accent is the same colour as its bubbles (a white accent, say) would hide the
+	// Start chat button: the button then takes the window's text colour instead.
+	function contrast( a, b ) {
+		function lum( c ) {
+			var m = String( c ).match( /[\d.]+/g );
+			if ( ! m || m.length < 3 ) {
+				return null;
+			}
+			var v = m.slice( 0, 3 ).map( function ( x ) {
+				x = parseFloat( x ) / 255;
+				return x <= 0.03928 ? x / 12.92 : Math.pow( ( x + 0.055 ) / 1.055, 2.4 );
+			} );
+			return 0.2126 * v[ 0 ] + 0.7152 * v[ 1 ] + 0.0722 * v[ 2 ];
+		}
+		var la = lum( a );
+		var lb = lum( b );
+		if ( null === la || null === lb ) {
+			return 21;
+		}
+		return ( Math.max( la, lb ) + 0.05 ) / ( Math.min( la, lb ) + 0.05 );
+	}
+	function checkAccent( gate, card ) {
+		var btn = card.querySelector( '.qcld-lead-send' );
+		if ( ! btn || ! window.getComputedStyle ) {
+			return;
+		}
+		if ( contrast( window.getComputedStyle( btn ).backgroundColor, window.getComputedStyle( card ).backgroundColor ) < 1.6 ) {
+			gate.classList.add( 'qcld-lead-gate-plain' );
+		}
+	}
+	// The look of the form before the chat (owner, 6 December 2026): card (the card in the chat),
+	// sheet (a bottom sheet), hello (greets the visitor by name), and three welcome screens that merge
+	// with the window's header: pass (a chat pass), departures (a departures board), ticket (calm).
+	// Every look uses the same form (fields, consent, checks, code step); colours come from the window.
+	var STYLES = [ 'card', 'sheet', 'hello', 'pass', 'departures', 'ticket' ];
+	function formStyle() {
+		var st = String( S.formStyle || 'card' );
+		return -1 !== STYLES.indexOf( st ) ? st : 'card';
+	}
+	function isWelcome( style ) {
+		return 'pass' === style || 'departures' === style || 'ticket' === style;
+	}
+	function botName( board ) {
+		var n = board.querySelector( '.qcw-name' );
+		return n ? String( n.textContent || '' ).trim() : '';
+	}
+	// A pass number that stays the same for this visit.
+	function passNo() {
+		var no = ssGet( 'qcld_lead_pass_no' );
+		if ( ! /^\d{4}$/.test( String( no || '' ) ) ) {
+			no = String( 1000 + Math.floor( Math.random() * 9000 ) );
+			ssSet( 'qcld_lead_pass_no', no );
+		}
+		return no;
+	}
+	function initials( name ) {
+		var parts = String( name || '' ).trim().split( /\s+/ ).filter( Boolean );
+		return ( parts.length ? parts[ 0 ].charAt( 0 ) + ( parts.length > 1 ? parts[ parts.length - 1 ].charAt( 0 ) : '' ) : '' ).toUpperCase();
+	}
+	function firstName( name ) {
+		return String( name || '' ).trim().split( /\s+/ )[ 0 ] || '';
+	}
+	// The welcome screens continue the header: its background (colour, gradient or glass) is painted on
+	// a backdrop behind the header and the welcome's top part, so they read as one.
+	function paintHero( board, hero ) {
+		var head = board.querySelector( '.qcw-head' );
+		if ( ! head || ! window.getComputedStyle ) {
+			return function () {};
+		}
+		var cs = window.getComputedStyle( head );
+		var back = document.createElement( 'div' );
+		back.className = 'qcld-lead-backdrop';
+		back.setAttribute( 'aria-hidden', 'true' );
+		back.style.backgroundColor = cs.backgroundColor;
+		back.style.backgroundImage = cs.backgroundImage;
+		hero.style.color = cs.color;
+		if ( '0px' !== cs.borderBottomWidth && 'none' !== cs.borderBottomStyle ) {
+			hero.style.borderBottom = cs.borderBottomWidth + ' ' + cs.borderBottomStyle + ' ' + cs.borderBottomColor;
+		}
+		board.insertBefore( back, board.firstChild );
+		board.classList.add( 'qcld-lead-welcome' );
+		function size() {
+			var top = board.getBoundingClientRect().top;
+			back.style.height = Math.max( 0, Math.round( hero.getBoundingClientRect().bottom - top ) ) + 'px';
+		}
+		size();
+		var ro = window.ResizeObserver ? new window.ResizeObserver( size ) : null;
+		if ( ro ) {
+			ro.observe( hero );
+			ro.observe( head );
+		}
+		window.addEventListener( 'resize', size );
+		var gate = hero.parentNode;
+		if ( gate ) {
+			gate.addEventListener( 'scroll', size, { passive: true } );
+		}
+		// The window opens with an animation: measure again once it has settled.
+		window.setTimeout( size, 350 );
+		return function () {
+			if ( ro ) {
+				ro.disconnect();
+			}
+			window.removeEventListener( 'resize', size );
+			board.classList.remove( 'qcld-lead-welcome' );
+			if ( back.parentNode ) {
+				back.parentNode.removeChild( back );
+			}
+		};
+	}
+	// The start menu's first items, as topics the visitor can pick ("Popular destinations").
+	function topicChips( host, list, onPick ) {
+		var chips = host.querySelector( '.qcld-lead-topics' );
+		( list || [] ).forEach( function ( label ) {
+			var b = document.createElement( 'button' );
+			b.type = 'button';
+			b.className = 'qcld-lead-topic';
+			b.textContent = label;
+			b.setAttribute( 'aria-pressed', 'false' );
+			b.addEventListener( 'click', function () {
+				var on = 'true' !== b.getAttribute( 'aria-pressed' );
+				Array.prototype.forEach.call( chips.querySelectorAll( '.qcld-lead-topic' ), function ( o ) {
+					o.setAttribute( 'aria-pressed', 'false' );
+				} );
+				b.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+				onPick( on ? label : '' );
+			} );
+			chips.appendChild( b );
+		} );
+	}
+	// After Start chat: run the topic the visitor picked, with the chat's own start menu button.
+	function runTopic( label ) {
+		if ( ! label ) {
+			return;
+		}
+		var tries = 0;
+		var timer = window.setInterval( function () {
+			tries++;
+			var c = container();
+			var spans = c ? c.querySelectorAll( '[data-qcld-menu]' ) : [];
+			for ( var i = spans.length - 1; i >= 0; i-- ) {
+				if ( String( spans[ i ].textContent || '' ).trim() === label ) {
+					window.clearInterval( timer );
+					spans[ i ].setAttribute( 'data-qcld-topic-run', '1' );
+					spans[ i ].click();
+					return;
+				}
+			}
+			if ( tries > 40 ) {
+				window.clearInterval( timer );
+			}
+		}, 200 );
 	}
 	function showForm() {
 		var board = document.getElementById( 'wp-chatbot-board-container' );
 		if ( ! board || board.querySelector( '.qcld-lead-gate' ) || ! formNeeded() ) {
 			return;
 		}
+		var style = formStyle();
+		var welcome = isWelcome( style );
+		var bot = botName( board );
+		var no = passNo();
+		var topic = '';
+		var topics = ( D.topics || [] ).slice( 0, 'departures' === style ? 3 : 4 );
+		var ownTitle = String( T.formTitleOwn || '' );
+		var ownText = String( T.formTextOwn || '' );
+		// Over the conversation only: the header (name, menu, close) stays usable.
+		var area = board.querySelector( '.qcw-body' ) || board;
+		var avatar = board.querySelector( '.qcw-head .qcw-av img, .qcw-av img' );
+		var avatarSrc = avatar ? avatar.getAttribute( 'src' ) : '';
 		var gate = document.createElement( 'div' );
-		gate.className = 'qcld-lead-gate';
-		gate.setAttribute( 'role', 'dialog' );
-		gate.setAttribute( 'aria-modal', 'true' );
-		gate.setAttribute( 'aria-label', T.formTitle );
-		gate.innerHTML = '<div class="qcld-lead-gate-inner"><h3>' + esc( T.formTitle ) + '</h3><p>' + esc( T.formText ) + '</p></div>';
-		board.appendChild( gate );
+		gate.className = 'qcld-lead-gate qcld-lead-s-' + style + ( avatarSrc ? '' : ' qcld-lead-gate-noav' );
+		gate.setAttribute( 'role', 'region' );
+		gate.setAttribute( 'aria-labelledby', 'qcld-lead-gate-title' );
+		gate.setAttribute( 'data-style', style );
+		var top = '';
+		if ( 'card' === style ) {
+			top = '<div class="qcld-lead-gate-ask">' +
+				( avatarSrc ? '<span class="qcld-lead-gate-av"><img src="' + esc( avatarSrc ) + '" alt=""></span>' : '' ) +
+				'<div class="qcld-lead-gate-bubble"><h3 id="qcld-lead-gate-title">' + esc( T.formTitle ) + '</h3><p>' + esc( T.formText ) + '</p></div></div>';
+		} else if ( 'sheet' === style ) {
+			top = '<div class="qcld-lead-sheet-dim"></div>';
+		} else if ( 'departures' === style ) {
+			var rows = topics.map( function ( label, i ) {
+				return '<li><span class="qcld-lead-dep-t">' + esc( T.depNow ) + '</span><span class="qcld-lead-dep-n">' + esc( label ) + '</span><span class="qcld-lead-dep-s' + ( 0 === i ? ' qcld-lead-dep-b' : '' ) + '">' + esc( 0 === i ? T.depBoarding : T.depOnTime ) + '</span></li>';
+			} ).join( '' );
+			top = '<div class="qcld-lead-hero qcld-lead-board"><p class="qcld-lead-gate-no">' + esc( T.depGate ) + '</p>' +
+				'<h3 id="qcld-lead-gate-title">' + esc( ownTitle || fmt( T.depTitle, bot || T.site ) ) + '</h3>' +
+				( ownText ? '<p class="qcld-lead-hero-text">' + esc( ownText ) + '</p>' : '' ) +
+				( rows ? '<ul class="qcld-lead-dep">' + rows + '</ul>' : '' ) +
+				( T.formReply ? '<p class="qcld-lead-reply"><i></i>' + esc( T.formReply ) + '</p>' : '' ) + '</div>';
+		} else if ( welcome ) {
+			var title = ownTitle ? esc( ownTitle ) : esc( T.welcomeHi ) + '<br>' + esc( 'pass' === style ? T.welcomeWhere : T.welcomeHelp );
+			var text = ownText || ( 'ticket' === style ? T.welcomeText : '' );
+			top = '<div class="qcld-lead-hero"><h3 id="qcld-lead-gate-title">' + title + '</h3>' +
+				( text ? '<p class="qcld-lead-hero-text">' + esc( text ) + '</p>' : '' ) +
+				( T.formReply ? '<p class="qcld-lead-reply"><i></i>' + esc( T.formReply ) + '</p>' : '' ) + '</div>';
+		}
+		gate.innerHTML = top + '<div class="qcld-lead-gate-inner"></div>';
+		area.appendChild( gate );
 		board.classList.add( 'qcld-lead-gated' );
+		area.classList.add( 'qcld-lead-gate-host' );
+		if ( 'card' !== style && 'hello' !== style ) {
+			board.classList.add( 'qcld-lead-nodock' );
+		}
+		lockComposer( board, true );
+		var inner = gate.querySelector( '.qcld-lead-gate-inner' );
+		var hero = gate.querySelector( '.qcld-lead-hero' );
+		// A design can keep its header to itself (Pro's Island floats it as a capsule): --qcld-lead-hero: none.
+		var flat = window.getComputedStyle && 'none' === String( window.getComputedStyle( board ).getPropertyValue( '--qcld-lead-hero' ) ).trim();
+		if ( hero && flat ) {
+			gate.classList.add( 'qcld-lead-flat' );
+		}
+		var unpaint = hero && ! flat && 'departures' !== style ? paintHero( board, hero ) : function () {};
+		var boardEl = gate.querySelector( '.qcld-lead-board' );
+		var gateNo = gate.querySelector( '.qcld-lead-gate-no' );
+		if ( boardEl && gateNo && window.getComputedStyle && contrast( window.getComputedStyle( gateNo ).color, window.getComputedStyle( boardEl ).backgroundColor ) < 2 ) {
+			boardEl.classList.add( 'qcld-lead-board-plain' );
+		}
+		function close() {
+			unpaint();
+			board.classList.remove( 'qcld-lead-gated', 'qcld-lead-nodock' );
+			area.classList.remove( 'qcld-lead-gate-host' );
+			lockComposer( board, false );
+			if ( gate.parentNode ) {
+				gate.parentNode.removeChild( gate );
+			}
+		}
+		var labels = {
+			card: T.startChat + ' →',
+			sheet: T.startChat,
+			hello: bot ? fmt( T.helloStart, bot ) : T.startChat,
+			pass: T.board + ' →',
+			departures: T.printPass + ' →',
+			ticket: T.startChat + ' →'
+		};
 		markAsked(); // The form before the chat is this visit's ask (rule 4).
-		emailCard( gate.firstChild, {
+		var card = emailCard( inner, {
 			source: 'chat_form',
 			withName: true,
 			consent: true,
-			submitLabel: T.startChat,
+			labels: true,
+			submitLabel: labels[ style ],
 			onDone: function ( email ) {
 				ssSet( 'qcld_lead_form_done', '1' );
-				board.classList.remove( 'qcld-lead-gated' );
-				if ( gate.parentNode ) {
-					gate.parentNode.removeChild( gate );
-				}
+				close();
 				// The greeting started behind the form and asked for the name: start it again now that the
 				// name and email are known, so it greets by name (rule 2; website session, 30 November).
 				if ( window.wpwKits && 'function' === typeof window.wpwKits.restartGreeting ) {
@@ -803,8 +1096,9 @@
 						window.wpwKits.restartGreeting();
 					} catch ( e ) {}
 				}
-				// "Chatting as Ann · ann@shop.com", the first line after Start chat (the owner's mockup).
-				var who = [ record().name || '', email || knownEmail() ].filter( function ( v ) {
+				var name = record().name || '';
+				var mail = email || knownEmail();
+				var who = [ name, mail ].filter( function ( v ) {
 					return '' !== String( v ).trim();
 				} ).join( ' · ' );
 				var c = container();
@@ -812,15 +1106,145 @@
 					var li = document.createElement( 'li' );
 					li.className = 'wp-chatbot-msg qcld-lead-msg qcld-lead-who';
 					li.setAttribute( 'data-qcld-lead-seen', '1' );
-					li.innerHTML = '<div class="wp-chatbot-paragraph qcld-lead-paragraph"><p class="qcld-lead-chatting-as">' + esc( fmt( T.chattingAs, who ) ) + '</p></div>';
+					if ( 'pass' === style || 'departures' === style ) {
+						// The pass stays, small, at the top of the chat (owner's mockup, 6 December 2026).
+						var now = new Date();
+						var hhmm = ( '0' + now.getHours() ).slice( -2 ) + ':' + ( '0' + now.getMinutes() ).slice( -2 );
+						li.className += ' qcld-lead-pass-mini';
+						li.innerHTML = '<div class="qcld-lead-pass-mini-in"><p class="qcld-lead-pass-brand"><b>' + esc( T.chatPass ) + '</b><span>#' + esc( no ) + '</span></p>' +
+							'<p class="qcld-lead-chatting-as">' + esc( who ) + '</p><p class="qcld-lead-pass-when">' + esc( fmt( T.boarded, hhmm ) ) + '</p></div>';
+					} else {
+						// "Chatting as Ann · ann@shop.com", the first line after Start chat (the owner's mockup).
+						li.innerHTML = '<div class="wp-chatbot-paragraph qcld-lead-paragraph"><p class="qcld-lead-chatting-as">' + esc( fmt( T.chattingAs, who ) ) + '</p></div>';
+					}
 					c.insertBefore( li, c.firstChild );
+				}
+				runTopic( topic );
+				var editor = document.getElementById( 'wp-chatbot-editor' );
+				if ( editor ) {
+					editor.focus();
 				}
 			}
 		} );
-		if ( T.contactUrl ) {
-			gate.firstChild.insertAdjacentHTML( 'beforeend', '<p class="qcld-lead-alt">' + esc( T.preferNot ) + ' <a href="' + esc( T.contactUrl ) + '">' + esc( T.contactUs ) + '</a></p>' );
+		card.classList.add( 'qcld-lead-gate-card' );
+		var form = card.querySelector( 'form' );
+		var nameLabel = card.querySelector( '.qcld-lead-name' ) ? card.querySelector( '.qcld-lead-name' ).parentNode : null;
+		var emailLabel = card.querySelector( '.qcld-lead-email' ).parentNode;
+		var actions = card.querySelector( '.qcld-lead-actions' );
+		function prepend( html ) {
+			form.insertAdjacentHTML( 'afterbegin', html );
 		}
-		var input = gate.querySelector( '.qcld-lead-name' ) || gate.querySelector( '.qcld-lead-email' );
+		if ( 'sheet' === style ) {
+			prepend( '<span class="qcld-lead-grab" aria-hidden="true"></span><h3 id="qcld-lead-gate-title">' + esc( ownTitle || T.sheetTitle ) + '</h3><p class="qcld-lead-sheet-text">' + esc( ownText || T.sheetText ) + '</p>' );
+			var group = document.createElement( 'div' );
+			group.className = 'qcld-lead-group';
+			form.insertBefore( group, nameLabel || emailLabel );
+			if ( nameLabel ) {
+				group.appendChild( nameLabel );
+			}
+			group.appendChild( emailLabel );
+		} else if ( 'hello' === style ) {
+			prepend( '<span class="qcld-lead-hello-av" aria-hidden="true">' + ( avatarSrc ? '<img src="' + esc( avatarSrc ) + '" alt="">' : '' ) + '<b></b></span>' +
+				'<h3 id="qcld-lead-gate-title">' + esc( ownTitle || T.helloTitle ) + '</h3><p class="qcld-lead-hello-text">' + esc( ownText || T.helloText ) + '</p>' );
+			emailLabel.insertAdjacentHTML( 'afterend', '<p class="qcld-lead-ok" aria-live="polite"></p>' );
+			var helloAv = form.querySelector( '.qcld-lead-hello-av' );
+			var helloTitle = form.querySelector( '#qcld-lead-gate-title' );
+			var ok = form.querySelector( '.qcld-lead-ok' );
+			var react = function () {
+				var nm = card.querySelector( '.qcld-lead-name' );
+				var typed = nm ? String( nm.value || '' ).trim() : '';
+				var ini = initials( typed );
+				helloAv.querySelector( 'b' ).textContent = ini;
+				helloAv.classList.toggle( 'qcld-lead-has-ini', '' !== ini );
+				helloTitle.textContent = typed ? fmt( T.helloNamed, firstName( typed ) ) : ( ownTitle || T.helloTitle );
+				var em = card.querySelector( '.qcld-lead-email' );
+				var v = em ? String( em.value || '' ).trim() : '';
+				var good = isEmailFormat( v ) && ! suggestion( v );
+				if ( em ) {
+					em.classList.toggle( 'qcld-lead-good', good );
+				}
+				ok.textContent = good ? T.looksGood : '';
+			};
+			form.addEventListener( 'input', react );
+			react();
+		} else if ( 'pass' === style ) {
+			prepend( '<p class="qcld-lead-pass-brand"><b>' + esc( T.chatPass ) + '</b><span class="qcld-lead-pass-no">#' + esc( no ) + '</span></p>' );
+			emailLabel.insertAdjacentHTML( 'afterend', '<div class="qcld-lead-route"><span><small>' + esc( T.from ) + '</small><b>' + esc( T.you ) + '</b></span><span class="qcld-lead-route-line" aria-hidden="true"></span><span><small>' + esc( T.to ) + '</small><b>' + esc( bot || T.site ) + '</b></span></div>' );
+			actions.insertAdjacentHTML( 'afterend', '<span class="qcld-lead-barcode" aria-hidden="true"></span>' );
+		} else if ( 'departures' === style ) {
+			prepend( '<h3 class="qcld-lead-get-pass">' + esc( T.getPass ) + '</h3>' );
+			var row = document.createElement( 'div' );
+			row.className = 'qcld-lead-row';
+			form.insertBefore( row, emailLabel );
+			row.appendChild( emailLabel );
+			row.appendChild( actions );
+			if ( nameLabel && 'required' !== S.askName ) {
+				nameLabel.classList.add( 'qcld-lead-hide' );
+				form.insertBefore( nameLabel, row.nextSibling );
+				var add = document.createElement( 'button' );
+				add.type = 'button';
+				add.className = 'qcld-lead-add-name';
+				add.textContent = T.addName;
+				form.insertBefore( add, nameLabel );
+				add.addEventListener( 'click', function () {
+					nameLabel.classList.remove( 'qcld-lead-hide' );
+					add.parentNode.removeChild( add );
+					nameLabel.querySelector( 'input' ).focus();
+				} );
+			}
+		} else if ( 'ticket' === style ) {
+			prepend( '<h3 class="qcld-lead-start-conv">' + esc( T.startConversation ) + '</h3>' );
+			card.insertAdjacentHTML( 'beforeend', '<span class="qcld-lead-stub" aria-hidden="true"><span>' + esc( T.admitOne ) + ' · #' + esc( no ) + '</span></span>' );
+		}
+		checkAccent( gate, card );
+		if ( welcome && 'departures' !== style && topics.length ) {
+			inner.insertAdjacentHTML( 'beforeend', '<div class="qcld-lead-dest"><p class="qcld-lead-dest-label">' + esc( 'pass' === style ? T.destinations : T.topics ) + '</p><div class="qcld-lead-topics"></div></div>' );
+			topicChips( inner.querySelector( '.qcld-lead-dest' ), topics, function ( label ) {
+				topic = label;
+			} );
+		}
+		if ( S.formSkip ) {
+			// "No thanks, just chat" (an option, off by default): the chat opens with no lead saved and
+			// nothing sent to the server; the form stays away for the rest of this visit.
+			var skipRow = document.createElement( 'p' );
+			skipRow.className = 'qcld-lead-skip-row';
+			skipRow.innerHTML = '<button type="button" class="qcld-lead-just-chat">' + esc( 'sheet' === style ? T.notNow : T.justChat ) + '</button>';
+			if ( welcome ) {
+				inner.appendChild( skipRow );
+			} else {
+				( form || card ).appendChild( skipRow );
+			}
+			var skip = function () {
+				ssSet( 'qcld_lead_form_skipped', '1' );
+				close();
+				var editor = document.getElementById( 'wp-chatbot-editor' );
+				if ( editor ) {
+					editor.focus();
+				}
+			};
+			skipRow.querySelector( '.qcld-lead-just-chat' ).addEventListener( 'click', skip );
+			if ( 'sheet' === style ) {
+				// Swipe the sheet down to skip it, as on a phone.
+				var y0 = null;
+				card.addEventListener( 'touchstart', function ( ev ) {
+					y0 = ev.touches && ev.touches[ 0 ] ? ev.touches[ 0 ].clientY : null;
+				}, { passive: true } );
+				card.addEventListener( 'touchend', function ( ev ) {
+					var t = ev.changedTouches && ev.changedTouches[ 0 ];
+					if ( null !== y0 && t && t.clientY - y0 > 70 && ! card.contains( document.activeElement ) ) {
+						skip();
+					}
+					y0 = null;
+				}, { passive: true } );
+			}
+		}
+		if ( T.contactUrl ) {
+			inner.insertAdjacentHTML( 'beforeend', '<p class="qcld-lead-alt">' + esc( T.preferNot ) + ' <a href="' + esc( T.contactUrl ) + '">' + esc( T.contactUs ) + '</a></p>' );
+		}
+		var input = gate.querySelector( '.qcld-lead-name:not(.qcld-lead-hide input)' );
+		if ( ! input || ( input.closest && input.closest( '.qcld-lead-hide' ) ) ) {
+			input = gate.querySelector( '.qcld-lead-email' );
+		}
 		if ( input ) {
 			input.focus();
 		}

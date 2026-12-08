@@ -128,6 +128,98 @@
 		return [ { opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'scale(1)' } ];
 	};
 
+	/**
+	 * Expand the floating window to full screen (desktop; the designer's "Let visitors expand the
+	 * chat to full screen"). The same button or Esc restores it; the state lasts for the visit and
+	 * keyboard focus stays inside the expanded chat.
+	 *
+	 * @param {HTMLElement} root  The window (.qcw).
+	 * @param {HTMLElement} board The chat panel.
+	 */
+	function expander( root, board ) {
+		var btn = root.querySelector( '.qcw-expand' );
+		if ( ! btn || ! board ) {
+			return;
+		}
+		var KEY = 'qcwExpanded';
+		var label = btn.getAttribute( 'aria-label' );
+		var restore = btn.getAttribute( 'data-restore' ) || label;
+		var desktop = function () {
+			return ! window.matchMedia || ! window.matchMedia( '(max-width: 768px)' ).matches;
+		};
+		function remember( on ) {
+			try {
+				if ( on ) {
+					window.sessionStorage.setItem( KEY, '1' );
+				} else {
+					window.sessionStorage.removeItem( KEY );
+				}
+			} catch ( e ) {}
+		}
+		function set( on, keep ) {
+			on = !! on && desktop();
+			root.classList.toggle( 'qcw-x', on );
+			document.documentElement.classList.toggle( 'qcw-x-lock', on && board.classList.contains( 'active-chat-board' ) );
+			btn.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+			btn.setAttribute( 'aria-label', on ? restore : label );
+			btn.setAttribute( 'title', on ? restore : label );
+			if ( ! keep ) {
+				remember( on );
+			}
+		}
+		btn.addEventListener( 'click', function ( e ) {
+			e.preventDefault();
+			e.stopPropagation();
+			set( ! root.classList.contains( 'qcw-x' ) );
+			btn.focus();
+		} );
+		root.addEventListener( 'keydown', function ( e ) {
+			if ( ! root.classList.contains( 'qcw-x' ) ) {
+				return;
+			}
+			if ( 'Escape' === e.key && ! e.defaultPrevented ) {
+				// A menu or list open inside the chat closes first (it handles Escape itself).
+				if ( root.querySelector( '.qcw-menu:not([hidden]), .qcw-pop:not([hidden])' ) ) {
+					return;
+				}
+				set( false );
+				btn.focus();
+			} else if ( 'Tab' === e.key ) {
+				var items = Array.prototype.filter.call(
+					board.querySelectorAll( 'a[href], button:not([disabled]), textarea, input:not([type="hidden"]), select, [tabindex]:not([tabindex="-1"])' ),
+					function ( el ) {
+						return el.offsetParent !== null;
+					}
+				);
+				if ( ! items.length ) {
+					return;
+				}
+				var first = items[ 0 ];
+				var last = items[ items.length - 1 ];
+				if ( e.shiftKey && document.activeElement === first ) {
+					e.preventDefault();
+					last.focus();
+				} else if ( ! e.shiftKey && document.activeElement === last ) {
+					e.preventDefault();
+					first.focus();
+				}
+			}
+		} );
+		// The page scrolls again while the chat is closed, and locks when it opens expanded.
+		if ( window.MutationObserver ) {
+			new window.MutationObserver( function () {
+				document.documentElement.classList.toggle( 'qcw-x-lock', root.classList.contains( 'qcw-x' ) && board.classList.contains( 'active-chat-board' ) );
+			} ).observe( board, { attributes: true, attributeFilter: [ 'class' ] } );
+		}
+		var saved = false;
+		try {
+			saved = '1' === window.sessionStorage.getItem( KEY );
+		} catch ( e ) {}
+		if ( saved ) {
+			set( true, true );
+		}
+	}
+
 	function init( root ) {
 		if ( ! root || root.getAttribute( 'data-qcw-ready' ) ) {
 			return;
@@ -141,12 +233,13 @@
 		var tip = root.querySelector( '.qcw-tip' );
 		var p = prefs();
 		var toastTimer = null;
+		expander( root, board );
 
 		if ( p.size ) {
 			root.style.setProperty( '--qcw-tz', p.size );
 		}
 
-		function toast( text ) {
+		function toast( text, ms ) {
 			if ( ! toastEl ) {
 				return;
 			}
@@ -155,8 +248,14 @@
 			clearTimeout( toastTimer );
 			toastTimer = setTimeout( function () {
 				toastEl.hidden = true;
-			}, 2600 );
+			}, ms || 2600 );
 		}
+		// Other scripts show a note in the window (Voice: errors, the privacy note).
+		document.addEventListener( 'qcw:toast', function ( ev ) {
+			if ( ev.detail && ev.detail.text ) {
+				toast( String( ev.detail.text ), Math.max( 2600, String( ev.detail.text ).length * 60 ) );
+			}
+		} );
 
 		/* ---------- message box ---------- */
 		// Maximum message length (website session, 3 December 2026): the box stops at it, a counter shows
@@ -524,6 +623,11 @@
 		function mi( act, label, val ) {
 			return '<button type="button" class="qcw-mi" role="menuitem" data-act="' + act + '">' + ICON[ act ] + '<span>' + label + '</span>' + ( val ? '<span class="qcw-val">' + val + '</span>' : '' ) + '</button>';
 		}
+		function extras() {
+			return Array.isArray( window.qcwMenuExtras ) ? window.qcwMenuExtras.filter( function ( x ) {
+				return x && x.act && x.label;
+			} ) : [];
+		}
 		function mainMenu() {
 			var list = items();
 			var html = '';
@@ -548,6 +652,17 @@
 				} else {
 					html += mi( 'lang', T.language );
 				}
+			} );
+			// Items other scripts add (Voice: "Read replies aloud"): window.qcwMenuExtras =
+			// [ { act, label, icon, value() } ]; a click fires "qcw:menu" with { act }.
+			extras().forEach( function ( x, i ) {
+				var b = el( 'button', { type: 'button', class: 'qcw-mi', role: 'menuitem', 'data-act': 'x:' + i } );
+				b.innerHTML = String( x.icon || '' ) + '<span></span>' + ( x.value ? '<span class="qcw-val"></span>' : '' );
+				b.children[ x.icon ? 1 : 0 ].textContent = String( x.label || '' );
+				if ( x.value ) {
+					b.lastChild.textContent = String( x.value() );
+				}
+				html += ( 0 === i && html && ! group2.length ? '<div class="qcw-sep"></div>' : '' ) + b.outerHTML;
 			} );
 			if ( list.indexOf( 'person' ) > -1 ) {
 				html += ( html ? '<div class="qcw-sep"></div>' : '' ) + mi( 'person', T.person );
@@ -736,6 +851,16 @@
 				} else if ( 'person' === a ) {
 					closeMenu();
 					askPerson();
+				} else if ( 0 === a.indexOf( 'x:' ) ) {
+					var x = extras()[ parseInt( a.slice( 2 ), 10 ) ];
+					if ( x ) {
+						document.dispatchEvent( new CustomEvent( 'qcw:menu', { detail: { act: x.act, root: root } } ) );
+						mainMenu();
+						var again = menu.querySelector( '[data-act="' + a + '"]' );
+						if ( again ) {
+							again.focus();
+						}
+					}
 				}
 			} );
 		}
@@ -815,10 +940,28 @@
 				li.classList.remove( 'qcw-new' );
 			}, 1400 );
 		}
+		// A message from a restored conversation: a typing row saved while it loaded is an answer now.
+		function restored( li ) {
+			typingRow( li );
+			answered( li );
+		}
 		if ( list && body && window.MutationObserver ) {
-			Array.prototype.forEach.call( list.children, typingRow );
+			Array.prototype.forEach.call( list.children, restored );
+			// Messages already there (a conversation restored from the visit's history).
+			setTimeout( tidyAfterAnswer, 0 );
+			// The conversation scripts put a restored conversation back by replacing the wrapper's
+			// content, which replaces the list itself: watch the wrapper and look the list up again.
+			var listWrap = list.parentNode || list;
 			new MutationObserver( function ( muts ) {
 				muts.forEach( function ( m ) {
+					var current = root.querySelector( '#wp-chatbot-messages-container' );
+					if ( current && current !== list ) {
+						list = current;
+						Array.prototype.forEach.call( list.children, restored );
+					}
+					if ( m.target === listWrap ) {
+						return;
+					}
 					if ( m.target === list ) {
 						Array.prototype.forEach.call( m.addedNodes, arrived );
 					} else {
@@ -829,9 +972,83 @@
 						}
 					}
 				} );
+				tidyAfterAnswer();
 				body.scrollTop = body.scrollHeight;
 				moreFallback();
-			} ).observe( list, { childList: true, subtree: true } );
+			} ).observe( listWrap, { childList: true, subtree: true } );
+		}
+
+		/* ---------- after an answer: one kind of buttons (owner, 6 December 2026) ---------- */
+		// - While the start menu shows as a button bar above the message box, no Back to Start button
+		//   follows an answer: the bar already offers the menu (AI, FAQ, Simple Text Response, site
+		//   search; WPBot Free and WPBot Pro post it from many places).
+		// - An answer with Context Aware's related buttons and "More options" gets no Back to Start
+		//   and no whole start menu after it.
+		// The visitor can still type the start keyword for the menu. Runs as a MutationObserver
+		// callback, before the browser paints, so nothing flashes.
+		var chipbar = root.querySelector( '.qcw-chipbar' );
+		function isUserMsg( li ) {
+			return li.classList.contains( 'wp-chat-user-msg' );
+		}
+		// Whether an answer with related buttons comes before this message, since the visitor's last message.
+		function relatedBefore( li ) {
+			for ( var p = li.previousElementSibling; p && ! isUserMsg( p ); p = p.previousElementSibling ) {
+				if ( p.querySelector( '.qcld-wpbot-related' ) ) {
+					return p;
+				}
+			}
+			return null;
+		}
+		function emptyMsg( li ) {
+			return '' === ( li.textContent || '' ).trim() && ! li.querySelector( 'img, a, button, input, select, textarea, iframe, video, [class*="qcld-chatbot-"], .qcld-wpbot-card' );
+		}
+		function menuIntro( li ) {
+			var g = window.globalwpw;
+			var intros = g && g.settings && g.settings.obj ? g.settings.obj.wildcard_msg : null;
+			var text = ( li.textContent || '' ).replace( /\s+/g, ' ' ).trim();
+			if ( ! text || li.querySelector( '[class*="qcld-chatbot-"]' ) ) {
+				return false;
+			}
+			intros = 'string' === typeof intros ? [ intros ] : intros;
+			return Array.isArray( intros ) && intros.some( function ( t ) {
+				return 'string' === typeof t && t.replace( /<[^>]*>/g, '' ).replace( /\s+/g, ' ' ).trim() === text;
+			} );
+		}
+		function tidyAfterAnswer() {
+			if ( ! list ) {
+				return;
+			}
+			Array.prototype.forEach.call( list.querySelectorAll( '.qcld_back_to_start' ), function ( b ) {
+				var li = b.closest( '#wp-chatbot-messages-container > li' );
+				// Still loading (a typing class alone can be left over in a restored conversation).
+				if ( ! li || isUserMsg( li ) || li.querySelector( '.wp-chatbot-comment-loader' ) ) {
+					return;
+				}
+				if ( ! chipbar && ! li.querySelector( '.qcld-wpbot-related' ) && ! relatedBefore( li ) ) {
+					return;
+				}
+				b.remove();
+				if ( emptyMsg( li ) ) {
+					li.remove();
+				}
+			} );
+			Array.prototype.slice.call( list.children ).forEach( function ( li ) {
+				if ( isUserMsg( li ) || li.querySelector( '.qcld-wpbot-related' ) || ! li.querySelector( 'span[data-qcld-menu]' ) ) {
+					return;
+				}
+				var related = relatedBefore( li );
+				if ( ! related ) {
+					return;
+				}
+				// The whole menu again after related buttons, with its intro line.
+				for ( var p = li.previousElementSibling; p && p !== related; p = p.previousElementSibling ) {
+					if ( menuIntro( p ) ) {
+						p.remove();
+						break;
+					}
+				}
+				li.remove();
+			} );
 		}
 
 		/* ---------- "More options" for items that always wait (WPBot Free has no button script) ---------- */
@@ -1153,7 +1370,7 @@
 				if ( e.target.closest( '.qcw-pop-x' ) ) {
 					closePop();
 					if ( editor ) {
-						editor.focus();
+						editor.focus( { preventScroll: true } );
 					}
 					return;
 				}
@@ -1198,7 +1415,7 @@
 				return;
 			}
 			e.preventDefault();
-			editor.focus();
+			editor.focus( { preventScroll: true } );
 			var examples = asks.length ? asks : phrases.filter( function ( p2 ) {
 				return ! p2.m;
 			} );

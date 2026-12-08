@@ -21,12 +21,14 @@ final class Window_Render {
 	 * Print the window.
 	 *
 	 * @param string $context floating, embedded or full.
-	 * @param string $mode    light or dark to override the theme (empty: the theme's).
+	 * @param string $mode    light, dark or auto (the visitor's setting) to override the theme (empty: the theme's).
 	 * @param string $design  Another available design for this window only (embedded; empty: the site's).
 	 * @param string $width   Most width of an embedded window ("400px", "80%"; empty: full).
+	 * @param string $height  Height of an embedded window ("560px", "80vh"; empty: the design's, at most 640px).
+	 * @param bool   $fullscreen Embedded window at screen height in the full layout ([wpbot-page fullscreen="true"]).
 	 * @return void
 	 */
-	public static function output( $context, $mode = '', $design = '', $width = '' ) {
+	public static function output( $context, $mode = '', $design = '', $width = '', $height = '', $fullscreen = false ) {
 		$theme = Window_Theme::effective();
 		$scope = '';
 		if ( '' !== $design && $design !== $theme['design'] ) {
@@ -34,12 +36,19 @@ final class Window_Render {
 			$theme = Window_Theme::effective_for( Window_Theme::sanitize( Window_Theme::defaults( $design ) ) );
 			$scope = self::tokens_css( $theme );
 		}
-		if ( in_array( $mode, array( 'light', 'dark' ), true ) ) {
+		if ( in_array( $mode, array( 'light', 'dark', 'auto' ), true ) ) {
 			$theme['mode'] = $mode;
 		}
-		$data          = self::data( $theme, $context );
-		$data['scope'] = $scope;
-		$data['width'] = $width;
+		$data           = self::data( $theme, $context );
+		$data['scope']  = $scope;
+		$data['width']  = $width;
+		$data['height'] = $height;
+		$data['full']   = (bool) $fullscreen;
+		if ( $data['full'] ) {
+			// [wpbot-page fullscreen="true"]: the page's chat at screen height, in the full layout.
+			$data['classes'] = array_values( array_diff( $data['classes'], array( 'qcw-l-embedded' ) ) );
+			array_push( $data['classes'], 'qcw-l-full', 'qcw-fullpage' );
+		}
 		/**
 		 * The data the window template uses.
 		 *

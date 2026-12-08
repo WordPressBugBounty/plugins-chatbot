@@ -1,6 +1,37 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
+if ( ! function_exists( 'qcld_wpbot_free_ai_products_locked' ) ) {
+    /**
+     * "After the reply, show matching products" in WPBot Free: shown locked, with a Pro label and an
+     * upgrade link (owner, 4 December 2026). WPBot Pro Professional and Master edit it.
+     *
+     * @return string Escaped HTML.
+     */
+    function qcld_wpbot_free_ai_products_locked() {
+        $url  = apply_filters( 'qcld_wpbot_chat/pro_url', 'https://www.wpbot.pro/pricing/' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- The chatbot module's hook.
+        $html = '<div class="qcld-ai-products is-locked"><h4>' . esc_html__( 'After the reply, show matching products', 'chatbot' ) . ' <span class="qcld-ai-products-pro">' . esc_html__( 'Pro', 'chatbot' ) . '</span> <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Upgrade', 'chatbot' ) . '</a></h4>';
+        $html .= '<p class="qcld-ai-field-hint">' . esc_html__( 'When the Action is complete, the AI picks real products from your shop that fit the answers and shows them as cards under its reply, each with a short reason.', 'chatbot' ) . '</p>';
+        $html .= '<label class="qcld-ai-products-check"><input type="checkbox" disabled> ' . esc_html__( 'Show matching products', 'chatbot' ) . '</label>';
+        $html .= '<div class="qcld-ai-products-body"><label>' . esc_html__( 'Cards', 'chatbot' ) . ' <input type="number" value="3" disabled></label>';
+        $html .= '<label>' . esc_html__( 'Limit to these categories or tags', 'chatbot' ) . '<select disabled><option>' . esc_html__( 'Any', 'chatbot' ) . '</option></select></label>';
+        $html .= '<label class="qcld-ai-products-check"><input type="checkbox" checked disabled> ' . esc_html__( 'In stock only', 'chatbot' ) . '</label>';
+        $html .= '<label>' . esc_html__( 'If nothing matches', 'chatbot' ) . '<select disabled><option>' . esc_html__( 'Show best sellers from the chosen categories', 'chatbot' ) . '</option></select></label>';
+        $html .= '<label class="qcld-ai-products-check"><input type="checkbox" checked disabled> ' . esc_html__( 'Offer "Not quite right?" and "Email me these picks"', 'chatbot' ) . '</label></div></div>';
+        return $html;
+    }
+}
+?>
+<style>
+.qcld-ai-products{margin-top:20px;padding-top:16px;border-top:1px solid var(--wpb-border,#e5e7eb)}
+.qcld-ai-products h4{margin:0 0 4px;font-size:15px}
+.qcld-ai-products label{display:block;margin:10px 0 4px}
+.qcld-ai-products .qcld-ai-products-check{display:flex;gap:8px;align-items:center}
+.qcld-ai-products.is-locked .qcld-ai-products-body{opacity:.6}
+.qcld-ai-products-pro{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--wpb-accent-soft,#d1fae5);color:var(--wpb-accent-strong,#047857)}
+</style>
+<?php
+
 if ( isset( $_POST['submit'] ) && check_admin_referer( 'wp_chatbot_ai_actions', '_wpnonce' ) && current_user_can( 'manage_options' ) ) {
     
     $ai_forms = array();
@@ -12,12 +43,20 @@ if ( isset( $_POST['submit'] ) && check_admin_referer( 'wp_chatbot_ai_actions', 
         $email_addresses = isset( $_POST['ai_form_email_addresses'] ) ? $_POST['ai_form_email_addresses'] : array();
         $webhook_urls = isset( $_POST['ai_form_webhook_url'] ) ? $_POST['ai_form_webhook_url'] : array();
         $replies = isset( $_POST['ai_form_reply'] ) ? $_POST['ai_form_reply'] : array();
+        // Settings this screen does not edit (WPBot Pro's matching products, the AI Marketing list) are
+        // kept from the saved Action with the same title.
+        $previous = array();
+        foreach ( (array) get_option( 'wpbot_ai_forms', array() ) as $old ) {
+            if ( is_array( $old ) && isset( $old['title'] ) ) {
+                $previous[ strtolower( (string) $old['title'] ) ] = $old;
+            }
+        }
         
         for ( $i = 0; $i < count( $titles ); $i++ ) {
             $title = sanitize_text_field( wp_unslash( $titles[$i] ) );
             $prompt = isset( $prompts[$i] ) ? sanitize_textarea_field( wp_unslash( $prompts[$i] ) ) : '';
             if ( ! empty( $title ) && ! empty( $prompt ) ) {
-                $ai_forms[] = array(
+                $ai_forms[] = array_merge( isset( $previous[ strtolower( $title ) ] ) ? $previous[ strtolower( $title ) ] : array(), array(
                     'title'  => $title,
                     'prompt' => $prompt,
                     'interactive' => isset($interactive[$i]) ? intval($interactive[$i]) : 1,
@@ -27,7 +66,7 @@ if ( isset( $_POST['submit'] ) && check_admin_referer( 'wp_chatbot_ai_actions', 
                     'webhook_url' => isset($webhook_urls[$i]) ? esc_url_raw( trim( wp_unslash( $webhook_urls[$i] ) ), array( 'https' ) ) : '',
                     // How the bot answers once every question is answered (wpbot-chatbot 0.53.0).
                     'reply' => isset($replies[$i]) ? sanitize_textarea_field( wp_unslash( $replies[$i] ) ) : '',
-                );
+                ) );
             }
         }
     }
@@ -43,7 +82,8 @@ if ( isset( $_POST['submit'] ) && check_admin_referer( 'wp_chatbot_ai_actions', 
 
     update_option( 'enable_ai_interactive_form', '1' );
 
-    echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'chatbot' ) . '</p></div>';
+    // A strip, not an admin notice (WPBot admin design: notices go to the bell).
+    echo '<div class="wpb-strip"><p>' . esc_html__( 'Settings saved.', 'chatbot' ) . '</p></div>';
 }
 
 $saved_forms = get_option( 'wpbot_ai_forms', array() );
@@ -420,6 +460,7 @@ Step 10: &quot;Technical Q3 (Security &amp; Performance): How do you prevent rac
                                             <p class="qcld-ai-field-hint"><?php esc_html_e('The collected data is also sent here as JSON (HTTPS only), for example to Zapier or Make.', 'chatbot'); ?></p>
                                         </div>
                                     </div>
+                                    <?php echo qcld_wpbot_free_ai_products_locked(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the helper. ?>
                                 </div>
 
                                 <div id="ai-inner-history-<?php echo esc_attr($counter); ?>" class="ai-inner-tab-content" style="display: none;">
@@ -788,6 +829,7 @@ jQuery(document).ready(function($) {
                             <p class="qcld-ai-field-hint"><?php esc_html_e('The collected data is also sent here as JSON (HTTPS only), for example to Zapier or Make.', 'chatbot'); ?></p>
                         </div>
                     </div>
+                    ` + <?php echo wp_json_encode( qcld_wpbot_free_ai_products_locked() ); ?> + `
                 </div>
                 
                 <div id="ai-inner-history-` + uniqueId + `" class="ai-inner-tab-content" style="display: none;">

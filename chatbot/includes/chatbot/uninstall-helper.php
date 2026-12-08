@@ -99,14 +99,18 @@ if ( ! function_exists( 'qcld_wpbot_chat_uninstall_live_leftovers' ) ) {
 			}
 		}
 		$uploads = function_exists( 'wp_upload_dir' ) ? wp_upload_dir( null, false ) : array();
-		$dir     = isset( $uploads['basedir'] ) ? rtrim( (string) $uploads['basedir'], '/\\' ) . '/wpbot-live' : '';
-		if ( '' !== $dir && is_dir( $dir ) ) {
-			foreach ( (array) glob( $dir . '/*' ) as $file ) {
-				if ( is_file( $file ) ) {
-					wp_delete_file( $file );
+		// Live chat signal files, the voice messages (private, with their deny rules) and the voice
+		// phrase cache.
+		foreach ( array( 'wpbot-live', 'wpbot-voice/messages', 'wpbot-voice' ) as $folder ) {
+			$dir = isset( $uploads['basedir'] ) ? rtrim( (string) $uploads['basedir'], '/\\' ) . '/' . $folder : '';
+			if ( '' !== $dir && is_dir( $dir ) && ! is_link( $dir ) ) {
+				foreach ( (array) glob( $dir . '/{,.}*', GLOB_BRACE ) as $file ) {
+					if ( is_file( $file ) ) {
+						wp_delete_file( $file );
+					}
 				}
+				@rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Uninstall only; empty folder.
 			}
-			@rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Uninstall only; empty folder.
 		}
 	}
 }//end if
@@ -150,12 +154,14 @@ if ( ! function_exists( 'qcld_wpbot_chat_uninstall_for_host' ) ) {
 		// Options (the db version too, so a reinstall recreates the tables), then transients.
 		$options = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'qcld_wpbot_chat_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Uninstall only.
 		// The start menu's item data and Context Aware settings (their names predate the prefix).
-		$options = array_merge( (array) $options, array( 'qcld_wpbot_menu_items', 'qcld_wpbot_context_menu', 'qcld_wpbot_menu_profiles', 'qcld_wpbot_menu_page_rules', 'qcld_wpbot_menu_top_count' ) );
+		$options = array_merge( (array) $options, array( 'qcld_wpbot_menu_items', 'qcld_wpbot_context_menu', 'qcld_wpbot_menu_profiles', 'qcld_wpbot_menu_page_rules', 'qcld_wpbot_menu_top_count', 'qcld_wpbot_voice', 'qcld_wpbot_voice_migrated', 'qcld_wpbot_voice_notice', 'qcld_wpbot_voice_messages', 'qcld_wpbot_chat_voice_messages_db' ) );
 		foreach ( $options as $option ) {
 			delete_option( $option );
 		}
 		foreach ( array( '_transient_', '_transient_timeout_', '_site_transient_', '_site_transient_timeout_' ) as $kind ) {
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $kind . 'qcld_wpbot_chat_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Uninstall only.
+			// Voice minutes and phrase counts.
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $kind . 'qcld_voice_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Uninstall only.
 		}
 
 		qcld_wpbot_chat_uninstall_live_leftovers();

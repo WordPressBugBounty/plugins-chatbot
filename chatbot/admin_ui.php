@@ -103,6 +103,14 @@ if ( ! function_exists( 'esc_url' ) ) {
             <?php endif; ?>
             <?php // Lead capture plan, step 3: Behaviour shows inside Start & greeting (moved there in JS; old &tab=behaviour links open Start & greeting). ?>
             <li tab-data="behaviour" data-section="#section-flip-behaviour" data-merge-into="greeting" hidden><a href="<?php echo esc_url($action) .'&tab=behaviour' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-admin-settings"></span></span> <span class="wpwbot-admin-tab-name"><?php esc_html_e( 'Behaviour', 'chatbot' ); ?></span> </a></li>
+            <?php
+            /**
+             * Menu entries from the chatbot module (Voice); each names its section in data-section.
+             *
+             * @param string $action The settings page address (admin.php?page=…).
+             */
+            do_action( 'qcld_wpbot_chat/settings_tabs', $action );
+            ?>
             <li tab-data="custom_css" data-group="<?php esc_attr_e( 'Advanced', 'chatbot' ); ?>" data-section="#section-flip-13"> <a href="<?php echo esc_url($action).'&tab=custom_css'?>">
               <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-editor-code"></span>
             </span> <span class="wpwbot-admin-tab-name"> <?php esc_html_e('Custom CSS', 'chatbot'); ?></span> 
@@ -341,6 +349,12 @@ if ( ! function_exists( 'esc_url' ) ) {
                           </div>
                       </label>
                   </div>
+                  <?php if ( class_exists( '\QuantumCloud\Chatbot\Window\Embed_Shortcode' ) ) : ?>
+                  <div class="wpbot-cards-grid-divider"></div>
+                  <div class="cxsc-settings-blocks qcld-embed-help-wrap">
+                    <?php echo \QuantumCloud\Chatbot\Window\Embed_Shortcode::help_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the chatbot module. ?>
+                  </div>
+                  <?php endif; ?>
 
 
                 </div>
@@ -632,7 +646,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_host"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_host') != '' ? get_option('qlcd_wp_chatbot_host') : qcld_wpbot_default_host_name()) ); ?>">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_host') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_host') : qcld_wpbot_default_host_name()) ); ?>">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title">
@@ -640,7 +654,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_agent"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_agent') != '' ? get_option('qlcd_wp_chatbot_agent')  : 'Carrie')); ?>">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_agent') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_agent')  : 'Carrie')); ?>">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title">
@@ -648,7 +662,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_shopper_demo_name"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_shopper_demo_name') != '' ? get_option('qlcd_wp_chatbot_shopper_demo_name')  : 'Amigo')); ?>">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_shopper_demo_name') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_shopper_demo_name')  : 'Amigo')); ?>">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title">
@@ -656,7 +670,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_yes"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_yes') != '' ? get_option('qlcd_wp_chatbot_yes') : 'YES')); ?>">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_yes') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_yes') : 'YES')); ?>">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title">
@@ -664,7 +678,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_no"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_no') != '' ? get_option('qlcd_wp_chatbot_no')  : 'NO')); ?>">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_no') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_no')  : 'NO')); ?>">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title">
@@ -672,7 +686,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_or"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_or') != '' ? get_option('qlcd_wp_chatbot_or')  : 'OR')); ?>">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_or') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_or')  : 'OR')); ?>">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title">
@@ -680,12 +694,12 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font "
                                                            name="qlcd_wp_chatbot_sorry"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_sorry') != '' ? get_option('qlcd_wp_chatbot_sorry')  : 'Sorry')); ?>">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_sorry') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_sorry')  : 'Sorry')); ?>">
                       </div>
 
                       <div class="form-group">
                         <?php
-                          $agent_join_options = maybe_unserialize(get_option('qlcd_wp_chatbot_agent_join'));
+                          $agent_join_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_agent_join'));
                           $agent_join_option = 'qlcd_wp_chatbot_agent_join';
                           $agent_join_text = __('has joined the conversation', 'chatbot');
                           $this->qcld_wb_chatbot_dynamic_multi_option($agent_join_options, $agent_join_option, $agent_join_text);
@@ -699,7 +713,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </h4>
                       <div class="form-group">
                         <?php
-                          $welcome_to_options = maybe_unserialize(get_option('qlcd_wp_chatbot_welcome'));
+                          $welcome_to_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_welcome'));
                           $welcome_to_option  = 'qlcd_wp_chatbot_welcome';
                           $welcome_to_text    = esc_html('Welcome to');
                           $this->qcld_wb_chatbot_dynamic_multi_option($welcome_to_options, $welcome_to_option, $welcome_to_text);
@@ -707,7 +721,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                          $welcome_back_options = maybe_unserialize(get_option('qlcd_wp_chatbot_welcome_back'));
+                          $welcome_back_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_welcome_back'));
                           $welcome_back_option  = 'qlcd_wp_chatbot_welcome_back';
                           $welcome_back_text    = esc_html('Welcome back');
                           $this->qcld_wb_chatbot_dynamic_multi_option($welcome_back_options, $welcome_back_option, $welcome_back_text);
@@ -715,7 +729,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                          $back_to_start_options  = maybe_unserialize(get_option('qlcd_wp_chatbot_back_to_start'));
+                          $back_to_start_options  = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_back_to_start'));
                           $back_to_start_option   = 'qlcd_wp_chatbot_back_to_start';
                           $back_to_start_text     = esc_html('Back to Start');
                           $this->qcld_wb_chatbot_dynamic_multi_option($back_to_start_options, $back_to_start_option, $back_to_start_text);
@@ -723,7 +737,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                          $hi_there_options = maybe_unserialize(get_option('qlcd_wp_chatbot_hi_there'));
+                          $hi_there_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_hi_there'));
                           $hi_there_option  = 'qlcd_wp_chatbot_hi_there';
                           $hi_there_text    = esc_html('Hi There!');
                           $this->qcld_wb_chatbot_dynamic_multi_option($hi_there_options, $hi_there_option, $hi_there_text);
@@ -731,7 +745,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                            $hello_options  = maybe_unserialize(get_option('qlcd_wp_chatbot_hello'));
+                            $hello_options  = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_hello'));
                             $hello_option   = 'qlcd_wp_chatbot_hello';
                             $hello_text     = esc_html('Hello');
                             $this->qcld_wb_chatbot_dynamic_multi_option($hello_options, $hello_option, $hello_text);
@@ -739,7 +753,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                          $asking_name_options  = maybe_unserialize(get_option('qlcd_wp_chatbot_asking_name'));
+                          $asking_name_options  = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_asking_name'));
                           $asking_name_option   = 'qlcd_wp_chatbot_asking_name';
                           $asking_name_text     = esc_html('May I know your name?');
                           $this->qcld_wb_chatbot_dynamic_multi_option($asking_name_options, $asking_name_option, $asking_name_text);
@@ -747,7 +761,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                          $i_am_options = maybe_unserialize(get_option('qlcd_wp_chatbot_i_am'));
+                          $i_am_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_i_am'));
                           $i_am_option  = 'qlcd_wp_chatbot_i_am';
                           $i_am_text    = esc_html('I am');
                           $this->qcld_wb_chatbot_dynamic_multi_option($i_am_options, $i_am_option, $i_am_text);
@@ -755,7 +769,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $name_greeting_options = maybe_unserialize(get_option('qlcd_wp_chatbot_name_greeting'));
+                                                    $name_greeting_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_name_greeting'));
                                                     $name_greeting_option = 'qlcd_wp_chatbot_name_greeting';
                                                     $name_greeting_text = esc_html('Nice to meet you');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($name_greeting_options, $name_greeting_option, $name_greeting_text);
@@ -763,7 +777,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $wildcard_msg_options = maybe_unserialize(get_option('qlcd_wp_chatbot_wildcard_msg'));
+                                                    $wildcard_msg_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_wildcard_msg'));
                                                     $wildcard_msg_option = 'qlcd_wp_chatbot_wildcard_msg';
                                                     $wildcard_msg_text = esc_html('I am here to find  what you need. What are you looking for?');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($wildcard_msg_options, $wildcard_msg_option, $wildcard_msg_text);
@@ -771,7 +785,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $empty_filter_msgs = maybe_unserialize(get_option('qlcd_wp_chatbot_empty_filter_msg'));
+                                                    $empty_filter_msgs = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_empty_filter_msg'));
                                                     $empty_filter_msg = 'qlcd_wp_chatbot_empty_filter_msg';
                                                     $empty_filter_msg_text = esc_html('Sorry, I did not understand that');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($empty_filter_msgs, $empty_filter_msg, $empty_filter_msg_text);
@@ -779,7 +793,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $qlcd_wp_chatbot_did_you_mean = maybe_unserialize(get_option('qlcd_wp_chatbot_did_you_mean'));
+                                                    $qlcd_wp_chatbot_did_you_mean = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_did_you_mean'));
                                                     $qlcd_wp_chatbot_did_you_means = 'qlcd_wp_chatbot_did_you_mean';
                                                     $wp_chatbot_no_result_text = esc_html('Did you mean?');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($qlcd_wp_chatbot_did_you_mean, $qlcd_wp_chatbot_did_you_means, $wp_chatbot_no_result_text);
@@ -790,7 +804,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </h4>
                       <div class="form-group">
                         <?php
-                                                    $is_typing_options = maybe_unserialize(get_option('qlcd_wp_chatbot_is_typing'));
+                                                    $is_typing_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_is_typing'));
                                                     $is_typing_option = 'qlcd_wp_chatbot_is_typing';
                                                     $is_typing_text = esc_html('is typing...');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($is_typing_options, $is_typing_option, $is_typing_text);
@@ -798,7 +812,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $send_a_msg_options = maybe_unserialize(get_option('qlcd_wp_chatbot_send_a_msg'));
+                                                    $send_a_msg_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_send_a_msg'));
                                                     $send_a_msg_option = 'qlcd_wp_chatbot_send_a_msg';
                                                     $send_a_msg_text = esc_html('Send a message');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($send_a_msg_options, $send_a_msg_option, $send_a_msg_text);
@@ -806,7 +820,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $choose_option_options = maybe_unserialize(get_option('qlcd_wp_chatbot_choose_option'));
+                                                    $choose_option_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_choose_option'));
                                                     $choose_option_option = 'qlcd_wp_chatbot_choose_option';
                                                     $choose_option_text = esc_html('Choose an option');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($choose_option_options, $choose_option_option, $choose_option_text);
@@ -814,7 +828,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $asking_email_options = maybe_unserialize(get_option('qlcd_wp_chatbot_asking_email'));
+                                                    $asking_email_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_asking_email'));
                                                     $asking_email_option = 'qlcd_wp_chatbot_asking_email';
                                                     $asking_email_text = esc_html('Please provide your email address');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($asking_email_options, $asking_email_option, $asking_email_text);
@@ -822,7 +836,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $invalid_email_options = maybe_unserialize(get_option('qlcd_wp_chatbot_invalid_email'));
+                                                    $invalid_email_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_invalid_email'));
                                                     $invalid_email_option = 'qlcd_wp_chatbot_invalid_email';
                                                     $invalid_email_text = esc_html('Sorry, Email address is not valid! Please provide a valid email.');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($invalid_email_options, $invalid_email_option, $invalid_email_text);
@@ -830,7 +844,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $asking_msg_options = maybe_unserialize(get_option('qlcd_wp_chatbot_asking_msg'));
+                                                    $asking_msg_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_asking_msg'));
                                                     $asking_msg_option = 'qlcd_wp_chatbot_asking_msg';
                                                     $asking_msg_text = esc_html('Thank you for email address. Please write your message now.');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($asking_msg_options, $asking_msg_option, $asking_msg_text);
@@ -842,11 +856,11 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                name="qlcd_wp_chatbot_email_sub"
-                               value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_email_sub') != '' ? wp_unslash(get_option('qlcd_wp_chatbot_email_sub')) : 'Support Email Subject') ); ?>">
+                               value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_email_sub') != '' ? wp_unslash(qcld_wpbot_free_text_line('qlcd_wp_chatbot_email_sub')) : 'Support Email Subject') ); ?>">
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $support_option_again_options = maybe_unserialize(get_option('qlcd_wp_chatbot_support_option_again'));
+                                                    $support_option_again_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_support_option_again'));
                                                     $support_option_again_option = 'qlcd_wp_chatbot_support_option_again';
                                                     $support_option_again_text = esc_html('You may choose option from below.');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($support_option_again_options, $support_option_again_option, $support_option_again_text);
@@ -858,7 +872,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                name="qlcd_wp_chatbot_email_sent"
-                               value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_email_sent') != '' ? get_option('qlcd_wp_chatbot_email_sent') : 'Your email was sent successfully. Thanks!')); ?>">
+                               value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_email_sent') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_email_sent') : 'Your email was sent successfully. Thanks!')); ?>">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title">
@@ -866,7 +880,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font " 
                                name="qlcd_wp_chatbot_email_fail"
-                               value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_email_fail') != '' ? wp_unslash(get_option('qlcd_wp_chatbot_email_fail')) : 'Sorry! fail to send email')); ?> ">
+                               value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_email_fail') != '' ? wp_unslash(qcld_wpbot_free_text_line('qlcd_wp_chatbot_email_fail')) : 'Sorry! fail to send email')); ?> ">
                       </div>
 
                       <div class="form-group">
@@ -875,12 +889,12 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font " 
                                name="qlcd_wp_chatbot_relevant_post_link_openai"
-                               value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_relevant_post_link_openai') != '' ? wp_unslash(get_option('qlcd_wp_chatbot_relevant_post_link_openai')) : 'Check the relevant pages for more details and up to date information:')); ?> ">
+                               value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_relevant_post_link_openai') != '' ? wp_unslash(qcld_wpbot_free_text_line('qlcd_wp_chatbot_relevant_post_link_openai')) : 'Check the relevant pages for more details and up to date information:')); ?> ">
                       </div>
 
                       <div class="form-group">
                         <?php
-                                                    $asking_phone_options = maybe_unserialize(get_option('qlcd_wp_chatbot_asking_phone'));
+                                                    $asking_phone_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_asking_phone'));
                                                     $asking_phone_option = 'qlcd_wp_chatbot_asking_phone';
                                                     $asking_phone_text = esc_html('Please provide your Phone number');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($asking_phone_options, $asking_phone_option, $asking_phone_text);
@@ -888,7 +902,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $thanks_phone_options = maybe_unserialize(get_option('qlcd_wp_chatbot_thank_for_phone'));
+                                                    $thanks_phone_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_thank_for_phone'));
                                                     $thanks_phone_option = 'qlcd_wp_chatbot_thank_for_phone';
                                                     $thanks_phone_text = esc_html('Thank you for Phone number');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($thanks_phone_options, $thanks_phone_option, $thanks_phone_text);
@@ -900,7 +914,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                name="qlcd_wp_chatbot_phone_sent"
-                               value="<?php echo  esc_attr((get_option('qlcd_wp_chatbot_phone_sent') != '' ?get_option('qlcd_wp_chatbot_phone_sent') : 'Thanks for your phone number. We will call you ASAP!')); ?> ">
+                               value="<?php echo  esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_phone_sent') != '' ?qcld_wpbot_free_text_line('qlcd_wp_chatbot_phone_sent') : 'Thanks for your phone number. We will call you ASAP!')); ?> ">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title">
@@ -908,7 +922,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                name="qlcd_wp_chatbot_phone_fail"
-                               value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_phone_fail') != '' ? wp_unslash(get_option('qlcd_wp_chatbot_phone_fail')) : 'Sorry! I could not collect phone number!')); ?> ">
+                               value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_phone_fail') != '' ? wp_unslash(qcld_wpbot_free_text_line('qlcd_wp_chatbot_phone_fail')) : 'Sorry! I could not collect phone number!')); ?> ">
                       </div>
                       
                       <div class="form-group">
@@ -917,7 +931,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                name="qlcd_wp_chatbot_asking_search_keyword"
-                               value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_asking_search_keyword') != '' ? wp_unslash(get_option('qlcd_wp_chatbot_asking_search_keyword')) : 'Please enter your keyword for searching')); ?> ">
+                               value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_asking_search_keyword') != '' ? wp_unslash(qcld_wpbot_free_text_line('qlcd_wp_chatbot_asking_search_keyword')) : 'Please enter your keyword for searching')); ?> ">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title">
@@ -925,11 +939,11 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                name="qlcd_wp_chatbot_found_result"
-                               value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_found_result') != '' ? wp_unslash(get_option('qlcd_wp_chatbot_found_result')) : 'We have found these results')); ?> ">
+                               value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_found_result') != '' ? wp_unslash(qcld_wpbot_free_text_line('qlcd_wp_chatbot_found_result')) : 'We have found these results')); ?> ">
                       </div>
                       <div class="form-group">
                         <?php
-                                    $qlcd_wp_chatbot_product_fails = maybe_unserialize(get_option('qlcd_wp_chatbot_product_fail'));
+                                    $qlcd_wp_chatbot_product_fails = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_product_fail'));
                                     $qlcd_wp_chatbot_product_fail = 'qlcd_wp_chatbot_product_fail';
                                     $fail_text = esc_html('Sorry, I found nothing');
                                     $this->qcld_wb_chatbot_dynamic_multi_option($qlcd_wp_chatbot_product_fails, $qlcd_wp_chatbot_product_fail, $fail_text);
@@ -945,7 +959,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                     <div class="col-xs-12" id="wp-chatbot-language-section">
                       <div class="form-group">
                         <?php
-                            $support_welcome_options = maybe_unserialize(get_option('qlcd_wp_chatbot_support_welcome'));
+                            $support_welcome_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_support_welcome'));
                             $support_welcome_option = 'qlcd_wp_chatbot_support_welcome';
                             $support_welcome_text = esc_html('Welcome to FAQ Section');
                             $this->qcld_wb_chatbot_dynamic_multi_option($support_welcome_options, $support_welcome_option, $support_welcome_text);
@@ -968,7 +982,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_sys_key_help"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_sys_key_help') != '' ? get_option('qlcd_wp_chatbot_sys_key_help'): 'start')) ; ?> ">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_sys_key_help') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_sys_key_help'): 'start')) ; ?> ">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title"><strong>
@@ -978,7 +992,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_sys_key_support"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_sys_key_support') != '' ? get_option('qlcd_wp_chatbot_sys_key_support') : 'faq')); ?> ">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_sys_key_support') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_sys_key_support') : 'faq')); ?> ">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title"><strong>
@@ -988,7 +1002,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_sys_key_reset"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_sys_key_reset') != '' ? get_option('qlcd_wp_chatbot_sys_key_reset') : 'reset')); ?> ">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_sys_key_reset') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_sys_key_reset') : 'reset')); ?> ">
                       </div>
                       <div class="form-group">
                         <h4 class="qc-opt-title"><strong>
@@ -998,11 +1012,11 @@ if ( ! function_exists( 'esc_url' ) ) {
                         </h4>
                         <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_sys_key_email"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_sys_key_email') != '' ? get_option('qlcd_wp_chatbot_sys_key_email'): 'email')); ?>">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_sys_key_email') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_sys_key_email'): 'email')); ?>">
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $help_welcome_options = maybe_unserialize(wp_kses_post(get_option('qlcd_wp_chatbot_help_welcome')));
+                                                    $help_welcome_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_help_welcome'));
                                                     $help_welcome_option = 'qlcd_wp_chatbot_help_welcome';
                                                     $help_welcome_text = esc_html('Welcome to Help Section');
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($help_welcome_options, $help_welcome_option, $help_welcome_text);
@@ -1010,7 +1024,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $help_msg_options = maybe_unserialize(wp_kses_post(get_option('qlcd_wp_chatbot_help_msg')));
+                                                    $help_msg_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_help_msg'));
                                                     $help_msg_option = 'qlcd_wp_chatbot_help_msg';
                                                     $help_msg_text = '<b>Type and Hit Enter</b><br><ul><li> <b>start</b> to Get back to the main menu. </li><li> <b>faq</b> for FAQ. </li><li> <b>email </b> to send eMail </li><li> <b>reset</b> to restart the chat</li></ul>';
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($help_msg_options, $help_msg_option, $help_msg_text);
@@ -1018,7 +1032,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                       <div class="form-group">
                         <?php
-                                                    $reset_options = maybe_unserialize(wp_kses_post(get_option('qlcd_wp_chatbot_reset')));
+                                                    $reset_options = maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_reset'));
                                                     $reset_option = 'qlcd_wp_chatbot_reset';
                                                     $reset_text = esc_html('Do you want to clear our chat history and start over?' );
                                                     $this->qcld_wb_chatbot_dynamic_multi_option($reset_options, $reset_option, $reset_text);
@@ -1485,11 +1499,11 @@ if ( ! function_exists( 'esc_url' ) ) {
                           </div>
                           <div class="form-group">
                             <h4 class="qc-opt-title"><?php esc_html_e( 'Like Text', 'chatbot' ); ?></h4>
-                            <input type="text" class="form-control qc-opt-dcs-font" id="qlcd_wp_chatbot_like_text" name="qlcd_wp_chatbot_like_text" value="<?php echo esc_attr( ( get_option( 'qlcd_wp_chatbot_like_text' ) != '' ? get_option( 'qlcd_wp_chatbot_like_text' ) : 'Like' ) ); ?>">
+                            <input type="text" class="form-control qc-opt-dcs-font" id="qlcd_wp_chatbot_like_text" name="qlcd_wp_chatbot_like_text" value="<?php echo esc_attr( ( qcld_wpbot_free_text_line('qlcd_wp_chatbot_like_text' ) != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_like_text' ) : 'Like' ) ); ?>">
                           </div>
                           <div class="form-group">
                             <h4 class="qc-opt-title"><?php esc_html_e( 'Dislike Text', 'chatbot' ); ?></h4>
-                            <input type="text" class="form-control qc-opt-dcs-font" id="qlcd_wp_chatbot_dislike_text" name="qlcd_wp_chatbot_dislike_text" value="<?php echo esc_attr( ( get_option( 'qlcd_wp_chatbot_dislike_text' ) != '' ? get_option( 'qlcd_wp_chatbot_dislike_text' ) : 'Dislike' ) ); ?>">
+                            <input type="text" class="form-control qc-opt-dcs-font" id="qlcd_wp_chatbot_dislike_text" name="qlcd_wp_chatbot_dislike_text" value="<?php echo esc_attr( ( qcld_wpbot_free_text_line('qlcd_wp_chatbot_dislike_text' ) != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_dislike_text' ) : 'Dislike' ) ); ?>">
                           </div>
                         </div>
                         <div class="qcld-msg-action">
@@ -1502,7 +1516,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                           </div>
                           <div class="form-group">
                             <h4 class="qc-opt-title"><?php esc_html_e( 'Report this Message', 'chatbot' ); ?></h4>
-                            <input type="text" class="form-control qc-opt-dcs-font" id="qlcd_wp_chatbot_report_text" name="qlcd_wp_chatbot_report_text" value="<?php echo esc_attr( ( get_option( 'qlcd_wp_chatbot_report_text' ) != '' ? get_option( 'qlcd_wp_chatbot_report_text' ) : 'Report' ) ); ?>">
+                            <input type="text" class="form-control qc-opt-dcs-font" id="qlcd_wp_chatbot_report_text" name="qlcd_wp_chatbot_report_text" value="<?php echo esc_attr( ( qcld_wpbot_free_text_line('qlcd_wp_chatbot_report_text' ) != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_report_text' ) : 'Report' ) ); ?>">
                           </div>
                         </div>
                         <div class="qcld-msg-action">
@@ -1515,7 +1529,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                           </div>
                           <div class="form-group">
                             <h4 class="qc-opt-title"><?php esc_html_e( 'Share', 'chatbot' ); ?></h4>
-                            <input type="text" class="form-control qc-opt-dcs-font" id="qlcd_wp_chatbot_share_text" name="qlcd_wp_chatbot_share_text" value="<?php echo esc_attr( ( get_option( 'qlcd_wp_chatbot_share_text' ) != '' ? get_option( 'qlcd_wp_chatbot_share_text' ) : 'Share' ) ); ?>">
+                            <input type="text" class="form-control qc-opt-dcs-font" id="qlcd_wp_chatbot_share_text" name="qlcd_wp_chatbot_share_text" value="<?php echo esc_attr( ( qcld_wpbot_free_text_line('qlcd_wp_chatbot_share_text' ) != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_share_text' ) : 'Share' ) ); ?>">
                           </div>
                         </div>
                       </div>
@@ -1677,9 +1691,9 @@ if ( ! function_exists( 'esc_url' ) ) {
                                   echo wp_kses_post(wp_kses_stripslashes(get_option('qc_wpbot_menu_order')));
                                 endif;
                               else:
-                                $site_search_label = get_option('qlcd_wp_chatbot_wildcard_site_search') != '' ? get_option('qlcd_wp_chatbot_wildcard_site_search') : 'Site Search';
-                                $support_email_label = get_option('qlcd_wp_chatbot_support_email') != '' ? get_option('qlcd_wp_chatbot_support_email') : 'Send us Email.';
-                                $support_phone_label = get_option('qlcd_wp_chatbot_support_phone') != '' ? get_option('qlcd_wp_chatbot_support_phone') : 'Leave your number. We will call you back!';
+                                $site_search_label = qcld_wpbot_free_text_line('qlcd_wp_chatbot_wildcard_site_search') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_wildcard_site_search') : 'Site Search';
+                                $support_email_label = qcld_wpbot_free_text_line('qlcd_wp_chatbot_support_email') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_support_email') : 'Send us Email.';
+                                $support_phone_label = qcld_wpbot_free_text_line('qlcd_wp_chatbot_support_phone') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_support_phone') : 'Leave your number. We will call you back!';
                                 echo '<span class="qcld-chatbot-wildcard qc_draggable_item qcld-chatbot-site-search" data-wildcart="site_search">' . esc_attr($site_search_label) . '</span>';
                                 echo '<span class="qcld-chatbot-suggest-email qc_draggable_item">' . esc_attr($support_email_label) . '</span>';
                                 echo '<span class="qcld-chatbot-suggest-phone qc_draggable_item">' . esc_attr($support_phone_label) . '</span>';
@@ -1694,32 +1708,32 @@ if ( ! function_exists( 'esc_url' ) ) {
                           <ul>
                             <li>
                               <?php if(get_option('disable_wp_chatbot_faq')==''): ?>
-                              <span class="qcld-chatbot-wildcard qc_draggable_item"  data-wildcart="support"><?php echo esc_attr(get_option('qlcd_wp_chatbot_wildcard_support')); ?></span>
+                              <span class="qcld-chatbot-wildcard qc_draggable_item"  data-wildcart="support"><?php echo esc_attr(qcld_wpbot_free_text_line('qlcd_wp_chatbot_wildcard_support')); ?></span>
                               <?php endif; ?>
                             </li>
                             <li>
                               <?php if(get_option('disable_wp_chatbot_site_search')==''): ?>
-                              <span class="qcld-chatbot-wildcard qc_draggable_item qcld-chatbot-site-search"  data-wildcart="site_search"><?php echo esc_attr(get_option('qlcd_wp_chatbot_wildcard_site_search')); ?></span>
+                              <span class="qcld-chatbot-wildcard qc_draggable_item qcld-chatbot-site-search"  data-wildcart="site_search"><?php echo esc_attr(qcld_wpbot_free_text_line('qlcd_wp_chatbot_wildcard_site_search')); ?></span>
                               <?php endif; ?>
                             </li>
                             <li>
                               <?php if(get_option('enable_wp_chatbot_messenger')=='1'): ?>
-                              <span class="qcld-chatbot-wildcard qc_draggable_item"  data-wildcart="messenger"><?php echo wp_kses_post(qcld_choose_random(maybe_unserialize(get_option('qlcd_wp_chatbot_messenger_label')))) ?></span>
+                              <span class="qcld-chatbot-wildcard qc_draggable_item"  data-wildcart="messenger"><?php echo wp_kses_post(qcld_choose_random(maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_messenger_label')))) ?></span>
                               <?php endif; ?>
                             </li>
                             <li>
                               <?php if(get_option('enable_wp_chatbot_whats')=='1'): ?>
-                              <span class="qcld-chatbot-wildcard qc_draggable_item"  data-wildcart="whatsapp"><?php echo wp_kses_post(qcld_choose_random(maybe_unserialize(get_option('qlcd_wp_chatbot_whats_label')))); ?></span>
+                              <span class="qcld-chatbot-wildcard qc_draggable_item"  data-wildcart="whatsapp"><?php echo wp_kses_post(qcld_choose_random(maybe_unserialize(qcld_wpbot_free_text_option('qlcd_wp_chatbot_whats_label')))); ?></span>
                               <?php endif; ?>
                             </li>
                             <li>
                               <?php if(get_option('disable_wp_chatbot_feedback')==''): ?>
-                              <span class="qcld-chatbot-suggest-email qc_draggable_item"><?php echo esc_attr(get_option('qlcd_wp_chatbot_support_email')); ?></span>
+                              <span class="qcld-chatbot-suggest-email qc_draggable_item"><?php echo esc_attr(qcld_wpbot_free_text_line('qlcd_wp_chatbot_support_email')); ?></span>
                               <?php endif; ?>
                             </li>
                             <li>
                               <?php if(get_option('disable_wp_chatbot_call_gen')==''): ?>
-                              <span class="qcld-chatbot-suggest-phone qc_draggable_item" ><?php echo esc_attr(get_option('qlcd_wp_chatbot_support_phone')); ?></span>
+                              <span class="qcld-chatbot-suggest-phone qc_draggable_item" ><?php echo esc_attr(qcld_wpbot_free_text_line('qlcd_wp_chatbot_support_phone')); ?></span>
                               <?php endif; ?>
                             </li>
                           </ul>
@@ -1814,7 +1828,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                           </h4>
                           <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_wildcard_site_search"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_wildcard_site_search') != '' ? get_option('qlcd_wp_chatbot_wildcard_site_search') : 'Site Search')); ?> ">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_wildcard_site_search') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_wildcard_site_search') : 'Site Search')); ?> ">
                         </div>                     
                         </div>
                         <div class="qcld-intent-card">
@@ -1840,7 +1854,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                           </h4>
                           <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_support_phone"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_support_phone') != '' ? get_option('qlcd_wp_chatbot_support_phone') : 'Leave your number. We will call you back!')); ?> ">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_support_phone') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_support_phone') : 'Leave your number. We will call you back!')); ?> ">
                         </div>
                         </div>
                         <div class="qcld-intent-card">
@@ -1866,7 +1880,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                           </h4>
                           <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_support_email"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_support_email') != '' ? get_option('qlcd_wp_chatbot_support_email') : 'Send us Email')); ?> ">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_support_email') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_support_email') : 'Send us Email')); ?> ">
                         </div>
                         </div>
                         <div class="qcld-intent-card">
@@ -1892,7 +1906,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                           </h4>
                           <input type="text" class="form-control qc-opt-dcs-font"
                                                            name="qlcd_wp_chatbot_wildcard_support"
-                                                           value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_wildcard_support') != '' ? get_option('qlcd_wp_chatbot_wildcard_support') : 'FAQ')); ?> ">
+                                                           value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_wildcard_support') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_wildcard_support') : 'FAQ')); ?> ">
                         </div>
                         </div>
                         </div>
@@ -1999,7 +2013,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                       <p><?php esc_html_e('You can follow the', 'chatbot'); ?>  <a href="<?php echo esc_url('https://www.youtube.com/watch?v=qY-EHFY2wH8" '); ?>" target="_blank"><?php esc_html_e('tutorial', 'chatbot'); ?> </a><?php esc_html_e(' to get the Project ID.', 'chatbot'); ?>  </p>
                       <input type="text" class="form-control qc-opt-dcs-font"
                                                         name="qlcd_wp_chatbot_dialogflow_project_id"
-                                                        value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_dialogflow_project_id') != '' ? get_option('qlcd_wp_chatbot_dialogflow_project_id') : '')); ?>" placeholder="<?php echo esc_attr('DialogFlow Project ID'); ?> ">
+                                                        value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_dialogflow_project_id') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_dialogflow_project_id') : '')); ?>" placeholder="<?php echo esc_attr('DialogFlow Project ID'); ?> ">
                     </div>
                     <?php 
 
@@ -2041,13 +2055,13 @@ if ( ! function_exists( 'esc_url' ) ) {
                     </h4>
                     <input type="text" class="form-control qc-opt-dcs-font"
                                                    name="qlcd_wp_chatbot_dialogflow_defualt_reply"
-                                                   value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_dialogflow_defualt_reply') != '' ? get_option('qlcd_wp_chatbot_dialogflow_defualt_reply') : 'Sorry, I did not understand you. You may browse')); ?>" placeholder="<?php esc_html_e('DialogFlow default reply', 'chatbot'); ?> ">
+                                                   value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_dialogflow_defualt_reply') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_dialogflow_defualt_reply') : 'Sorry, I did not understand you. You may browse')); ?>" placeholder="<?php esc_html_e('DialogFlow default reply', 'chatbot'); ?> ">
                   </div>
                   <div class="form-group">
                     <h4 class="qc-opt-title"><?php esc_html_e('DialogFlow Agent Language (Ex: en)', 'chatbot'); ?></h4>
                     <input type="text" class="form-control qc-opt-dcs-font"
                                                    name="qlcd_wp_chatbot_dialogflow_agent_language"
-                                                   value="<?php echo esc_attr((get_option('qlcd_wp_chatbot_dialogflow_agent_language') != '' ? get_option('qlcd_wp_chatbot_dialogflow_agent_language') : 'en')); ?>" placeholder="<?php esc_html_e('DialogFlow Agent Language', 'chatbot'); ?>">
+                                                   value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_dialogflow_agent_language') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_dialogflow_agent_language') : 'en')); ?>" placeholder="<?php esc_html_e('DialogFlow Agent Language', 'chatbot'); ?>">
                   </div>
                 </div>
               </div>
@@ -2192,6 +2206,12 @@ if ( ! function_exists( 'esc_url' ) ) {
                 </div>
             </div>
           </section>
+          <?php
+          /**
+           * Sections from the chatbot module (Voice).
+           */
+          do_action( 'qcld_wpbot_chat/settings_sections' );
+          ?>
 
 
  <section id="section-flip-11"> 

@@ -308,6 +308,10 @@
 			);
 		}
 		if ( confirm ) {
+			// Only documents with a summary feed the business context.
+			const docs = ( view.documents.items || [] ).filter(
+				( d ) => d.summary
+			);
 			return el(
 				'div',
 				{ className: 'qcwc-bc__confirm' },
@@ -324,6 +328,53 @@
 						ai.label
 					)
 				),
+				el(
+					'p',
+					{ className: 'qcwc-bc__help' },
+					__(
+						'Your website is read again first (free, no AI), so the summary follows what your pages and products are about now.',
+						'chatbot'
+					)
+				),
+				docs.length > 0 &&
+					el(
+						'div',
+						{ className: 'qcwc-bc__confirm-docs' },
+						el(
+							'p',
+							null,
+							__(
+								'These documents are included too. Remove any that are out of date before you build:',
+								'chatbot'
+							)
+						),
+						el(
+							'ul',
+							null,
+							docs.map( ( d ) =>
+								el(
+									'li',
+									{ key: d.id },
+									el( 'span', null, d.name ),
+									' ',
+									el(
+										C.Button,
+										{
+											variant: 'link',
+											onClick: () => {
+												setConfirm( false );
+												go( 'documents' );
+											},
+										},
+										__(
+											'Check or remove',
+											'chatbot'
+										)
+									)
+								)
+							)
+						)
+					),
 				el(
 					C.Button,
 					{ variant: 'primary', onClick: build },
@@ -390,6 +441,36 @@
 		}
 		return parts.join( '' );
 	};
+
+	/**
+	 * Notes the AI left for the owner, e.g. the Business Profile describes a
+	 * different business than the website.
+	 *
+	 * @param {Object} props summary.
+	 * @return {Element|null} Notes.
+	 */
+	function Notes( { summary } ) {
+		const notes = ( summary && summary.notes ) || [];
+		if ( ! notes.length ) {
+			return null;
+		}
+		return el(
+			'div',
+			{ className: 'qcwc-bc__notes', role: 'status' },
+			notes.map( ( note, i ) =>
+				el(
+					'p',
+					{ key: i },
+					el( 'span', {
+						className: 'dashicons dashicons-warning',
+						'aria-hidden': true,
+					} ),
+					' ',
+					note
+				)
+			)
+		);
+	}
 
 	/**
 	 * How to start: let AI write the summary from what WPBot already read,
@@ -594,6 +675,7 @@
 					)
 				),
 				el( StartBox, props ),
+				el( Notes, { summary: view.summary } ),
 				view.stale &&
 					view.summary &&
 					el(
@@ -726,6 +808,7 @@
 					'chatbot'
 				),
 			},
+			el( Notes, { summary: buildProps.view.summary } ),
 			! buildProps.view.summary &&
 				buildProps.view.ai.ready &&
 				'' !== readText( buildProps.view ) &&
@@ -1176,6 +1259,7 @@
 			),
 			s.detail &&
 				el( 'p', { className: 'qcwc-bc__source-detail' }, s.detail ),
+			s.updated && el( 'p', { className: 'qcwc-bc__help' }, s.updated ),
 			'ok' !== s.status &&
 				s.adds &&
 				el( 'p', { className: 'qcwc-bc__help' }, s.adds ),
@@ -1235,6 +1319,8 @@
 		const [ showUsed, setShowUsed ] = useState( false );
 		const todo = view.sources.filter( ( s ) => 'ok' !== s.status );
 		const used = view.sources.filter( ( s ) => 'ok' === s.status );
+		// Your website stays in view once read, with "Read my website again".
+		const site = used.find( ( s ) => 'site' === s.id );
 		return el(
 			Card,
 			{
@@ -1268,6 +1354,17 @@
 						)
 					)
 				),
+			site &&
+				el(
+					'ul',
+					{ className: 'qcwc-bc__sources' },
+					el( SourceCard, {
+						s: site,
+						run,
+						busy,
+						can: view.can.use,
+					} )
+				),
 			el(
 				'div',
 				{ className: 'qcwc-bc__used' },
@@ -1284,7 +1381,7 @@
 						)
 					),
 					' ' + used.map( ( s ) => s.label ).join( ', ' ) + ' ',
-					used.length > 0 &&
+					used.some( ( s ) => 'site' !== s.id ) &&
 						el(
 							C.Button,
 							{
@@ -1300,15 +1397,17 @@
 					el(
 						'ul',
 						{ className: 'qcwc-bc__sources' },
-						used.map( ( s ) =>
-							el( SourceCard, {
-								key: s.id,
-								s,
-								run,
-								busy,
-								can: view.can.use,
-							} )
-						)
+						used
+							.filter( ( s ) => 'site' !== s.id )
+							.map( ( s ) =>
+								el( SourceCard, {
+									key: s.id,
+									s,
+									run,
+									busy,
+									can: view.can.use,
+								} )
+							)
 					)
 			),
 			el(

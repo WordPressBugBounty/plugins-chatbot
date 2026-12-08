@@ -74,9 +74,11 @@ final class Window {
 	 * Print the window for a host (filter callback).
 	 *
 	 * @param bool         $printed Whether something already printed it.
-	 * @param array|string $args    context (floating, embedded, full), mode (light or dark, for
-	 *                              [wpbot-page dark_design="true"]), and for embedded windows design
-	 *                              (an available design id) and width (e.g. "400px"); or the context as a string.
+	 * @param array|string $args    context (floating, embedded, full), mode (light, dark or auto, for
+	 *                              [wpbot-page dark_design="true"] or mode="…"), and for embedded windows
+	 *                              design (an available design id), width (e.g. "400px"), height (e.g.
+	 *                              "560px" or "80vh") and fullscreen (true: the page's chat at screen
+	 *                              height, the full layout); or the context as a string.
 	 * @return bool True when the window was printed.
 	 */
 	public static function render( $printed, $args = array() ) {
@@ -85,10 +87,12 @@ final class Window {
 		}
 		$args    = is_array( $args ) ? $args : array( 'context' => (string) $args );
 		$context = isset( $args['context'] ) && in_array( $args['context'], array( 'floating', 'embedded', 'full' ), true ) ? $args['context'] : 'floating';
-		$mode    = isset( $args['mode'] ) && in_array( $args['mode'], array( 'light', 'dark' ), true ) ? $args['mode'] : '';
+		$mode    = isset( $args['mode'] ) && in_array( $args['mode'], array( 'light', 'dark', 'auto' ), true ) ? $args['mode'] : '';
 		$design  = isset( $args['design'] ) && 'embedded' === $context && Window_Designs::available( (string) $args['design'] ) ? (string) $args['design'] : '';
 		$width   = isset( $args['width'] ) && preg_match( '/^\d{2,4}(px|%)$/', (string) $args['width'] ) ? (string) $args['width'] : '';
-		Window_Render::output( $context, $mode, $design, $width );
+		$height  = isset( $args['height'] ) && 'embedded' === $context ? Embed_Shortcode::height( $args['height'] ) : '';
+		$full    = ! empty( $args['fullscreen'] ) && 'embedded' === $context;
+		Window_Render::output( $context, $mode, $design, $width, $height, $full );
 		return true;
 	}
 

@@ -240,6 +240,10 @@
 			if ( 'side' === state.layout ) {
 				html += range( 'sideWidth', T.sideWidth, 'px' ) + flag( 'push' );
 			}
+			if ( 'side' !== state.layout ) {
+				// Desktop only: phones already open the chat full screen.
+				html += flag( 'expand' );
+			}
 			return html + range( 'radius', T.radius, 'px' );
 		},
 		colours: function () {

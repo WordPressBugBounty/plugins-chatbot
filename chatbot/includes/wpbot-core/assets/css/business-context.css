@@ -222,6 +222,42 @@
 	margin: 0 0 10px;
 }
 
+.qcwc-bc__confirm-docs ul {
+	margin: 0 0 12px;
+	padding-left: 18px;
+	list-style: disc;
+}
+
+.qcwc-bc__confirm-docs li {
+	margin: 0 0 4px;
+}
+
+/* Notes the AI left for the owner (the profile or a document disagrees with the website). */
+.qcwc-bc__notes {
+	margin: 12px 0;
+	padding: 10px 14px;
+	border-radius: var(--wpb-radius, 8px);
+	background: var(--wpb-warn-bg, #fdf6e7);
+	color: var(--wpb-warn-text, #7a4a06);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.qcwc-bc__notes p {
+	margin: 0;
+}
+
+.qcwc-bc__notes p + p {
+	margin-top: 6px;
+}
+
+.qcwc-bc__notes .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	vertical-align: -3px;
+}
+
 .qcwc-bc__savebar {
 	position: sticky;
 	bottom: 0;

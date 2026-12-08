@@ -39,6 +39,37 @@ final class Actions {
 	const PREFIX = 'action_';
 
 	/**
+	 * Step type that shows matching products after an Action's final reply (registered by the Pro
+	 * store module).
+	 */
+	const PRODUCT_PICKS = 'product_picks';
+
+	/**
+	 * Whether this site may show matching products after an AI Action (the host says so: WPBot Pro
+	 * Professional and Master; never in WPBot Free or Starter, whose saved settings are ignored).
+	 *
+	 * @return bool
+	 */
+	public static function product_picks_available() {
+		/**
+		 * The host allows "After the reply, show matching products" on AI Actions.
+		 *
+		 * @param bool $available Default false.
+		 */
+		return (bool) apply_filters( 'qcld_wpbot_chat/product_picks_available', false );
+	}
+
+	/**
+	 * Whether an AI Action (form) shows matching products after its final reply.
+	 *
+	 * @param array $form Form.
+	 * @return bool
+	 */
+	public static function product_picks_on( array $form ) {
+		return ! empty( $form['products'] ) && is_array( $form['products'] ) && ! empty( $form['products']['on'] ) && self::product_picks_available();
+	}
+
+	/**
 	 * Every Action available now.
 	 *
 	 * @return array[]
@@ -51,7 +82,16 @@ final class Actions {
 			if ( '' === $id ) {
 				$id = substr( md5( $title ), 0, 8 );
 			}
-			$steps = array( array( 'type' => 'save_entry' ) );
+			$steps = array();
+			if ( self::product_picks_on( $form ) ) {
+				// Matching products after the final reply (owner, 4 December 2026): chosen just before
+				// the entry is saved, so the entry and the admin email list the products shown.
+				$steps[] = array(
+					'type'     => self::PRODUCT_PICKS,
+					'products' => (array) $form['products'],
+				);
+			}
+			$steps[] = array( 'type' => 'save_entry' );
 			if ( ! empty( $form['webhook_url'] ) ) {
 				$steps[] = array(
 					'type' => 'webhook',
@@ -226,6 +266,37 @@ final class Actions {
 	}
 
 	/**
+	 * The matching products for an AI Action written without tool calling (the model wrote the answers
+	 * as text; Ai_Forms saves them next): the product picks step runs before the entry is saved, as
+	 * it does on the tool path. Empty when the action shows no products.
+	 *
+	 * @param array   $form    The form the model wrote: form_title, data.
+	 * @param Message $message Message.
+	 * @return array Step result: ok, result, cards, data.
+	 */
+	public static function picks_for_form( array $form, Message $message ) {
+		$title = isset( $form['form_title'] ) ? sanitize_text_field( (string) $form['form_title'] ) : '';
+		$types = self::types();
+		if ( '' === $title || empty( $form['data'] ) || ! isset( $types[ self::PRODUCT_PICKS ] ) || ! is_callable( $types[ self::PRODUCT_PICKS ] ) ) {
+			return array();
+		}
+		foreach ( self::all() as $action ) {
+			if ( strtolower( (string) $action['name'] ) !== strtolower( $title ) ) {
+				continue;
+			}
+			foreach ( (array) $action['steps'] as $step ) {
+				if ( isset( $step['type'] ) && self::PRODUCT_PICKS === $step['type'] ) {
+					$step['entry'] = 0;
+					$data          = isset( $form['data'] ) && is_array( $form['data'] ) ? $form['data'] : array();
+					$done          = call_user_func( $types[ self::PRODUCT_PICKS ], $action, $data, $message, $step );
+					return is_array( $done ) ? $done : array();
+				}
+			}
+		}
+		return array();
+	}
+
+	/**
 	 * Run an Action's steps for a tool call. Returns the tool result the AI reads.
 	 *
 	 * @param string  $tool      Tool name.
@@ -282,12 +353,17 @@ final class Actions {
 		$ok      = true;
 		$results = array();
 		$cards   = array();
+		$extra   = array();
 		foreach ( (array) $action['steps'] as $step ) {
 			$type = isset( $step['type'] ) ? (string) $step['type'] : '';
 			if ( ! isset( $types[ $type ] ) || ! is_callable( $types[ $type ] ) ) {
 				continue;
 			}
-			$done = call_user_func( $types[ $type ], $action, $data, $message, $step );
+			// Steps after the entry know it (product picks record what was shown), and every step sees
+			// the data earlier steps returned (the webhook sends the products shown).
+			$step['entry'] = $entry;
+			$step['extra'] = $extra;
+			$done          = call_user_func( $types[ $type ], $action, $data, $message, $step );
 			if ( 'save_entry' === $type ) {
 				$entry = (int) $done;
 				$ok    = $ok && $entry > 0;
@@ -300,10 +376,18 @@ final class Actions {
 				if ( ! empty( $done['cards'] ) && is_array( $done['cards'] ) ) {
 					$cards = array_merge( $cards, $done['cards'] );
 				}
+				if ( ! empty( $done['data'] ) && is_array( $done['data'] ) ) {
+					// Reply data for the widget (for example the products shown and the refine button).
+					$extra = array_merge( $extra, $done['data'] );
+				}
 			} else {
 				$ok = $ok && false !== $done;
 			}
 		}//end foreach
+		if ( $ok ) {
+			// The products the visitor saw become a note on their lead (User Data and Sessions).
+			self::note_products( $data, $extra );
+		}
 		$reply = $ok ? self::reply_rule( $action ) : '';
 		if ( $results ) {
 			$text = implode( "\n\n", $results ) . ( '' !== $reply ? "\n\n" . $reply : '' );
@@ -315,6 +399,7 @@ final class Actions {
 		$outcome          = self::outcome( $ok, $text, $action );
 		$outcome['entry'] = $entry;
 		$outcome['cards'] = array_slice( $cards, 0, 6 );
+		$outcome['data']  = $extra;
 		/**
 		 * An Action ran.
 		 *
@@ -426,19 +511,72 @@ final class Actions {
 			array(
 				'timeout' => 10,
 				'headers' => array( 'Content-Type' => 'application/json' ),
-				'body'    => wp_json_encode(
-					array(
-						'action'  => (string) $action['name'],
-						'data'    => $data,
-						'site'    => home_url( '/' ),
-						'page'    => $message->page_url,
-						'sent_at' => gmdate( 'c' ),
-					)
-				),
+				'body'    => wp_json_encode( self::webhook_body( $action, $data, $message, $step ) ),
 			)
 		);
 		$code     = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
 		return $code >= 200 && $code < 300;
+	}
+
+	/**
+	 * The JSON the webhook step sends: action, data, site, page, sent_at, and `products_shown` (id,
+	 * title, url, price) when an earlier step showed products.
+	 *
+	 * @param array   $action  Action.
+	 * @param array   $data    Answers.
+	 * @param Message $message Message.
+	 * @param array   $step    Step (extra: data earlier steps returned).
+	 * @return array
+	 */
+	public static function webhook_body( array $action, array $data, Message $message, array $step = array() ) {
+		$body     = array(
+			'action'  => (string) $action['name'],
+			'data'    => $data,
+			'site'    => home_url( '/' ),
+			'page'    => $message->page_url,
+			'sent_at' => gmdate( 'c' ),
+		);
+		$products = self::products_shown( isset( $step['extra'] ) && is_array( $step['extra'] ) ? $step['extra'] : array() );
+		if ( $products ) {
+			$body['products_shown'] = $products;
+		}
+		/**
+		 * The JSON body an Action's webhook step sends.
+		 *
+		 * @param array  $body   action, data, site, page, sent_at, and products_shown when products were shown.
+		 * @param array  $action Action.
+		 * @param array  $data   Answers.
+		 */
+		$body = apply_filters( 'qcld_wpbot_chat/action_webhook_body', $body, $action, $data );
+		return is_array( $body ) ? $body : array();
+	}
+
+	/**
+	 * The products an earlier step showed (step data `products_shown`), cleaned: id (int), title,
+	 * url, price. Empty when none.
+	 *
+	 * @param array $extra Data earlier steps returned.
+	 * @return array[]
+	 */
+	public static function products_shown( array $extra ) {
+		return isset( $extra['products_shown'] ) ? \QuantumCloud\Chatbot\Leads\Lead_Records::clean_products( $extra['products_shown'] ) : array();
+	}
+
+	/**
+	 * Write the products shown as a note on the visitor's lead (the email in the answers), for both
+	 * the tool path and the text path (Ai_Step after Ai_Forms::save()).
+	 *
+	 * @param array $data  Answers.
+	 * @param array $extra Step data (products_shown).
+	 * @return bool Whether a note was written.
+	 */
+	public static function note_products( array $data, array $extra ) {
+		$products = self::products_shown( $extra );
+		if ( ! $products ) {
+			return false;
+		}
+		$person = Ai_Forms::lead_from_fields( Ai_Forms::clean_fields( $data ) );
+		return '' !== $person['email'] && \QuantumCloud\Chatbot\Leads\Lead_Records::add_products_note( $person['email'], $products );
 	}
 
 	/**

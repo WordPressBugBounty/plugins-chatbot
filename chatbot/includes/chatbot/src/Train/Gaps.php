@@ -291,8 +291,9 @@ final class Gaps {
 	 * @return bool|\WP_Error
 	 */
 	public static function answer( $id, $answer ) {
-		$gap    = self::get( $id );
-		$answer = trim( sanitize_textarea_field( (string) $answer ) );
+		$gap = self::get( $id );
+		// Safe HTML from the visual editor (Markdown from agents and older screens is converted).
+		$answer = \QuantumCloud\Chatbot\Text\Owner_Text::clean( (string) $answer );
 		if ( ! $gap ) {
 			return new \WP_Error( 'qcld_wpbot_chat_gap', __( 'This question is no longer in the list.', 'chatbot' ) );
 		}
@@ -307,7 +308,7 @@ final class Gaps {
 		 * The owner answered a knowledge gap.
 		 *
 		 * @param array  $gap    Gap row.
-		 * @param string $answer Answer.
+		 * @param string $answer Answer (safe HTML since 0.74.0).
 		 */
 		do_action( 'qcld_wpbot_chat/gap_answered', $gap, $answer );
 		return true;
@@ -363,8 +364,9 @@ final class Gaps {
 			'id'       => (string) (int) $gap['id'],
 			'title'    => (string) $gap['question'],
 			'url'      => '',
-			// The owner's own words: the AI keeps them and their paragraphs (support, 30 November 2026).
-			'content'  => 'Question: ' . $gap['question'] . "\n\n" . self::ANSWER_LABEL . "\n" . $gap['answer'],
+			// The owner's own words: the AI keeps them and their paragraphs (support, 30 November 2026),
+			// as Markdown, which the AI reads and repeats (answers are saved as HTML since 0.74.0).
+			'content'  => 'Question: ' . $gap['question'] . "\n\n" . self::ANSWER_LABEL . "\n" . \QuantumCloud\Chatbot\Text\Owner_Text::markdown( (string) $gap['answer'] ),
 			'language' => isset( $gap['language'] ) ? (string) $gap['language'] : '',
 		);
 	}

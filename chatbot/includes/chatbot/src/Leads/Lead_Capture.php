@@ -79,7 +79,7 @@ final class Lead_Capture {
 				'email' => is_email( $current->user_email ) ? (string) $current->user_email : '',
 			);
 		}
-		$page_id = (int) get_queried_object_id();
+		$page_id = function_exists( 'get_queried_object_id' ) ? (int) get_queried_object_id() : 0;
 		$pages   = '' !== $s['form_pages'] ? array_map( 'intval', explode( ',', $s['form_pages'] ) ) : array();
 		$form_on = 'before_chat' === $s['ask_when'] && ( ! $pages || in_array( $page_id, $pages, true ) );
 		return array(
@@ -97,6 +97,8 @@ final class Lead_Capture {
 				'coupon'         => ( $s['coupon'] && '' !== trim( $s['coupon_code'] ) ) ? 1 : 0,
 				'couponDelivery' => $s['coupon_delivery'],
 				'formRequires'   => $s['form_requires'],
+				'formSkip'       => (int) $s['form_skip'],
+				'formStyle'      => $s['form_style'],
 				'consent'        => (int) $s['consent'],
 				'verify'         => $s['verify_code'],
 				'declineDays'    => (int) $s['decline_days'],
@@ -107,8 +109,87 @@ final class Lead_Capture {
 			),
 			'user'       => $user,
 			'texts'      => self::texts( $s ),
+			// The welcome looks offer the start menu's first items as topics (owner, 6 December 2026).
+			'topics'     => $form_on && in_array( $s['form_style'], array( 'pass', 'departures', 'ticket' ), true ) ? self::topics() : array(),
 			// Only in "show the code" mode; emailed codes never reach the page.
 			'couponCode' => ( $s['coupon'] && 'show' === $s['coupon_delivery'] ) ? trim( $s['coupon_code'] ) : '',
+		);
+	}
+
+	/**
+	 * The start menu's first labels, for the welcome looks of the form before the chat.
+	 *
+	 * @return string[]
+	 */
+	public static function topics() {
+		if ( ! class_exists( '\\QuantumCloud\\Chatbot\\Menu\\Menu_Items' ) ) {
+			return array();
+		}
+		$locale = \QuantumCloud\Chatbot\Settings\Options::locale();
+		$items  = (array) apply_filters( 'qcld_wpbot_chat/menu_items_shown', \QuantumCloud\Chatbot\Menu\Menu_Items::ordered( $locale ), $locale );
+		$labels = array();
+		foreach ( $items as $item ) {
+			if ( ! is_array( $item ) || ! \QuantumCloud\Chatbot\Menu\Menu_Items::available( $item ) ) {
+				continue;
+			}
+			$label = trim( wp_strip_all_tags( \QuantumCloud\Chatbot\Menu\Menu_Items::label( $item, $locale ) ) );
+			if ( '' !== $label && ! in_array( $label, $labels, true ) ) {
+				$labels[] = $label;
+			}
+			if ( count( $labels ) >= 4 ) {
+				break;
+			}
+		}
+		/**
+		 * The topics the welcome looks of the form before the chat offer (start menu labels).
+		 *
+		 * @param string[] $labels Labels.
+		 */
+		return array_values( array_map( 'strval', (array) apply_filters( 'qcld_wpbot_chat/lead_form_topics', $labels ) ) );
+	}
+
+	/**
+	 * The texts of the form's looks (owner, 6 December 2026), also used by the admin preview. The
+	 * welcome looks use their own headings unless the site wrote a title or text of its own.
+	 *
+	 * @return array
+	 */
+	public static function style_texts() {
+		return array(
+			'welcomeHi'         => __( 'Hi there 👋', 'chatbot' ),
+			'welcomeHelp'       => __( 'How can we help?', 'chatbot' ),
+			'welcomeWhere'      => __( 'Where to today?', 'chatbot' ),
+			'welcomeText'       => __( 'We reply here and by email.', 'chatbot' ),
+			'startConversation' => __( 'Start a conversation', 'chatbot' ),
+			'chatPass'          => __( 'Chat pass', 'chatbot' ),
+			'from'              => __( 'From', 'chatbot' ),
+			'you'               => __( 'You', 'chatbot' ),
+			'to'                => __( 'To', 'chatbot' ),
+			'board'             => __( 'Board the chat', 'chatbot' ),
+			'printPass'         => __( 'Print pass', 'chatbot' ),
+			'getPass'           => __( 'Get your chat pass', 'chatbot' ),
+			'addName'           => __( '+ Add your name', 'chatbot' ),
+			'destinations'      => __( 'Popular destinations', 'chatbot' ),
+			'topics'            => __( 'Popular topics', 'chatbot' ),
+			'admitOne'          => __( 'Admit one', 'chatbot' ),
+			'depGate'           => __( 'Gate 1 · Live chat', 'chatbot' ),
+			/* translators: %s: the chatbot's or the site's name. */
+			'depTitle'          => __( 'Departures from %s', 'chatbot' ),
+			'depNow'            => __( 'Now', 'chatbot' ),
+			'depBoarding'       => __( 'Boarding', 'chatbot' ),
+			'depOnTime'         => __( 'On time', 'chatbot' ),
+			/* translators: %s: a time, like 14:05. */
+			'boarded'           => __( 'Boarded %s', 'chatbot' ),
+			'sheetTitle'        => __( 'Where can we reach you?', 'chatbot' ),
+			'sheetText'         => __( 'So we can reply if you leave the page.', 'chatbot' ),
+			'notNow'            => __( 'Not now', 'chatbot' ),
+			'helloTitle'        => __( 'Hi there! 👋', 'chatbot' ),
+			/* translators: %s: the visitor's first name. */
+			'helloNamed'        => __( 'Hi %s! 👋', 'chatbot' ),
+			'helloText'         => __( 'Nice to meet you. Where can we reach you?', 'chatbot' ),
+			'looksGood'         => __( 'Looks good, we can reach you there.', 'chatbot' ),
+			/* translators: %s: the chatbot's name. */
+			'helloStart'        => __( 'Start chatting with %s', 'chatbot' ),
 		);
 	}
 
@@ -158,8 +239,13 @@ final class Lead_Capture {
 			'formTitle'     => '' !== trim( $s['form_title'] ) ? $s['form_title'] : __( 'Before we start', 'chatbot' ),
 			'formText'      => '' !== trim( $s['form_text'] ) ? $s['form_text'] : __( 'Tell us who you are, so we can follow up if we get cut off.', 'chatbot' ),
 			'startChat'     => __( 'Start chat', 'chatbot' ),
+			'nameLabel'     => __( 'Name', 'chatbot' ),
+			'nameOptLabel'  => __( 'Name (optional)', 'chatbot' ),
+			'emailLabel'    => __( 'Email', 'chatbot' ),
+			'formLocked'    => __( 'Add your email to start...', 'chatbot' ),
 			'preferNot'     => __( 'Prefer not to share?', 'chatbot' ),
 			'contactUs'     => __( 'Contact us', 'chatbot' ),
+			'justChat'      => __( 'No thanks, just chat', 'chatbot' ),
 			'contactUrl'    => (string) $s['form_contact_url'],
 			/* translators: %s: the visitor's name and email. */
 			'chattingAs'    => __( 'Chatting as %s', 'chatbot' ),
@@ -172,7 +258,10 @@ final class Lead_Capture {
 			'error'         => __( 'Something went wrong. Please try again.', 'chatbot' ),
 			'required'      => __( 'Please fill this in.', 'chatbot' ),
 			'site'          => $site,
-		);
+			'formTitleOwn'  => trim( (string) $s['form_title'] ),
+			'formTextOwn'   => trim( (string) $s['form_text'] ),
+			'formReply'     => trim( (string) $s['form_reply'] ),
+		) + self::style_texts();
 		/**
 		 * Filters the lead capture texts shown in the chat.
 		 *

@@ -806,7 +806,8 @@ final class Changes {
 				'gap_id'  => $id,
 				'status'  => $before ? (string) $before['status'] : 'open',
 				'answer'  => $before ? (string) $before['answer'] : '',
-				'applied' => trim( sanitize_textarea_field( isset( $input['answer'] ) ? (string) $input['answer'] : '' ) ),
+				// As Gaps::answer() stored it (safe HTML since 0.74.0).
+				'applied' => \QuantumCloud\Chatbot\Text\Owner_Text::clean( isset( $input['answer'] ) ? (string) $input['answer'] : '' ),
 			),
 		);
 	}
@@ -820,7 +821,9 @@ final class Changes {
 	public static function undo_answer_gap( array $undo ) {
 		$id      = isset( $undo['gap_id'] ) ? (int) $undo['gap_id'] : 0;
 		$current = Gaps::get( $id );
-		if ( isset( $undo['applied'] ) && ( ! $current || 'answered' !== $current['status'] || (string) $current['answer'] !== (string) $undo['applied'] ) ) {
+		// Changes applied before 0.74.0 kept the answer as plain text: compare both as cleaned HTML.
+		$same = $current && \QuantumCloud\Chatbot\Text\Owner_Text::clean( (string) $current['answer'] ) === \QuantumCloud\Chatbot\Text\Owner_Text::clean( isset( $undo['applied'] ) ? (string) $undo['applied'] : '' );
+		if ( isset( $undo['applied'] ) && ( ! $current || 'answered' !== $current['status'] || ! $same ) ) {
 			// Someone answered or changed the gap after this change: undoing would overwrite their work.
 			return new \WP_Error( 'qcld_wpbot_chat_change_stale', __( 'This question was changed after this answer, so it cannot be undone from here.', 'chatbot' ) );
 		}

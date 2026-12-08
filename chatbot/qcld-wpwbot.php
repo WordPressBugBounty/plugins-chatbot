@@ -4,7 +4,7 @@
  * Plugin URI: https://www.wpbot.pro/
  * Description: ChatBot is a native WordPress ChatBot plugin to provide live chat support and lead generation
  * Donate link: https://www.wpbot.pro/
- * Version: 9.8
+ * Version: 9.9
  * @author    QuantumCloud
  * Author: ChatBot for WordPress - WPBot
  * Author URI: https://www.wpbot.pro/
@@ -49,7 +49,7 @@ if ( isset($_REQUEST['action']) ) {
 }
 
 if ( ! defined( 'QCLD_wpCHATBOT_VERSION' ) ) {
-    define('QCLD_wpCHATBOT_VERSION', '9.8');
+    define('QCLD_wpCHATBOT_VERSION', '9.9');
 }
 if ( ! defined( 'QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION' ) ) {
     define('QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION', 2.2);
@@ -263,9 +263,9 @@ class qcld_wb_Chatbot_free
         add_filter( 'qcld_wpbot_chat/wp_menu_items', '__return_false' );
         add_action( 'qcld_wpbot_chat/admin_page_header', array( $this, 'render_unified_header' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_module_page_styles' ) );
-        // AI Settings (chatbot module, round R2): the header, the AI Wizard and the knowledge base screens.
+        // AI Settings (chatbot module, round R2): the header and the knowledge base screens. The AI setup
+        // wizard is the chatbot module's own (Admin\Ai_Wizard, owner, 4 December 2026).
         add_action( 'qcld_wpbot_chat/ai_settings_header', array( $this, 'ai_settings_header' ) );
-        add_action( 'qcld_wpbot_chat/ai_settings_wizard', array( $this, 'ai_settings_wizard' ) );
         add_action( 'qcld_wpbot_chat/ai_settings_knowledge', array( $this, 'ai_settings_knowledge' ) );
         add_action( 'qcld_wpbot_chat/ai_settings_known', array( $this, 'ai_settings_known' ) );
         
@@ -531,16 +531,6 @@ class qcld_wb_Chatbot_free
 	 */
 	public function ai_settings_header() {
 		$this->render_unified_header( 'wpbot_openAi', false );
-	}
-
-	/**
-	 * The AI Wizard on AI Settings; it opens by itself while no AI provider is on.
-	 *
-	 * @return void
-	 */
-	public function ai_settings_wizard() {
-		$show_wizard_automatically = class_exists( '\\QuantumCloud\\Chatbot\\Ai\\Provider_Settings' ) && '' === \QuantumCloud\Chatbot\Ai\Provider_Settings::answering_provider();
-		require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/admin/templates/wizard-popup.php';
 	}
 
 	/**
@@ -1146,11 +1136,11 @@ class qcld_wb_Chatbot_free
             'no' => str_replace('\\', '',get_option('qlcd_wp_chatbot_no')),
             'or' => str_replace('\\', '',get_option('qlcd_wp_chatbot_or')),
             'host' => str_replace('\\', '',get_option('qlcd_wp_chatbot_host')),
-            'agent' => str_replace(['\\','<','>'], '',esc_html(is_array(maybe_unserialize(get_option('qlcd_wp_chatbot_agent'))) ? current(maybe_unserialize(get_option('qlcd_wp_chatbot_agent'))) : get_option('qlcd_wp_chatbot_agent'))),
+            'agent' => str_replace(['\\','<','>'], '',esc_html(qcld_wpbot_free_plain_text(get_option('qlcd_wp_chatbot_agent')))),
             'agent_image' => get_option('wp_chatbot_agent_image'),
             // The agent image chosen in Icons & Themes (it used to depend on the chat icon's custom path option).
             'agent_image_path' => esc_url( $this->qcld_wb_chatbot_agent_icon() ),
-            'shopper_demo_name' => str_replace('\\', '', is_array(maybe_unserialize(get_option('qlcd_wp_chatbot_shopper_demo_name'))) ? current(maybe_unserialize(get_option('qlcd_wp_chatbot_shopper_demo_name'))) : get_option('qlcd_wp_chatbot_shopper_demo_name')),
+            'shopper_demo_name' => str_replace('\\', '', qcld_wpbot_free_plain_text(get_option('qlcd_wp_chatbot_shopper_demo_name'))),
             'agent_join' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_agent_join'))),
             'welcome' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_welcome'))),
             'welcome_back' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_welcome_back'))),
@@ -1205,7 +1195,8 @@ class qcld_wb_Chatbot_free
             'asking_phone' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_asking_phone'))),
             'thank_for_phone' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_thank_for_phone'))),
             'support_query' => ((gettype(get_option('support_query')) == 'string') ? $this->qcld_wb_chatbot_str_replace(maybe_unserialize( get_option('support_query'))) : $this->qcld_wb_chatbot_str_replace(( get_option('support_query')))),
-            'support_ans' => (gettype(get_option('support_ans')) == 'string') ? $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('support_ans'))) : $this->qcld_wb_chatbot_str_replace((get_option('support_ans'))),
+            // FAQ answers as written in the editor: paragraphs, line breaks and lists (support ticket 6515).
+            'support_ans' => qcld_wpbot_free_owner_html( (gettype(get_option('support_ans')) == 'string') ? $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('support_ans'))) : $this->qcld_wb_chatbot_str_replace((get_option('support_ans'))) ),
             'notification_interval' => get_option('qlcd_wp_chatbot_notification_interval'),
             'notifications' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_notifications'))),
             'order_welcome' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_order_welcome'))),
@@ -1408,6 +1399,8 @@ class qcld_wb_Chatbot_free
 
         wp_register_script('qcld-wp-chatbot-front-js', plugins_url(basename(plugin_dir_path(__FILE__)) . '/' . qcld_wpbot_min_asset('js/qcld-wp-chatbot-front.js'), basename(__FILE__)), array('jquery', 'qcld-wp-chatbot-jquery-cookie', 'qcld-weave-loader'), qcld_wpbot_asset_ver('js/qcld-wp-chatbot-front.js'), true);
         wp_enqueue_script('qcld-wp-chatbot-front-js');
+        // Texts WPBot Pro saved per language: one language's value (owner, 4 December 2026).
+        $wp_chatbot_obj = qcld_wpbot_free_locale_settings( $wp_chatbot_obj );
         wp_localize_script('qcld-wp-chatbot-front-js', 'wp_chatbot_obj', $wp_chatbot_obj);
         //wp_register_script('qcld-wp-chatbot-frontend', plugins_url(basename(plugin_dir_path(__FILE__)) . '/js/qcld-wp-chatbot-frontend.js', basename(__FILE__)), array('jquery','qcld-wp-chatbot-jquery-cookie'), QCLD_wpCHATBOT_VERSION, true);
         //wp_enqueue_script('qcld-wp-chatbot-frontend');
@@ -1698,6 +1691,8 @@ class qcld_wb_Chatbot_free
             'li' => array(),
             'strong' => array(),
         );
+        // A text WPBot Pro saved per language: this language's value (or list).
+        $messages = qcld_wpbot_free_locale_text( $messages );
         $refined_mesgses=array();
         if(!empty($messages) && is_array($messages)){
             foreach ($messages as $message){
@@ -2766,7 +2761,8 @@ class qcld_wb_Chatbot_free
                 $clean_support_ans = [];
                 if(!empty($support_query)){
                     foreach($support_ans as $key => $val) {
-                        $clean_support_ans[wp_kses($key,$allowed_html)] = wp_kses($val,$allowed_html);
+                        // Paragraphs, lists and links from the editor are kept (support ticket 6515).
+                        $clean_support_ans[wp_kses($key,$allowed_html)] = ( method_exists( '\QuantumCloud\Chatbot\Text\Owner_Text', 'faq_html' ) ? \QuantumCloud\Chatbot\Text\Owner_Text::faq_html( (string) $val ) : ( class_exists( '\QuantumCloud\Chatbot\Text\Owner_Text' ) ? \QuantumCloud\Chatbot\Text\Owner_Text::clean( (string) $val ) : wp_kses($val,$allowed_html) ) ); // FAQ answers keep their pictures.
                     }
                 }
                 qcld_wpbot_free_save_option('support_ans', (maybe_serialize($clean_support_ans)));
@@ -3254,6 +3250,8 @@ if( !function_exists('qcld_wb_chatboot_defualt_options') ){
 function qcld_wb_chatboot_defualt_options(){
 	
 	global $wpdb;
+	// A first install: no chat text and no Back to Start choice saved yet (every activation stores the texts).
+	$qcld_first_install = false === get_option( 'qlcd_wp_chatbot_back_to_start' ) && false === get_option( 'disable_back_to_start_menu' );
 	$collate = '';
 	
 	if ( $wpdb->has_cap( 'collation' ) ) {
@@ -4041,6 +4039,12 @@ function qcld_wb_chatboot_defualt_options(){
    // if(!get_option('skip_wp_greetings')) {
         add_option( 'skip_wp_greetings', '' ); // Never reset the owner's choice on reactivation (bug 7).
     //}
+    // A new WPBot Free site: no Back to Start button after answers (owner, 7 December 2026). WPBot
+    // Free's chat script reads only this checkbox ("Disable Back to Action Start Menu"); the typed
+    // start keyword still brings the menu. Existing sites keep their choice.
+    if ( $qcld_first_install ) {
+        update_option( 'disable_back_to_start_menu', '1' );
+    }
     set_transient( 'qcld_bot_clear_cache', 1, DAY_IN_SECONDS );
 }
 }
@@ -4643,6 +4647,10 @@ function wpbot_openAi_setting_func (){
     if ( class_exists( '\\QuantumCloud\\Chatbot\\Admin\\Ai_Settings_Page' ) ) {
         // Roles allowed on WPBot > Permissions pass the module's manage_options check while it is drawn.
         if ( class_exists( 'QCLD_WPBot_AI_Settings_Access' ) ) {
+            // No AI setup wizard for them (it saves keys): the wizard and its button are taken off.
+            if ( method_exists( 'QCLD_WPBot_AI_Settings_Access', 'is_limited_user' ) && QCLD_WPBot_AI_Settings_Access::is_limited_user() ) {
+                remove_action( 'qcld_wpbot_chat/ai_settings_wizard', array( 'QuantumCloud\\Chatbot\\Admin\\Ai_Wizard', 'render' ) );
+            }
             QCLD_WPBot_AI_Settings_Access::render( array( '\\QuantumCloud\\Chatbot\\Admin\\Ai_Settings_Page', 'render' ) );
             return;
         }

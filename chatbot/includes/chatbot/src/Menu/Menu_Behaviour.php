@@ -10,8 +10,9 @@
  * Old options:
  * - When the chat opens: skip_wp_greetings, skip_wp_greetings_donot_show_menu,
  *   skip_wp_greetings_trigger_intent, show_menu_after_greetings, qcld_disable_beginning_start_menu.
- * - After each answer: qcld_disable_repited_startmenu (nothing; wins over the next one),
- *   wpbot_disable_repeatative (a Back to Start button), and Context Aware's "Buttons after answers".
+ * - After each answer: Context Aware's "Buttons after answers" (related buttons; with
+ *   qcld_disable_repited_startmenu as well, nothing when none fit), qcld_disable_repited_startmenu
+ *   (nothing; wins over the next one) and wpbot_disable_repeatative (a Back to Start button).
  *
  * @package wpbot-chatbot
  */
@@ -82,19 +83,26 @@ final class Menu_Behaviour {
 	 * `related` keeps the whole menu for answers that have no related buttons.
 	 */
 	const AFTER_ANSWER = array(
-		'related' => array(
+		'related'      => array(
 			'qcld_disable_repited_startmenu' => '',
 			'wpbot_disable_repeatative'      => '',
 		),
-		'menu'    => array(
+		'menu'         => array(
 			'qcld_disable_repited_startmenu' => '',
 			'wpbot_disable_repeatative'      => '',
 		),
-		'back'    => array(
+		'back'         => array(
 			'qcld_disable_repited_startmenu' => '',
 			'wpbot_disable_repeatative'      => '1',
 		),
-		'nothing' => array(
+		// Related buttons, and nothing when none fit: Context Aware's buttons do not read
+		// "no repeated menu", so the chat shows them and skips the menu and Back to Start (owner,
+		// 6 December 2026: the default for new sites).
+		'related_only' => array(
+			'qcld_disable_repited_startmenu' => '1',
+			'wpbot_disable_repeatative'      => '',
+		),
+		'nothing'      => array(
 			'qcld_disable_repited_startmenu' => '1',
 			'wpbot_disable_repeatative'      => '',
 		),
@@ -165,13 +173,13 @@ final class Menu_Behaviour {
 			$on_open = $get( 'show_menu_after_greetings' ) && ! $no_menu ? 'name_menu' : 'name_only';
 		}
 
-		// Context Aware's buttons after answers win over the Back to Start switch: the chat shows them
-		// (and skips the start menu) whenever they are on. A new Pro site has both on, and Behaviour said
-		// "Only a Back to Start button" (lead capture plan, bug 13).
-		if ( $get( 'qcld_disable_repited_startmenu' ) ) {
+		// Context Aware's buttons after answers win over the Back to Start switch and over "no repeated
+		// menu": the chat shows them whenever they are on (lead capture plan, bug 13). With "no repeated
+		// menu" as well, an answer without related buttons is followed by nothing (owner, 6 December 2026).
+		if ( ! empty( $options['context_after_answers'] ) ) {
+			$after = $get( 'qcld_disable_repited_startmenu' ) ? 'related_only' : 'related';
+		} elseif ( $get( 'qcld_disable_repited_startmenu' ) ) {
 			$after = 'nothing';
-		} elseif ( ! empty( $options['context_after_answers'] ) ) {
-			$after = 'related';
 		} elseif ( $get( 'wpbot_disable_repeatative' ) ) {
 			$after = 'back';
 		} else {
@@ -218,8 +226,8 @@ final class Menu_Behaviour {
 		$current = self::current();
 		$on_open = isset( $posted['on_open'] ) ? sanitize_key( (string) $posted['on_open'] ) : $current['on_open'];
 		$after   = isset( $posted['after_answer'] ) ? sanitize_key( (string) $posted['after_answer'] ) : $current['after_answer'];
-		if ( 'related' === $after && ! self::related_available() ) {
-			$after = 'menu';
+		if ( self::is_related( $after ) && ! self::related_available() ) {
+			$after = 'related_only' === $after ? 'nothing' : 'menu';
 		}
 		// An unchanged answer keeps the stored options as they are (no rewrite of an old combination).
 		$changed_open  = $on_open !== $current['on_open'];
@@ -230,10 +238,11 @@ final class Menu_Behaviour {
 				update_option( $name, $value );
 			}
 		}
-		if ( $changed_after && ( 'related' === $after || 'related' === $current['after_answer'] ) ) {
+		// Only one thing follows an answer: related buttons are on for the two related answers only.
+		if ( $changed_after && ( self::is_related( $after ) || self::is_related( $current['after_answer'] ) ) ) {
 			$context = get_option( Menu_Matcher::SETTINGS, array() );
 			$context = is_array( $context ) ? $context : array();
-			if ( 'related' === $after ) {
+			if ( self::is_related( $after ) ) {
 				$context['enabled']       = true;
 				$context['after_answers'] = true;
 			} else {
@@ -243,6 +252,64 @@ final class Menu_Behaviour {
 		}
 		if ( isset( $posted['top_count'] ) ) {
 			update_option( self::TOP_COUNT, max( 2, min( 8, (int) $posted['top_count'] ) ) );
+		}
+	}
+
+	/**
+	 * Whether an answer is one of the two related-buttons answers.
+	 *
+	 * @param string $after_answer Answer.
+	 * @return bool
+	 */
+	public static function is_related( $after_answer ) {
+		return in_array( $after_answer, array( 'related', 'related_only' ), true );
+	}
+
+	/**
+	 * The "After each answer" choices with their labels, for the hosts' settings pages. The related
+	 * answers are left out where Context Aware is not offered, unless one is the saved answer.
+	 *
+	 * @param string $current The saved answer (current()['after_answer']).
+	 * @return array Answer => label.
+	 */
+	public static function after_choices( $current = '' ) {
+		$choices = array(
+			'related_only' => __( 'Related buttons and "More options" (Context Aware); nothing when none fit', 'chatbot' ),
+			'related'      => __( 'Related buttons and "More options" (Context Aware); otherwise the start menu or Back to Start', 'chatbot' ),
+			'menu'         => __( 'The whole start menu again', 'chatbot' ),
+			'back'         => __( 'Only a "Back to Start" button', 'chatbot' ),
+			'nothing'      => __( 'Nothing', 'chatbot' ),
+		);
+		if ( ! self::related_available() ) {
+			foreach ( array( 'related_only', 'related' ) as $key ) {
+				if ( $key !== $current ) {
+					unset( $choices[ $key ] );
+				}
+			}
+		}
+		return $choices;
+	}
+
+	/**
+	 * Help under the "After each answer" choices.
+	 *
+	 * @return string
+	 */
+	public static function after_help() {
+		return __( 'Related buttons show the start menu items that match the question. While the start menu shows as a button bar above the message box, no Back to Start button is added after answers: the bar already offers the menu. Visitors can always type "start" for the menu.', 'chatbot' );
+	}
+
+	/**
+	 * A new site's answer after each answer: related buttons, and nothing when none fit (owner,
+	 * 6 December 2026). Where Context Aware is not offered (WPBot Free) that is nothing; the button
+	 * bar and the typed "start" keyword still bring the menu. Hosts call this once, on a first
+	 * install only; existing sites keep their choice.
+	 *
+	 * @return void
+	 */
+	public static function new_site_defaults() {
+		foreach ( self::AFTER_ANSWER['related_only'] as $name => $value ) {
+			update_option( $name, $value );
 		}
 	}
 

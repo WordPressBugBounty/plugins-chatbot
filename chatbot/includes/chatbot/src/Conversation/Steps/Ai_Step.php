@@ -184,12 +184,19 @@ final class Ai_Step implements Step {
 			'confidence' => $safe['not_sure'] ? 'low' : ( $grounded ? 'high' : 'medium' ),
 		);
 		$own      = $safe['not_sure'] && null === $form['form'] && ! $outcomes && '' === trim( $message->extra( 'ai_action' ) ) ? Safe_Answer::reply_text( (string) $message->language ) : '';
+		$own_html = '';
 		if ( '' !== $own ) {
-			// The owner's own reply instead of the AI's "not sure" words (after them when they were streamed).
-			if ( $streamed && '' !== trim( $form['text'] ) ) {
-				call_user_func( $context->on_text, "\n\n" . $own );
+			// The owner's own reply instead of the AI's "not sure" words (after them when they were
+			// streamed). It is shown as the owner wrote it in the visual editor (support ticket 6515):
+			// as HTML, on one line in a stream (the chat renders the stream as Markdown, where an HTML
+			// block ends at a blank line); the reply's text keeps a Markdown copy for transcripts.
+			$appended = $streamed && '' !== trim( $form['text'] );
+			if ( $appended ) {
+				call_user_func( $context->on_text, "\n\n" . \QuantumCloud\Chatbot\Text\Owner_Text::one_line( $own ) );
+			} else {
+				$own_html = \QuantumCloud\Chatbot\Text\Owner_Text::html( $own );
 			}
-			$form['text']      = Safe_Answer::with_reply( $form['text'], $own, $streamed );
+			$form['text']      = Safe_Answer::with_reply( $form['text'], \QuantumCloud\Chatbot\Text\Owner_Text::markdown( $own ), $streamed );
 			$data['own_reply'] = true;
 		}
 		if ( $safe['not_sure'] ) {
@@ -223,7 +230,19 @@ final class Ai_Step implements Step {
 			}
 		}
 		if ( null !== $form['form'] ) {
+			// Models without tool calling: the matching products are chosen before the entry is saved.
+			$picks              = \QuantumCloud\Chatbot\Actions\Actions::picks_for_form( $form['form'], $message );
 			$data['form_entry'] = Ai_Forms::save( $form['form'], $message->session_id );
+			if ( $data['form_entry'] && ! empty( $picks['data'] ) && is_array( $picks['data'] ) ) {
+				// The products shown become a note on the lead, as on the tool path.
+				\QuantumCloud\Chatbot\Actions\Actions::note_products( isset( $form['form']['data'] ) && is_array( $form['form']['data'] ) ? $form['form']['data'] : array(), $picks['data'] );
+			}
+			if ( ! empty( $picks['cards'] ) ) {
+				$data['cards'] = array_slice( (array) $picks['cards'], 0, 6 );
+			}
+			if ( ! empty( $picks['data'] ) && is_array( $picks['data'] ) ) {
+				$data = array_merge( $picks['data'], $data );
+			}
 			$data['form_title'] = $form['form']['form_title'];
 		}
 		foreach ( $outcomes as $outcome ) {
@@ -237,6 +256,9 @@ final class Ai_Step implements Step {
 			if ( ! empty( $outcome['ok'] ) && ! empty( $outcome['entry'] ) ) {
 				$data['form_entry'] = (int) $outcome['entry'];
 				$data['form_title'] = (string) $outcome['title'];
+			}
+			if ( ! empty( $outcome['data'] ) && is_array( $outcome['data'] ) ) {
+				$data = array_merge( $outcome['data'], $data );
 			}
 		}
 		if ( $outcomes ) {
@@ -264,6 +286,7 @@ final class Ai_Step implements Step {
 			'ai',
 			array(
 				'text' => $form['text'],
+				'html' => $own_html,
 				'data' => $data,
 				'meta' => array(
 					'provider'    => $reply['provider'],

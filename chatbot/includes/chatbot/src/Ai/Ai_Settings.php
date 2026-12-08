@@ -262,14 +262,15 @@ final class Ai_Settings {
 
 	/**
 	 * The system text the AI gets: the prompt with its placeholders filled, then the extra
-	 * instructions.
+	 * instructions, then the tone chosen in the AI setup wizard (Tone).
 	 *
 	 * @param array $set Shared set (default: saved).
 	 * @return string
 	 */
 	public static function system_text( array $set = array() ) {
-		$set = array() === $set ? self::get() : self::clean( $set );
-		return trim( self::fill( self::prompt( $set['system_prompt'] ) ) . ( '' !== $set['instructions'] ? "\n\n" . self::fill( $set['instructions'] ) : '' ) );
+		$set  = array() === $set ? self::get() : self::clean( $set );
+		$tone = Tone::line();
+		return trim( self::fill( self::prompt( $set['system_prompt'] ) ) . ( '' !== $set['instructions'] ? "\n\n" . self::fill( $set['instructions'] ) : '' ) . ( '' !== $tone ? "\n\n" . $tone : '' ) );
 	}
 
 	/**

@@ -28,6 +28,16 @@ final class Lead_Settings {
 	const PRESETS = array( 'answers_first', 'recommended', 'leads_first', 'custom' );
 
 	/**
+	 * Looks of the form before the chat (owner, 6 December 2026).
+	 */
+	const FORM_STYLES = array( 'card', 'sheet', 'hello', 'pass', 'departures', 'ticket' );
+
+	/**
+	 * The look new installations start with.
+	 */
+	const NEW_INSTALL_FORM_STYLE = 'ticket';
+
+	/**
 	 * Values every preset starts from (also "custom" for existing sites: every new ask off).
 	 *
 	 * @var array
@@ -54,6 +64,13 @@ final class Lead_Settings {
 		'form_requires'       => 'valid',
 		'form_pages'          => '',
 		'form_contact_url'    => '',
+		// form_skip: a "No thanks, just chat" button on the form before the chat (off by default; owner, 4 December 2026).
+		'form_skip'           => 0,
+		// form_style: how the form before the chat looks (owner, 6 December 2026). card (the card in the
+		// chat; existing sites) | sheet | hello | pass | departures | ticket (new installs).
+		'form_style'          => 'card',
+		// form_reply: the reply-time line on the welcome styles ("Usually replies in 2 minutes"); empty hides it.
+		'form_reply'          => '',
 		'consent'             => 1,
 		'consent_text'        => '',
 		'verify_code'         => 'off',
@@ -117,7 +134,8 @@ final class Lead_Settings {
 		$preset = get_option( 'qcld_wpbot_chat_new_install', false ) ? 'recommended' : 'custom';
 		update_option( self::PRESET_OPTION, $preset );
 		if ( 'recommended' === $preset && false === get_option( self::OPTION, false ) ) {
-			update_option( self::OPTION, self::preset_values( 'recommended' ) );
+			// New installations start on the Welcome ticket look; existing sites keep the card.
+			update_option( self::OPTION, array_merge( self::preset_values( 'recommended' ), array( 'form_style' => self::NEW_INSTALL_FORM_STYLE ) ) );
 			self::sync_transcript();
 			// WPBot Free turned the greeting's email question on for new installs: Recommended asks later.
 			self::sync_greeting();
@@ -236,6 +254,7 @@ final class Lead_Settings {
 			'coupon_delivery' => array( 'show', 'email' ),
 			'form_requires'   => array( 'any', 'valid', 'code' ),
 			'verify_code'     => array( 'off', 'value', 'all' ),
+			'form_style'      => self::FORM_STYLES,
 		);
 		$ints  = array(
 			'after_answers'    => array( 1, 20 ),
@@ -276,7 +295,7 @@ final class Lead_Settings {
 			$keep = get_option( self::OPTION, array() );
 			$keep = is_array( $keep ) ? $keep : array();
 			// Texts and the coupon code are the owner's own: a preset never clears them.
-			$own = array_intersect_key( $keep, array_flip( array( 'coupon_code', 'coupon_text', 'form_title', 'form_text', 'form_contact_url', 'consent_text', 'form_pages', 'exit_survey', 'exit_question', 'exit_answers', 'exit_followup' ) ) );
+			$own = array_intersect_key( $keep, array_flip( array( 'coupon_code', 'coupon_text', 'form_title', 'form_text', 'form_contact_url', 'form_skip', 'form_style', 'form_reply', 'consent_text', 'form_pages', 'exit_survey', 'exit_question', 'exit_answers', 'exit_followup' ) ) );
 			update_option( self::OPTION, array_merge( self::preset_values( $preset ), $own ) );
 			self::sync_transcript();
 		}

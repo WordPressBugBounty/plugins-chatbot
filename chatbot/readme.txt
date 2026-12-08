@@ -4,7 +4,7 @@ Donate link: https://www.wpbot.pro/
 Tags: chatbot, AI chatbot, AI marketing, SEO analyzer, social media marketing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 9.8
+Stable tag: 9.9
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -271,6 +271,8 @@ WPBot connects to the services below only when you enable them and enter your ow
 
 Site Insight sends nothing outside your site unless you turn on AI summaries: then a short text digest of a visit (pages, clicked elements, frustration signals; no typed values, with emails, phone and card-like numbers removed) goes to the AI provider you choose. Email reports are sent with WordPress's own email function.
 
+Voice is off until you turn it on in AI / Settings > Voice. When a visitor speaks a question, the recording is sent to the AI provider you choose for listening (OpenAI, Google Gemini or Mistral, with your key from AI Settings) to turn it into text, and answers read aloud are sent as text to that provider to make the audio. Endpoints: api.openai.com/v1/audio, generativelanguage.googleapis.com, api.mistral.ai/v1/audio. Recordings are not kept on your site; audio of phrases spoken again and again (such as the greeting) is kept in your uploads folder. With "The visitor's browser" chosen, nothing goes through your site: the visitor's browser uses its own speech service (for example, Chrome sends the audio to Google).
+
 SEO & AI Search connects to outside services only after you connect them, add a key or click a button:
 
 * Google Search Console, Google Analytics and Google sign-in (your own Google Cloud app, read-only access) – search and traffic reports and URL inspection for your property, imported and updated daily once connected. Endpoints: oauth2.googleapis.com, accounts.google.com, searchconsole.googleapis.com, www.googleapis.com, analyticsdata.googleapis.com, analyticsadmin.googleapis.com. https://policies.google.com/terms , https://policies.google.com/privacy , https://developers.google.com/terms
@@ -340,6 +342,17 @@ Some parts of the plugin's features and code were inspired by other people's wor
 24. The Chat window menu.
 
 == Changelog ==
+
+= 9.9 =
+# Added Voice (ChatBot > Voice): visitors can speak their question with the mic in the message box, and replies can be read aloud.
+# Added the chat inside a page or full screen with the [wpbot-page] and [chatbot-widget] shortcodes.
+# Added a new form before the chat: a card in the chat with labelled fields, six styles that match your chat window, and an optional "No thanks, just chat".
+# Added a visual editor (bold, links, lists) for answers you write, such as FAQ and "Reply when the bot isn't sure". FAQ answers keep their pictures.
+# Changed the AI setup wizard: two steps and a test chat.
+# Changed new installs show no Back to Start button after answers. Existing sites keep their setting (Start & greeting > Behaviour).
+# Changed the plugin download is smaller (5.8 MB instead of 10.7 MB): translations are included for the 30 most used languages (others show in English), and AI Writer checklists offer Print instead of Download PDF.
+# Fixed the chat keeps working after WPBot Pro is deactivated, and saving Free settings keeps Pro's texts for each language.
+# Fixed a question typed at the greeting's email step is answered, and a page with the chat inside it no longer jumps to it on load.
 
 = 9.8 =
 # Added Strict rules (AI / Settings > Answers): one rule per line that the AI always follows.

@@ -292,6 +292,8 @@ final class Escalation {
 			// "Leave a message" is the Send us Email flow: not offered when the owner switched it off
 			// (lead capture plan, bug 10).
 			$leave = \QuantumCloud\Chatbot\Settings\Options::on( 'disable_wp_chatbot_feedback' ) ? '' : '<span class="qcld-chatbot-suggest-email">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'leave_message' ) ) . '</span>';
+			// And "Leave a voice message" when voice messages are on (owner, 4 December 2026).
+			$leave .= \QuantumCloud\Chatbot\Voice\Message_Assets::leave_html();
 			return '<div class="qcld-wpbot-live-offer qcld-wpbot-live-offline"><p class="qcld-wpbot-live-offer-title">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_away' ) ) . '</p>' . $leave . '</div>';
 		}
 		return '<div class="qcld-wpbot-live-offer"><p class="qcld-wpbot-live-offer-title">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_offer' ) ) . '</p>'

@@ -319,6 +319,14 @@ final class Ai_Forms {
 			}
 		}
 
+		/**
+		 * Rows added to the admin email of an AI Action entry (the products shown to the visitor).
+		 *
+		 * @param string $rows    Table rows (HTML, escaped).
+		 * @param string $title   Form title.
+		 * @param int    $post_id Entry post id.
+		 */
+		$rows = (string) apply_filters( 'qcld_wpbot_chat/ai_form_email_rows', $rows, $title, (int) $post_id );
 		$send = ! isset( $definition['email'] ) || 1 === (int) $definition['email'];
 		if ( $send ) {
 			$list = isset( $definition['email_addresses'] ) ? trim( (string) $definition['email_addresses'] ) : '';

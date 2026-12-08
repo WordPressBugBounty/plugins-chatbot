@@ -427,7 +427,7 @@ function wp_chatbot_load_footer_html(){
                     <div class="wp-chatbot-notification-agent-profile">
                         <div class="wp-chatbot-notification-widget-avatar" ><img
                                     src="<?php echo esc_url($wp_chatbot_custom_agent_path); ?>" alt=""></div>
-                        <div class="wp-chatbot-notification-welcome"><?php echo wp_kses_post(wpb_randmom_message_handle(maybe_unserialize(get_option('qlcd_wp_chatbot_welcome')))) . ' <strong>' . esc_html(get_option('qlcd_wp_chatbot_host')) . '</strong>'; ?></div>
+                        <div class="wp-chatbot-notification-welcome"><?php echo wp_kses_post(wpb_randmom_message_handle(qcld_wpbot_free_text_option('qlcd_wp_chatbot_welcome'))) . ' <strong>' . esc_html(qcld_wpbot_free_plain_text(get_option('qlcd_wp_chatbot_host'))) . '</strong>'; ?></div>
                     </div>
                     <?php 
 					//update_option('qlcd_wp_chatbot_notifications','Welcome to WpBot');
@@ -1252,7 +1252,12 @@ if ( ! function_exists( 'qcld_wpbot_valid_phone_message' ) ) {
 // Order Status part. removed
 
 function wpb_randmom_message_handle($items){
-    return $items[wp_rand(0, count($items) - 1)];
+    // One text (or one language's text) instead of a list: show it as it is.
+    if ( ! is_array( $items ) ) {
+        return is_scalar( $items ) ? (string) $items : '';
+    }
+    $items = array_values( array_filter( $items, 'is_scalar' ) );
+    return $items ? (string) $items[ wp_rand( 0, count( $items ) - 1 ) ] : '';
 }
 function qcld_wb_chatbot_func_str_replace($messages = array()){
     $refined_mesgses = array();

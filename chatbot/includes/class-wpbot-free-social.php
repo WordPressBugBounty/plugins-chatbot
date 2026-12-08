@@ -45,8 +45,11 @@ if ( ! function_exists( 'qcld_wpbot_free_social_enabled' ) ) {
 		$registry->register(
 			array(
 				'id'          => 'social',
-				'name'        => __( 'Social', 'wpchatbot' ),
-				'description' => __( 'Plan and publish posts to your social accounts. Off: no Social menus or background checks; your posts and accounts are kept.', 'wpchatbot' ),
+				// Plain text here: this runs while plugins load, before translations may load (support
+				// ticket 6541). `labels` translates where the name is shown (Features screen).
+				'name'        => 'Social',
+				'description' => 'Plan and publish posts to your social accounts. Off: no Social menus or background checks; your posts and accounts are kept.',
+				'labels'      => 'qcld_wpbot_free_social_switch_labels',
 				'default'     => true,
 				'path'        => QCLD_WPBOT_FREE_SOCIAL_SWITCH,
 				'order'       => 90,
@@ -54,6 +57,16 @@ if ( ! function_exists( 'qcld_wpbot_free_social_enabled' ) ) {
 		);
 	}
 	add_action( 'qcld_wpbot_chat/register_modules', 'qcld_wpbot_free_social_register_switch' );
+
+	/**
+	 * The Social switch's name and description in the site's language (called after init), in
+	 * WPBot Free's text domain.
+	 *
+	 * @return string[]
+	 */
+	function qcld_wpbot_free_social_switch_labels() {
+		return array( __( 'Social', 'chatbot' ), __( 'Plan and publish posts to your social accounts. Off: no Social menus or background checks; your posts and accounts are kept.', 'chatbot' ) );
+	}
 
 	/**
 	 * Whether Social is switched on.

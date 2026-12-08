@@ -36,7 +36,16 @@ if ( $data['bottom_menu'] && class_exists( '\QuantumCloud\Chatbot\Menu\Menu_Item
 }
 if ( 'embedded' === $data['context'] ) {
 	// On a page ([wpbot-page]): the conversation script's page path looks for this container (the app has its own).
-	echo '<div id="wp-chatbot-shortcode-template-container" class="wp-chatbot-shortcode-template-container chatbot-shortcode-template-01 qcw-page"' . ( ! empty( $data['width'] ) ? ' style="max-width:' . esc_attr( $data['width'] ) . ';margin-inline:auto"' : '' ) . '>';
+	$qcw_style = '';
+	if ( ! empty( $data['width'] ) ) {
+		// !important: themes style this container (one gave it max-width:1140px !important).
+		$qcw_style .= 'max-width:' . $data['width'] . ' !important;margin-inline:auto !important;--qcw-embed-w:' . $data['width'] . ';';
+	}
+	if ( ! empty( $data['height'] ) ) {
+		// This window's height (the shortcode's height="…"), instead of the design's (at most 640px).
+		$qcw_style .= '--qcw-embed-h:' . $data['height'] . ';';
+	}
+	echo '<div id="wp-chatbot-shortcode-template-container" class="wp-chatbot-shortcode-template-container chatbot-shortcode-template-01 qcw-page' . ( ! empty( $data['full'] ) ? ' qcw-page-full' : '' ) . '"' . ( '' !== $qcw_style ? ' style="' . esc_attr( $qcw_style ) . '"' : '' ) . '>';
 	if ( ! empty( $data['scope'] ) ) {
 		// This window's own design: its colour tokens apply inside this container only.
 		echo '<style>' . str_replace( '.qcw', '#wp-chatbot-shortcode-template-container .qcw', $data['scope'] ) . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from checked hex colours and numbers only.
@@ -62,6 +71,9 @@ if ( 'embedded' === $data['context'] ) {
 				<span class="qcw-btns">
 					<?php if ( $qcw_items ) : ?>
 						<button type="button" class="qcw-ib qcw-more" aria-label="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'more_options' ) ); ?>" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+					<?php endif; ?>
+					<?php if ( $data['floating'] && ! empty( $data['theme']['expand'] ) ) : ?>
+						<button type="button" class="qcw-ib qcw-expand" aria-pressed="false" aria-label="<?php echo esc_attr__( 'Expand the chat to full screen', 'chatbot' ); ?>" title="<?php echo esc_attr__( 'Expand the chat to full screen', 'chatbot' ); ?>" data-restore="<?php echo esc_attr__( 'Restore the chat window', 'chatbot' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="qcw-x-open" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="qcw-x-shut" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
 					<?php endif; ?>
 					<?php if ( $data['floating'] ) : ?>
 						<button type="button" id="wp-chatbot-desktop-close" class="qcw-ib qcw-close" aria-label="<?php echo esc_attr( $data['close'] ); ?>" title="<?php echo esc_attr( $data['close'] ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>

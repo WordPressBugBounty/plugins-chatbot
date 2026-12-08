@@ -7,6 +7,9 @@
  * Table {prefix}qcld_wpbot_chat_leads (migration option qcld_wpbot_chat_leads_db_version, forward-only,
  * safe to run twice). The privacy eraser removes a person's row with their sessions.
  *
+ * Version 3 adds `notes` (JSON list): readable notes on the lead, such as the products an AI Action
+ * showed (owner, 6 December 2026). The badges on User Data and Sessions show the latest one.
+ *
  * @package QuantumCloud\Chatbot
  */
 
@@ -19,8 +22,24 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Lead_Records {
 
-	const VERSION = 2;
+	const VERSION = 3;
 	const OPTION  = 'qcld_wpbot_chat_leads_db_version';
+
+	/**
+	 * The table version that holds a row per address (everything but notes works from it).
+	 */
+	const BASE_VERSION = 2;
+
+	/**
+	 * The table version that adds the notes column.
+	 */
+	const NOTES_VERSION = 3;
+
+	/**
+	 * Notes kept per lead (the oldest go first), and products per note.
+	 */
+	const NOTES_MAX    = 10;
+	const PRODUCTS_MAX = 12;
 
 	/**
 	 * Status order: a better-known status is never replaced by a weaker one.
@@ -80,6 +99,7 @@ final class Lead_Records {
   consent_at datetime NULL,
   consent_url varchar(255) NOT NULL DEFAULT '',
   consent_text varchar(500) NOT NULL DEFAULT '',
+  notes longtext NULL,
   updated_at datetime NOT NULL,
   PRIMARY KEY  (email_hash)
 ) {$charset};"
@@ -146,7 +166,7 @@ final class Lead_Records {
 	public static function record( $email, array $data ) {
 		global $wpdb;
 		$email = strtolower( trim( (string) $email ) );
-		if ( ! is_object( $wpdb ) || '' === $email || ! is_email( $email ) || (int) get_option( self::OPTION, 0 ) < self::VERSION ) {
+		if ( ! is_object( $wpdb ) || '' === $email || ! is_email( $email ) || (int) get_option( self::OPTION, 0 ) < self::BASE_VERSION ) {
 			return;
 		}
 		$hash   = hash( 'sha256', $email );
@@ -164,6 +184,10 @@ final class Lead_Records {
 				'consent_url'  => isset( $data['proof']['url'] ) ? substr( esc_url_raw( (string) $data['proof']['url'] ), 0, 255 ) : '',
 				'consent_text' => isset( $data['proof']['text'] ) ? substr( sanitize_text_field( (string) $data['proof']['text'] ), 0, 500 ) : '',
 			);
+		}
+		if ( self::has_notes() ) {
+			// REPLACE writes the whole row: the notes already there stay.
+			$proof['notes'] = $old && isset( $old['notes'] ) ? $old['notes'] : null;
 		}
 		$wpdb->replace( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			self::table(),
@@ -187,8 +211,131 @@ final class Lead_Records {
 	 */
 	private static function row( $hash ) {
 		global $wpdb;
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT name, status, source, consent, channel, consent_at, consent_url, consent_text FROM %i WHERE email_hash = %s', self::table(), $hash ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$columns = 'name, status, source, consent, channel, consent_at, consent_url, consent_text' . ( self::has_notes() ? ', notes' : '' );
+		$row     = $wpdb->get_row( $wpdb->prepare( 'SELECT ' . $columns . ' FROM %i WHERE email_hash = %s', self::table(), $hash ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- Fixed column list.
+		if ( is_object( $row ) ) {
+			$row = get_object_vars( $row );
+		}
 		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Whether the table has the notes column (migration 3 ran).
+	 *
+	 * @return bool
+	 */
+	private static function has_notes() {
+		return (int) get_option( self::OPTION, 0 ) >= self::NOTES_VERSION;
+	}
+
+	/**
+	 * Notes stored as JSON, as a list (pure).
+	 *
+	 * @param mixed $raw Stored value.
+	 * @return array[] Each: type, at (UTC), items[ title, url ].
+	 */
+	public static function decode_notes( $raw ) {
+		$list = is_string( $raw ) && '' !== $raw ? json_decode( $raw, true ) : array();
+		return is_array( $list ) ? array_values( array_filter( $list, 'is_array' ) ) : array();
+	}
+
+	/**
+	 * Products shown to the visitor, cleaned (pure): id, title, url, price; entries without a title
+	 * go; at most PRODUCTS_MAX.
+	 *
+	 * @param mixed $products List of { id, title, url, price }.
+	 * @return array[]
+	 */
+	public static function clean_products( $products ) {
+		$out = array();
+		foreach ( is_array( $products ) ? $products : array() as $product ) {
+			if ( ! is_array( $product ) ) {
+				continue;
+			}
+			$title = isset( $product['title'] ) && is_scalar( $product['title'] ) ? sanitize_text_field( (string) $product['title'] ) : '';
+			if ( '' === $title ) {
+				continue;
+			}
+			$out[] = array(
+				'id'    => isset( $product['id'] ) ? absint( $product['id'] ) : 0,
+				'title' => $title,
+				'url'   => isset( $product['url'] ) && is_scalar( $product['url'] ) ? esc_url_raw( (string) $product['url'] ) : '',
+				'price' => isset( $product['price'] ) && is_scalar( $product['price'] ) ? sanitize_text_field( (string) $product['price'] ) : '',
+			);
+			if ( count( $out ) >= self::PRODUCTS_MAX ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Add a "Products shown" note to a lead that is already recorded (an AI Action with product
+	 * picks). Nothing happens for an address the chat has not recorded, or with no products.
+	 *
+	 * @param string $email    Lead's address.
+	 * @param array  $products List of { id, title, url, price } (the products_shown step data).
+	 * @return bool Whether the note was written.
+	 */
+	public static function add_products_note( $email, array $products ) {
+		global $wpdb;
+		$email    = strtolower( trim( (string) $email ) );
+		$products = self::clean_products( $products );
+		if ( ! $products || ! is_object( $wpdb ) || '' === $email || ! is_email( $email ) || ! self::has_notes() ) {
+			return false;
+		}
+		$hash = hash( 'sha256', $email );
+		$old  = self::row( $hash );
+		if ( ! $old ) {
+			return false;
+		}
+		$notes = self::decode_notes( isset( $old['notes'] ) ? $old['notes'] : '' );
+		$items = array_map(
+			static function ( $product ) {
+				return array(
+					'title' => $product['title'],
+					'url'   => $product['url'],
+				);
+			},
+			$products
+		);
+		$last  = $notes ? end( $notes ) : array();
+		if ( isset( $last['type'], $last['items'] ) && 'products_shown' === $last['type'] && $last['items'] === $items ) {
+			// The same Action sent again (the AI repeating itself): the note is already there.
+			return true;
+		}
+		$notes[] = array(
+			'type'  => 'products_shown',
+			'at'    => gmdate( 'Y-m-d H:i:s' ),
+			'items' => $items,
+		);
+		$notes   = array_slice( $notes, -self::NOTES_MAX );
+		return false !== $wpdb->update( self::table(), array( 'notes' => wp_json_encode( $notes ) ), array( 'email_hash' => $hash ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * A note as one readable line of escaped HTML: "Products shown: <a>Name</a>, …" (pure).
+	 *
+	 * @param array $note Note (type, items).
+	 * @return string
+	 */
+	public static function note_html( array $note ) {
+		if ( ! isset( $note['type'] ) || 'products_shown' !== $note['type'] || empty( $note['items'] ) || ! is_array( $note['items'] ) ) {
+			return '';
+		}
+		$links = array();
+		foreach ( $note['items'] as $item ) {
+			$title = is_array( $item ) && isset( $item['title'] ) ? (string) $item['title'] : '';
+			$url   = is_array( $item ) && isset( $item['url'] ) ? (string) $item['url'] : '';
+			if ( '' === $title ) {
+				continue;
+			}
+			$links[] = preg_match( '#^https?://#i', $url ) ? '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $title ) . '</a>' : esc_html( $title );
+		}
+		if ( ! $links ) {
+			return '';
+		}
+		return '<span class="qcld-lead-note is-products">' . esc_html__( 'Products shown:', 'chatbot' ) . ' ' . implode( ', ', $links ) . '</span>';
 	}
 
 	/**
@@ -207,13 +354,19 @@ final class Lead_Records {
 			'consent_at'   => '',
 			'consent_url'  => '',
 			'consent_text' => '',
+			'notes'        => array(),
 		);
 		$email = strtolower( trim( (string) $email ) );
-		if ( '' === $email || (int) get_option( self::OPTION, 0 ) < self::VERSION ) {
+		if ( '' === $email || (int) get_option( self::OPTION, 0 ) < self::BASE_VERSION ) {
 			return $empty;
 		}
 		$row = self::row( hash( 'sha256', $email ) );
-		return $row ? array_merge( $empty, $row ) : $empty;
+		if ( ! $row ) {
+			return $empty;
+		}
+		$row          = array_map( 'strval', array_diff_key( $row, array( 'notes' => true ) ) ) + array( 'notes' => isset( $row['notes'] ) ? $row['notes'] : '' );
+		$row['notes'] = self::decode_notes( $row['notes'] );
+		return array_merge( $empty, $row );
 	}
 
 	/**
@@ -251,13 +404,19 @@ final class Lead_Records {
 		if ( 'marketing' === $info['consent'] ) {
 			$out .= '<span class="qcld-lead-badge is-consent">' . esc_html__( 'Subscribed', 'chatbot' ) . '</span>';
 		}
+		// The latest note (the products an AI Action showed), readable with links.
+		$notes = $info['notes'];
+		$note  = $notes ? self::note_html( (array) end( $notes ) ) : '';
+		if ( '' !== $note ) {
+			$out = trim( $out ) . ' ' . $note;
+		}
 		$out = trim( $out );
 		// The badge styles, once per page (host screens do not load the module's admin stylesheet).
 		static $styled = false;
 		if ( '' !== $out && ! $styled ) {
 			$styled = true;
 			// Scoped and strong enough for the admin theme's table styles (website session, 30 November).
-			$out = '<style>span.qcld-lead-badge{display:inline-block!important;margin:2px 4px 2px 0;padding:1px 8px!important;border-radius:999px!important;font-size:11px;line-height:18px;background:var(--wpb-soft,#f2f2ef)!important;color:var(--wpb-muted,#6d6d68)!important;white-space:nowrap}span.qcld-lead-badge.is-valid,span.qcld-lead-badge.is-verified{background:var(--wpb-ok-bg,#e7f6ec)!important;color:var(--wpb-ok-text,#166534)!important}span.qcld-lead-badge.is-risky{background:var(--wpb-err-bg,#fdf0e6)!important;color:var(--wpb-err-text,#9a3412)!important}</style>' . $out;
+			$out = '<style>span.qcld-lead-badge{display:inline-block!important;margin:2px 4px 2px 0;padding:1px 8px!important;border-radius:999px!important;font-size:11px;line-height:18px;background:var(--wpb-soft,#f2f2ef)!important;color:var(--wpb-muted,#6d6d68)!important;white-space:nowrap}span.qcld-lead-badge.is-valid,span.qcld-lead-badge.is-verified{background:var(--wpb-ok-bg,#e7f6ec)!important;color:var(--wpb-ok-text,#166534)!important}span.qcld-lead-badge.is-risky{background:var(--wpb-err-bg,#fdf0e6)!important;color:var(--wpb-err-text,#9a3412)!important}span.qcld-lead-note{display:block;margin:2px 0;font-size:12px;color:var(--wpb-muted,#6d6d68)}</style>' . $out;
 		}
 		return $out;
 	}
@@ -330,6 +489,15 @@ final class Lead_Records {
 				);
 			}
 		}
+		foreach ( $info['notes'] as $note ) {
+			$line = wp_strip_all_tags( self::note_html( (array) $note ) );
+			if ( '' !== $line ) {
+				$data[] = array(
+					'name'  => __( 'Note', 'chatbot' ),
+					'value' => $line,
+				);
+			}
+		}
 		return array(
 			'data' => $data ? array(
 				array(
@@ -367,7 +535,7 @@ final class Lead_Records {
 	public static function erase( $email, $page = 1 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WordPress passes the page.
 		global $wpdb;
 		$removed = 0;
-		if ( is_object( $wpdb ) && (int) get_option( self::OPTION, 0 ) >= self::VERSION ) {
+		if ( is_object( $wpdb ) && (int) get_option( self::OPTION, 0 ) >= self::BASE_VERSION ) {
 			$removed = (int) $wpdb->delete( self::table(), array( 'email_hash' => hash( 'sha256', strtolower( trim( (string) $email ) ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
 		return array(

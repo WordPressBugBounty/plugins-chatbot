@@ -135,6 +135,7 @@ final class Person_Request {
 		if ( '' === $buttons && ! Options::on( 'disable_wp_chatbot_feedback' ) ) {
 			$buttons = '<div class="qcld-wpbot-handoff"><span class="qcld-chatbot-suggest-email">' . esc_html( Ui_Texts::get( 'leave_message' ) ) . '</span></div>';
 		}
+		$buttons .= \QuantumCloud\Chatbot\Voice\Message_Assets::leave_html();
 		return '<div class="qcld-wpbot-live-offer qcld-wpbot-live-offline qcld-wpbot-nobody"><p class="qcld-wpbot-live-offer-title">' . esc_html( Ui_Texts::get( 'nobody_available' ) ) . '</p>' . $buttons . '</div>';
 	}
 

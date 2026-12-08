@@ -120,7 +120,9 @@
 
 
 /* WPBot Free tabs. */
-.qcld-settings-menu nav > ul > [data-nav="leads"] { order: 12; }
+/* Voice (chatbot module) under Chat, after Start & greeting (owner, 4 December 2026). */
+.qcld-settings-menu nav > ul > [tab-data="voice"] { order: 12; }
+.qcld-settings-menu nav > ul > [data-nav="leads"] { order: 13; }
 .qcld-settings-menu nav > ul > [tab-data="language"] { order: 13; }
 /* Conversational Form sits in Advanced, as in WPBot Pro (lead capture plan, step 3). */
 .qcld-settings-menu nav > ul > [tab-data$="rpl"] { order: 73; }

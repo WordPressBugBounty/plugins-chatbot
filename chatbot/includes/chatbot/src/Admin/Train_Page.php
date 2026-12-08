@@ -143,6 +143,9 @@ final class Train_Page {
 	 * @return void
 	 */
 	public static function render() {
+		if ( function_exists( 'wp_enqueue_editor' ) ) {
+			wp_enqueue_editor();
+		}
 		if ( ! current_user_can( self::capability() ) ) {
 			return;
 		}
@@ -201,9 +204,9 @@ final class Train_Page {
 			}
 			if ( 'answered' === $status && '' !== (string) $gap['answer'] ) {
 				// The answer with its paragraphs and line breaks, as the chatbot gives it.
-				echo '<div class="qcwp-help qcld-gap-answer-text">' . wp_kses_post( wpautop( esc_html( $gap['answer'] ) ) ) . '</div>';
+				echo '<div class="qcwp-help qcld-gap-answer-text">' . wp_kses_post( \QuantumCloud\Chatbot\Text\Owner_Text::html( (string) $gap['answer'] ) ) . '</div>';
 			}
-			echo '<div class="qcld-gap-answer" hidden><textarea rows="6" class="qcwp-textarea" aria-label="' . esc_attr__( 'Answer', 'chatbot' ) . '"></textarea><p class="qcwp-help">' . esc_html__( 'The chatbot answers with your words. A blank line starts a new paragraph; links and bold text work in Markdown, for example [Request a quote](https://example.com/quote) or **Call us**.', 'chatbot' ) . '</p><div class="qcwp-row" style="margin-top:8px"><button type="button" class="qcwp-btn is-primary is-small qcld-gap-save">' . esc_html__( 'Save answer', 'chatbot' ) . '</button></div></div></td>';
+			echo '<div class="qcld-gap-answer" hidden><textarea rows="6" class="qcwp-textarea" id="qcld_gap_answer_' . esc_attr( (string) $id ) . '" aria-label="' . esc_attr__( 'Answer', 'chatbot' ) . '"></textarea><p class="qcwp-help">' . esc_html__( 'The chatbot answers with your words, as you format them here: line breaks, bold, italic, links and lists.', 'chatbot' ) . '</p><div class="qcwp-row" style="margin-top:8px"><button type="button" class="qcwp-btn is-primary is-small qcld-gap-save">' . esc_html__( 'Save answer', 'chatbot' ) . '</button></div></div></td>';
 			echo '<td><span class="qcwp-pill">' . esc_html( isset( $reasons[ $gap['reason'] ] ) ? $reasons[ $gap['reason'] ] : $gap['reason'] ) . '</span></td>';
 			echo '<td>' . esc_html( number_format_i18n( (int) $gap['hits'] ) ) . '</td>';
 			/* translators: %s: how long ago, for example "5 mins". */
@@ -372,6 +375,16 @@ final class Train_Page {
 				'skipped'    => __( 'Skipped', 'chatbot' ),
 				'failed'     => $labels['failed'],
 			),
+			// The visual editor for answers (support ticket 6515), started when "Add answer" opens one.
+			'editor'        => array(
+				'tinymce'      => array(
+					'wpautop'  => false,
+					'toolbar1' => Owner_Editor::settings()['tinymce']['toolbar1'],
+					'toolbar2' => '',
+				),
+				'quicktags'    => Owner_Editor::settings()['quicktags'],
+				'mediaButtons' => false,
+			),
 			/* translators: 1: changes handled so far, 2: changes to handle. */
 			'progress'      => __( 'Working… %1$s of %2$s', 'chatbot' ),
 			/* translators: 1: applied or rejected, 2: skipped or replaced, 3: failed. */
@@ -403,12 +416,22 @@ final class Train_Page {
 					} )
 					.fail( function ( xhr ) { $s.addClass( 'is-error' ).text( failText( xhr ) ); } );
 			}
+			function editorOf( $row ) {
+				return 'qcld_gap_answer_' + $row.data( 'id' );
+			}
 			$( document ).on( 'click', '.qcld-gap-add', function () {
-				$( this ).closest( 'tr' ).find( '.qcld-gap-answer' ).prop( 'hidden', false ).find( 'textarea' ).trigger( 'focus' );
+				var $row = $( this ).closest( 'tr' ), id = editorOf( $row );
+				$row.find( '.qcld-gap-answer' ).prop( 'hidden', false );
+				if ( window.wp && wp.editor && wp.editor.initialize && ! ( window.tinymce && tinymce.get( id ) ) ) {
+					wp.editor.initialize( id, cfg.editor );
+				}
+				var ed = window.tinymce && tinymce.get( id );
+				if ( ed ) { ed.focus(); } else { $( '#' + id ).trigger( 'focus' ); }
 			} );
 			$( document ).on( 'click', '.qcld-gap-save', function () {
-				var $row = $( this ).closest( 'tr' );
-				send( $row, 'answer', { answer: $row.find( 'textarea' ).val() } );
+				var $row = $( this ).closest( 'tr' ), id = editorOf( $row );
+				var answer = window.wp && wp.editor && wp.editor.getContent && document.getElementById( id ) ? wp.editor.getContent( id ) : $row.find( 'textarea' ).val();
+				send( $row, 'answer', { answer: answer } );
 			} );
 			$( document ).on( 'click', '.qcld-gap-op', function () {
 				send( $( this ).closest( 'tr' ), $( this ).data( 'op' ) );

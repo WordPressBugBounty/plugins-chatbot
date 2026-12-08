@@ -94,8 +94,9 @@ final class Features_Page {
 		wp_nonce_field( self::NONCE );
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::NONCE ) . '">';
 		foreach ( $features as $feature ) {
-			$field = 'qcld-feature-' . $feature['id'];
-			echo '<label class="qcwp-check" for="' . esc_attr( $field ) . '"><input type="checkbox" id="' . esc_attr( $field ) . '" name="features[]" value="' . esc_attr( $feature['id'] ) . '"' . checked( $registry->is_active( $feature['id'] ), true, false ) . '><span><strong>' . esc_html( $feature['name'] ) . '</strong><small>' . esc_html( $feature['description'] ) . '</small></span></label>';
+			$field  = 'qcld-feature-' . $feature['id'];
+			$labels = $registry->labels( $feature );
+			echo '<label class="qcwp-check" for="' . esc_attr( $field ) . '"><input type="checkbox" id="' . esc_attr( $field ) . '" name="features[]" value="' . esc_attr( $feature['id'] ) . '"' . checked( $registry->is_active( $feature['id'] ), true, false ) . '><span><strong>' . esc_html( $labels['name'] ) . '</strong><small>' . esc_html( $labels['description'] ) . '</small></span></label>';
 		}
 		echo '<div class="qcwp-actions"><button type="submit" class="qcwp-btn is-primary">' . esc_html__( 'Save features', 'chatbot' ) . '</button></div></form>';
 		Admin_Pages::footer();

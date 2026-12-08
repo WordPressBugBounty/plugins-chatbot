@@ -1,0 +1,139 @@
+/* Voice in the chat window (voice rebuild, 2 December 2026). Same size and quiet colour as the other
+   message-box buttons (owner's option A, 24 November): a 32 px button with a 20 px line icon. */
+.qcw #wp-chatbot-editor-container .qcw-mic {
+	position: relative !important;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	flex: none !important;
+	width: 32px !important;
+	min-width: 32px !important;
+	height: 32px !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: calc(var(--qcw-r, 9px) - 7px) !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	color: color-mix(in srgb, var(--qcw-fg, #222) 60%, var(--qcw-composer, #fff)) !important;
+	cursor: pointer;
+}
+.qcw #wp-chatbot-editor-container .qcw-mic[hidden] {
+	display: none !important;
+}
+.qcw #wp-chatbot-editor-container .qcw-mic:hover,
+.qcw #wp-chatbot-editor-container .qcw-mic:focus-visible {
+	color: var(--qcw-fg, #222) !important;
+	background: color-mix(in srgb, var(--qcw-fg, #222) 8%, var(--qcw-composer, #fff)) !important;
+}
+.qcw #wp-chatbot-editor-container .qcw-mic svg {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.qcw #wp-chatbot-editor-container .qcw-mic.is-on {
+	color: #fff !important;
+	background: #d93a40 !important;
+	border-radius: 50% !important;
+}
+.qcw #wp-chatbot-editor-container .qcw-mic.is-on::after {
+	content: "";
+	position: absolute;
+	inset: -4px;
+	border-radius: 50%;
+	border: 2px solid #d93a40;
+	opacity: 0.4;
+	animation: qcw-mic-pulse 1.4s ease-out infinite;
+}
+@keyframes qcw-mic-pulse {
+	from { transform: scale(0.9); opacity: 0.5; }
+	to { transform: scale(1.35); opacity: 0; }
+}
+
+/* Listening line under the message box. */
+.qcw .qcw-vbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 4px 0;
+	font-size: 12px;
+	color: color-mix(in srgb, var(--qcw-fg, #222) 55%, var(--qcw-bg, #fff));
+}
+.qcw .qcw-vbar[hidden] {
+	display: none;
+}
+.qcw .qcw-vstatus,
+.qcw .qcw-vclock {
+	color: #c4343a;
+	font-weight: 600;
+}
+.qcw .qcw-vclock {
+	font-variant-numeric: tabular-nums;
+}
+.qcw .qcw-vhint {
+	margin-left: auto;
+}
+.qcw .qcw-vlv {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	height: 14px;
+}
+.qcw .qcw-vlv i {
+	display: block;
+	width: 3px;
+	height: 14px;
+	border-radius: 2px;
+	background: #d93a40;
+	transform: scaleY(0.15);
+	transition: transform 0.08s linear;
+}
+
+/* Speaker under an answer. */
+.qcw .qcw-say {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	margin: 4px 0 0;
+	padding: 0;
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	color: color-mix(in srgb, var(--qcw-fg, #222) 50%, var(--qcw-bg, #fff));
+	cursor: pointer;
+	vertical-align: middle;
+}
+.qcw .qcw-say svg {
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.qcw .qcw-say:hover,
+.qcw .qcw-say:focus-visible,
+.qcw .qcw-say.is-on {
+	color: var(--qcw-accent, #2563eb);
+	background: color-mix(in srgb, var(--qcw-accent, #2563eb) 12%, transparent);
+}
+.qcw .qcw-say.is-on svg path:last-child {
+	animation: qcw-say 1s ease-in-out infinite alternate;
+}
+@keyframes qcw-say {
+	from { opacity: 0.3; }
+	to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.qcw #wp-chatbot-editor-container .qcw-mic.is-on::after,
+	.qcw .qcw-say.is-on svg path:last-child {
+		animation: none;
+	}
+}

@@ -87,8 +87,14 @@ final class Registry {
 	 *
 	 * Arguments: `id` (unique, lowercase letters, digits and dashes), `name` (shown in
 	 * Module Manager), `description` (optional), `default` (on for new sites, default
-	 * false), `path` (stored path, "folder/file.php" under the base folder) and `order`
-	 * (optional sort position, lower first, default 100).
+	 * false), `path` (stored path, "folder/file.php" under the base folder), `order`
+	 * (optional sort position, lower first, default 100) and `labels` (optional callable that
+	 * returns array( name, description ) in the site's language).
+	 *
+	 * Registration runs while plugins load, before WordPress loads translations (init): pass
+	 * `name` and `description` as plain text and translate them in `labels`, which is called only
+	 * where they are shown (labels()). Translating at registration loads the text domain too early
+	 * ("_load_textdomain_just_in_time was called incorrectly", support ticket 6541).
 	 *
 	 * @param array $args Feature arguments, see above.
 	 * @return bool False when the arguments are invalid or the id is taken.
@@ -106,8 +112,32 @@ final class Registry {
 			'default'     => ! empty( $args['default'] ),
 			'path'        => $path,
 			'order'       => isset( $args['order'] ) ? (int) $args['order'] : 100,
+			'labels'      => isset( $args['labels'] ) && is_callable( $args['labels'] ) ? $args['labels'] : null,
 		);
 		return true;
+	}
+
+	/**
+	 * A feature's name and description for display: from its `labels` callable once WordPress
+	 * has loaded translations (init), else as registered.
+	 *
+	 * @param array $module A feature from all() or get().
+	 * @return array{name:string,description:string}
+	 */
+	public function labels( array $module ) {
+		$name        = isset( $module['name'] ) ? (string) $module['name'] : '';
+		$description = isset( $module['description'] ) ? (string) $module['description'] : '';
+		if ( ! empty( $module['labels'] ) && is_callable( $module['labels'] ) && did_action( 'init' ) ) {
+			$labels = call_user_func( $module['labels'] );
+			if ( is_array( $labels ) ) {
+				$name        = isset( $labels[0] ) && is_string( $labels[0] ) && '' !== $labels[0] ? $labels[0] : $name;
+				$description = isset( $labels[1] ) && is_string( $labels[1] ) ? $labels[1] : $description;
+			}
+		}
+		return array(
+			'name'        => $name,
+			'description' => $description,
+		);
 	}
 
 	/**

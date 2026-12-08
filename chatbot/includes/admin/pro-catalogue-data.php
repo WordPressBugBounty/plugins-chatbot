@@ -237,19 +237,19 @@ return array(
 	),
 	'voice'                => array(
 		'name'         => __( 'Voice chat and voice messages', 'chatbot' ),
-		'chip'         => __( 'Voice', 'chatbot' ),
-		'lead'         => __( 'Let visitors talk to the chatbot and hear its answers, or leave you a voice message.', 'chatbot' ),
+		'chip'         => __( 'Voice chat', 'chatbot' ),
+		'lead'         => __( 'WPBot Free already lets visitors ask by voice and hear answers. WPBot Pro Master adds hands-free voice conversations, realtime voice and voice messages.', 'chatbot' ),
 		'benefits'     => array(
-			__( 'Easier on phones and for people who prefer speaking to typing.', 'chatbot' ),
-			__( 'More accessible for visitors who find typing hard.', 'chatbot' ),
+			__( 'A real conversation on phones and for people who prefer speaking to typing.', 'chatbot' ),
+			__( 'Visitors can talk over the chatbot to interrupt it, like on a call.', 'chatbot' ),
 			__( 'Hear the customer in their own words with voice messages.', 'chatbot' ),
 		),
 		'features'     => array(
-			__( 'Visitors ask by voice (speech-to-text)', 'chatbot' ),
-			__( 'Spoken answers (text-to-speech)', 'chatbot' ),
+			__( 'Hands-free voice chat with live captions, mute and a time limit', 'chatbot' ),
+			__( 'Realtime voice with OpenAI (about half a second to answer), still answering from your chatbot', 'chatbot' ),
 			__( 'Voice messages with a maximum length, colours and download', 'chatbot' ),
 		),
-		'integrations' => array( 'OpenAI Whisper', __( 'OpenAI text-to-speech', 'chatbot' ) ),
+		'integrations' => array( 'OpenAI Realtime', 'OpenAI', 'Google Gemini', 'Mistral' ),
 	),
 	'tickets'              => array(
 		'name'         => __( 'Support tickets', 'chatbot' ),

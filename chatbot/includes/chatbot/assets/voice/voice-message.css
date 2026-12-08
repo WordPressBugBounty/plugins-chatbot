@@ -1,0 +1,246 @@
+/* Voice messages (owner, 4 December 2026): the recorder sheet over the chat window, in the window's
+   own colours, and the [wpbot_voice_message] button. */
+.qcw #wp-chatbot-board-container > .qcw-vm,
+#wp-chatbot-board-container > .qcw-vm {
+	position: absolute !important;
+	inset: 0;
+	z-index: 30;
+	display: flex;
+	align-items: flex-end;
+	background: color-mix(in srgb, var(--qcw-fg, #222) 28%, transparent);
+	font-size: 14px;
+	line-height: 1.45;
+}
+.qcw-vm[hidden] {
+	display: none !important;
+}
+.qcw-vm .qcw-vm-sheet {
+	box-sizing: border-box;
+	width: 100%;
+	max-height: 100%;
+	overflow-y: auto;
+	padding: 18px 18px 16px;
+	border-radius: var(--qcw-r, 14px) var(--qcw-r, 14px) 0 0;
+	background: var(--qcw-bg, #fff);
+	color: var(--qcw-fg, #222);
+	box-shadow: 0 -12px 30px -18px rgba(15, 20, 35, 0.5);
+}
+.qcw-vm .qcw-vm-head strong {
+	display: block;
+	font-size: 16px;
+	font-weight: 600;
+}
+.qcw-vm p {
+	max-width: none;
+	margin: 4px 0 0;
+}
+.qcw-vm[data-step="recorded"] .qcw-vm-meter,
+.qcw-vm[data-step="sending"] .qcw-vm-meter,
+.qcw-vm[data-step="sent"] .qcw-vm-rec {
+	display: none;
+}
+.qcw-vm .qcw-vm-intro,
+.qcw-vm .qcw-vm-privacy {
+	color: color-mix(in srgb, var(--qcw-fg, #222) 65%, var(--qcw-bg, #fff));
+	font-size: 13px;
+}
+.qcw-vm .qcw-vm-rec {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 14px 0 10px;
+}
+.qcw-vm button {
+	font: inherit;
+	cursor: pointer;
+}
+.qcw-vm .qcw-vm-record,
+.qcw-vm .qcw-vm-stop {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+	margin: 0;
+	padding: 0 16px;
+	border: 1px solid var(--qcw-border, rgba(0, 0, 0, 0.15));
+	border-radius: 999px;
+	background: var(--qcw-bg, #fff);
+	color: var(--qcw-fg, #222);
+}
+.qcw-vm .qcw-vm-record[hidden],
+.qcw-vm .qcw-vm-stop[hidden],
+.qcw-vm .qcw-vm-again[hidden],
+.qcw-vm .qcw-vm-audio[hidden],
+.qcw-vm .qcw-vm-send[hidden],
+.qcw-vm .qcw-vm-fields[hidden] {
+	display: none;
+}
+.qcw-vm .qcw-vm-record[disabled] {
+	opacity: 0.6;
+	cursor: progress;
+}
+.qcw-vm .qcw-vm-dot {
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: #d93a40;
+}
+.qcw-vm .qcw-vm-square {
+	width: 11px;
+	height: 11px;
+	border-radius: 2px;
+	background: currentColor;
+}
+.qcw-vm[data-step="recording"] .qcw-vm-stop {
+	border-color: #d93a40;
+	color: #d93a40;
+}
+.qcw-vm .qcw-vm-meter {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	height: 22px;
+	--qcw-vm-level: 0;
+}
+.qcw-vm .qcw-vm-meter i {
+	display: block;
+	width: 4px;
+	height: calc(4px + 18px * var(--qcw-vm-level));
+	border-radius: 2px;
+	background: var(--qcw-accent, #0f9d76);
+	opacity: 0.35;
+	transition: height 0.08s linear;
+}
+.qcw-vm[data-step="recording"] .qcw-vm-meter i {
+	opacity: 1;
+}
+.qcw-vm .qcw-vm-meter i:nth-child(2),
+.qcw-vm .qcw-vm-meter i:nth-child(4) {
+	height: calc(4px + 12px * var(--qcw-vm-level));
+}
+.qcw-vm .qcw-vm-meter i:nth-child(1),
+.qcw-vm .qcw-vm-meter i:nth-child(5) {
+	height: calc(4px + 7px * var(--qcw-vm-level));
+}
+.qcw-vm .qcw-vm-clock {
+	margin-left: auto;
+	font-variant-numeric: tabular-nums;
+	color: color-mix(in srgb, var(--qcw-fg, #222) 70%, var(--qcw-bg, #fff));
+}
+.qcw-vm .qcw-vm-audio {
+	display: block;
+	width: 100%;
+	height: 40px;
+	margin: 0 0 6px;
+}
+.qcw-vm .qcw-vm-again {
+	margin: 0 0 6px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--qcw-accent, #0f9d76);
+	text-decoration: underline;
+}
+.qcw-vm .qcw-vm-fields {
+	margin-top: 6px;
+}
+.qcw-vm .qcw-vm-label {
+	display: block;
+	margin: 8px 0 3px;
+	font-size: 13px;
+	font-weight: 600;
+}
+.qcw-vm .qcw-vm-input {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	min-height: 38px;
+	margin: 0;
+	padding: 6px 10px;
+	border: 1px solid var(--qcw-border, rgba(0, 0, 0, 0.2));
+	border-radius: 8px;
+	background: var(--qcw-composer, #fff);
+	color: var(--qcw-fg, #222);
+	font: inherit;
+	font-size: 16px; /* No zoom on phones. */
+}
+.qcw-vm .qcw-vm-consent {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin-top: 8px;
+	font-size: 13px;
+}
+.qcw-vm .qcw-vm-consent input {
+	margin: 2px 0 0;
+}
+.qcw-vm .qcw-vm-status {
+	min-height: 1.45em;
+	margin-top: 8px;
+	font-size: 13px;
+}
+.qcw-vm .qcw-vm-status.is-error {
+	color: #c62f35;
+}
+.qcw-vm .qcw-vm-foot {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 10px;
+}
+.qcw-vm .qcw-vm-cancel,
+.qcw-vm .qcw-vm-send {
+	min-height: 40px;
+	margin: 0;
+	padding: 0 18px;
+	border-radius: 999px;
+}
+.qcw-vm .qcw-vm-cancel {
+	border: 1px solid var(--qcw-border, rgba(0, 0, 0, 0.15));
+	background: transparent;
+	color: var(--qcw-fg, #222);
+}
+.qcw-vm .qcw-vm-send {
+	border: 0;
+	background: var(--qcw-accent, #0f9d76);
+	color: var(--qcw-accent-fg, #fff);
+}
+.qcw-vm .qcw-vm-send[disabled] {
+	opacity: 0.45;
+	cursor: default;
+}
+.qcw-vm button:focus-visible,
+.qcw-vm input:focus-visible {
+	outline: 2px solid var(--qcw-accent, #0f9d76);
+	outline-offset: 2px;
+}
+
+/* The line in the transcript. */
+#wp-chatbot-messages-container .qcw-vm-line .wp-chatbot-paragraph {
+	font-variant-numeric: tabular-nums;
+}
+
+/* The shortcode's button. */
+.qcw-vm-open-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 42px;
+	padding: 0 18px;
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.qcw-vm-open-btn:hover,
+.qcw-vm-open-btn:focus-visible {
+	background: rgba(127, 127, 127, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.qcw-vm .qcw-vm-meter i {
+		transition: none;
+	}
+}

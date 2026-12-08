@@ -72,6 +72,7 @@ final class Window_Theme {
 	 */
 	const FLAGS = array(
 		'push',
+		'expand',
 		'customFonts',
 		'motion.breathe',
 		'motion.scan',

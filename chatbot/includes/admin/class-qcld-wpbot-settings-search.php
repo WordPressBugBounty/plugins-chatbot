@@ -68,6 +68,7 @@ if ( ! class_exists( 'QCLD_WPBot_Settings_Search' ) ) {
 				// ChatBot settings sections.
 				'chatbot:general'            => 'basics enable chatbot disable on off show hide pages exclude mobile position bot name chatbot name',
 				'chatbot:greeting'           => 'greeting welcome message hello ask name ask email visitor name email phone skip greetings',
+				'chatbot:voice'              => 'voice speech speak microphone mic dictate dictation read aloud text to speech speech to text listen talk voice chat realtime audio',
 				'chatbot:design'             => 'design colors colours color theme template dark mode font size window layout style header launcher finish look',
 				'chatbot:themes'             => 'icons icon avatar launcher chat button image logo agent picture position left right',
 				'chatbot:startmenu'          => 'start menu buttons menu items quick replies chips options site search search posts',
@@ -142,6 +143,7 @@ if ( ! class_exists( 'QCLD_WPBot_Settings_Search' ) ) {
 			$tabs = array(
 				'general'    => __( 'Basics', 'chatbot' ),
 				'greeting'   => __( 'Greeting & visitor details', 'chatbot' ),
+				'voice'      => __( 'Voice', 'chatbot' ),
 				'design'     => __( 'Customize ChatBot Design', 'chatbot' ),
 				'themes'     => __( 'Customize ChatBot Icons', 'chatbot' ),
 				'startmenu'  => __( 'Start Menu Items', 'chatbot' ),

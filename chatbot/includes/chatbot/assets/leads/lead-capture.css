@@ -28,16 +28,94 @@
 .qcld-lead-tools .qcld-lead-email-answer { border-style: dashed; }
 .qcld-lead-sent { opacity: .85; }
 .qcld-lead-coupon code { font-size: 15px; padding: 2px 6px; border: 1px dashed var(--qcw-border, #c3c4c7); border-radius: 6px; }
-/* The form before the chat covers the conversation until it is sent. */
-.qcld-lead-gated,
-.qcw #wp-chatbot-board-container.qcld-lead-gated { position: relative; }
+/* The form before the chat (owner's design A, 4 December 2026): over the conversation only, so the
+   header stays; the bot asks in a bubble and the form is a card under it. Window tokens only. */
+.qcld-lead-gate-host,
+.qcw #wp-chatbot-board-container .qcld-lead-gate-host { position: relative; }
+.qcld-lead-gated:not(.qcw) { position: relative; }
 .qcld-lead-gate,
-.qcw #wp-chatbot-board-container > .qcld-lead-gate {
-	position: absolute; inset: 0; z-index: 30; overflow: auto; padding: 24px 20px;
-	background: var(--qcw-bg, #fff); color: var(--qcw-fg, #1d2327);
+.qcw #wp-chatbot-board-container .qcld-lead-gate {
+	position: absolute; inset: 0; z-index: 30; overflow: auto; box-sizing: border-box; padding: 16px 14px 18px;
+	background: var(--qcw-bg, #f3f4f6); color: var(--qcw-fg, #1d2327); text-align: left;
 }
-.qcld-lead-gate h3 { margin: 0 0 6px; font-size: 18px; }
-.qcld-lead-gate p { margin: 0 0 12px; }
+.qcld-lead-gate-inner { max-width: 420px; margin: 0 auto; }
+.qcld-lead-gate-ask { display: flex; gap: 8px; align-items: flex-end; }
+.qcld-lead-gate-av { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; }
+.qcld-lead-gate-av img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; }
+.qcld-lead-gate-bubble {
+	padding: 10px 13px; border-radius: var(--qcw-r, 12px) var(--qcw-r, 12px) var(--qcw-r, 12px) 4px;
+	background: var(--qcw-bot, #fff); color: var(--qcw-bot-fg, var(--qcw-fg, #1d2327));
+	font-size: 14px; line-height: 1.45;
+}
+.qcld-lead-gate .qcld-lead-gate-bubble h3 { margin: 0 0 2px; padding: 0; font-size: 14px; font-weight: 700; line-height: 1.35; color: inherit; }
+.qcld-lead-gate .qcld-lead-gate-bubble p { margin: 0; color: inherit; }
+.qcld-lead-gate .qcld-lead-gate-card {
+	margin: 10px 0 0 36px; padding: 14px; border-radius: var(--qcw-r, 12px);
+	background: var(--qcw-bot, #fff); color: var(--qcw-bot-fg, var(--qcw-fg, #1d2327));
+	border: 1px solid var(--qcw-border, rgba(0, 0, 0, .08)); box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+}
+.qcld-lead-gate-av + .qcld-lead-gate-bubble { flex: 1 1 auto; }
+.qcld-lead-gate.qcld-lead-gate-noav .qcld-lead-gate-card,
+.qcld-lead-gate.qcld-lead-gate-noav .qcld-lead-alt { margin-left: 0; }
+.qcld-lead-gate .qcld-lead-form { gap: 10px; }
+.qcld-lead-gate .qcld-lead-f { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.qcld-lead-gate .qcld-lead-f > span { font-size: 12px; font-weight: 600; opacity: .8; }
+.qcld-lead-gate .qcld-lead-form input[type="text"],
+.qcld-lead-gate .qcld-lead-form input[type="email"] {
+	height: 40px; min-height: 40px; margin: 0; padding: 0 11px; border-radius: 8px; font-size: 14px; box-shadow: none;
+	color: var(--qcw-fg, #1d2327); background: var(--qcw-composer, var(--qcw-bg, #fff));
+	border: 1px solid var(--qcw-border, #c3c4c7);
+}
+.qcld-lead-gate .qcld-lead-form input:focus {
+	outline: none; border-color: var(--qcw-accent, #0f766e);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--qcw-accent, #0f766e) 22%, transparent);
+}
+.qcld-lead-gate .qcld-lead-form input.qcld-lead-bad,
+.qcld-lead-gate .qcld-lead-form input.qcld-lead-bad:focus { border-color: #c2410c; box-shadow: 0 0 0 3px rgba(194, 65, 12, .18); }
+.qcld-lead-gate .qcld-lead-note { font-size: 12.5px; color: #c2410c; }
+.qcld-lead-gate .qcld-lead-note.qcld-lead-info { color: inherit; opacity: .85; }
+.qcld-lead-gate .qcld-lead-note button {
+	display: inline; margin: 0 0 0 4px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+	color: inherit; font-size: inherit; font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+.qcld-lead-gate .qcld-lead-consent { font-size: 12.5px; line-height: 1.4; opacity: .9; }
+.qcld-lead-gate .qcld-lead-consent a { color: inherit; text-decoration: underline; }
+.qcld-lead-gate .qcld-lead-actions { display: block; }
+.qcld-lead-gate .qcld-lead-card .qcld-lead-send,
+.qcld-lead-gate .qcld-lead-card .qcld-lead-verify {
+	display: block; width: 100%; height: 42px; margin: 0; padding: 0 14px; border: 0; border-radius: 9px; box-shadow: none;
+	background: var(--qcw-accent, #0f766e); color: var(--qcw-accent-fg, #fff); font-size: 14px; font-weight: 600;
+}
+.qcld-lead-gate.qcld-lead-gate-plain .qcld-lead-card .qcld-lead-send,
+.qcld-lead-gate.qcld-lead-gate-plain .qcld-lead-card .qcld-lead-verify { background: var(--qcw-fg, #1d2327); color: var(--qcw-bot, #fff); }
+.qcld-lead-gate .qcld-lead-card .qcld-lead-send:hover,
+.qcld-lead-gate .qcld-lead-card .qcld-lead-verify:hover { filter: brightness(1.06); }
+.qcld-lead-gate .qcld-lead-alt { margin: 10px 0 0 36px; font-size: 12px; text-align: center; opacity: .75; }
+.qcld-lead-gate .qcld-lead-alt a { color: inherit; }
+/* The code step replaces the card's contents (only when "verified with a code" is on). */
+.qcld-lead-gate .qcld-lead-coding .qcld-lead-f,
+.qcld-lead-gate .qcld-lead-coding .qcld-lead-consent,
+.qcld-lead-gate .qcld-lead-coding .qcld-lead-actions,
+.qcld-lead-gate .qcld-lead-coding .qcld-lead-skip-row { display: none; }
+.qcld-lead-gate .qcld-lead-coding .qcld-lead-note { order: -1; font-size: 13.5px; }
+.qcld-lead-gate .qcld-lead-code-row { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.qcld-lead-gate .qcld-lead-code-row input.qcld-lead-code {
+	width: 100%; height: 46px; box-sizing: border-box; margin: 0; padding: 0 12px; border-radius: 8px; text-align: center;
+	font-size: 22px; letter-spacing: .35em; font-variant-numeric: tabular-nums; box-shadow: none;
+	color: var(--qcw-fg, #1d2327); background: var(--qcw-composer, var(--qcw-bg, #fff)); border: 1px solid var(--qcw-border, #c3c4c7);
+}
+.qcld-lead-gate .qcld-lead-code-row .qcld-lead-resend,
+.qcld-lead-gate .qcld-lead-code-row .qcld-lead-other {
+	margin: 0; padding: 2px 0; border: 0; background: none; box-shadow: none; font-size: 12.5px; text-decoration: underline;
+	color: inherit; opacity: .8; align-self: center;
+}
+/* The message box waits, greyed, until the visitor starts. */
+.qcld-lead-locked .qcw-dock .qcw-allitems,
+.qcld-lead-locked .qcw-dock .qcw-tip,
+.qcld-lead-locked .qcw-dock .qcw-pop { display: none !important; }
+.qcld-lead-locked #wp-chatbot-editor-container,
+.qcld-lead-locked .wp-chatbot-footer #wp-chatbot-editor { opacity: .55; cursor: not-allowed; }
+.qcld-lead-locked #wp-chatbot-send-message { opacity: .45; pointer-events: none; }
 /* The transcript offer after the chat was closed. */
 .qcld-lead-pop {
 	position: fixed; right: 20px; bottom: 124px; z-index: 2147483000; width: 300px; max-width: calc(100vw - 32px);
@@ -54,4 +132,274 @@
 /* Form before the chat: the way out, and who the visitor is chatting as (owner's mockup). */
 .qcld-lead-alt { margin: 10px 0 0; font-size: 13px; opacity: .85; }
 .qcld-lead-alt a { text-decoration: underline; }
+.qcld-lead-skip-row { margin: 10px 0 0; text-align: center; }
+.qcld-lead-gate .qcld-lead-skip-row { margin: 0; }
+.qcld-lead-just-chat,
+.qcw #wp-chatbot-board-container .qcld-lead-just-chat { background: none; border: 0; padding: 4px 6px; color: inherit; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; opacity: .85; box-shadow: none; }
 .qcld-lead-who .qcld-lead-chatting-as { margin: 0; font-size: 12px; opacity: .75; }
+/* Phones: 16px fields, so the browser does not zoom in when the visitor taps one. */
+@media (max-width: 480px) {
+	.qcld-lead-gate .qcld-lead-form input[type="text"],
+	.qcld-lead-gate .qcld-lead-form input[type="email"] { font-size: 16px; height: 44px; }
+	.qcld-lead-gate .qcld-lead-gate-card { margin-left: 0; }
+	.qcld-lead-gate .qcld-lead-alt { margin-left: 0; }
+}
+.qcld-lead-gate .qcld-lead-code-row input.qcld-lead-code::placeholder { letter-spacing: normal; font-size: 15px; }
+
+/* ---------- The form's looks (owner, 6 December 2026) ----------
+   Every look reads the window's tokens (colours, corner radius, font), so it follows the design, the
+   Light/Dark mode and the header material. Pro designs add their own touches in WPBot Pro. */
+.qcld-lead-nodock .qcw-dock,
+.qcld-lead-nodock .wp-chatbot-footer { display: none !important; }
+.qcld-lead-gate h3 { margin: 0; padding: 0; color: inherit; font-family: inherit; letter-spacing: normal; text-transform: none; }
+.qcld-lead-gate p { margin: 0; color: inherit; }
+.qcld-lead-gate button { font-family: inherit; text-transform: none; letter-spacing: normal; }
+.qcld-lead-gate .qcld-lead-hide { display: none !important; }
+
+/* Welcome looks: the header continues into the welcome (the backdrop carries its colour or gradient). */
+.qcw #wp-chatbot-board-container > .qcld-lead-backdrop {
+	position: absolute !important; left: 0; right: 0; top: 0; z-index: 0 !important; pointer-events: none;
+	border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+}
+.qcw #wp-chatbot-board-container.qcld-lead-welcome .qcw-head {
+	background: transparent !important; border-bottom-color: transparent !important; box-shadow: none !important;
+	-webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+.qcw #wp-chatbot-board-container.qcld-lead-welcome .qcw-body { background: transparent !important; }
+.qcld-lead-gate.qcld-lead-s-pass,
+.qcld-lead-gate.qcld-lead-s-ticket,
+.qcld-lead-gate.qcld-lead-s-departures,
+.qcw #wp-chatbot-board-container .qcld-lead-gate.qcld-lead-s-pass,
+.qcw #wp-chatbot-board-container .qcld-lead-gate.qcld-lead-s-ticket,
+.qcw #wp-chatbot-board-container .qcld-lead-gate.qcld-lead-s-departures { padding: 0 0 16px; }
+/* The conversation behind a welcome steps aside, so the window's own background shows under it. */
+.qcw #wp-chatbot-board-container.qcld-lead-welcome .qcw-body > :not(.qcld-lead-gate) { visibility: hidden; }
+.qcw #wp-chatbot-board-container.qcld-lead-welcome .qcld-lead-gate { background: transparent; }
+.qcld-lead-hero { padding: 4px 20px 66px; color: var(--qcw-head-fg, #fff); }
+.qcld-lead-gate .qcld-lead-hero h3 { font-size: 23px; line-height: 1.18; font-weight: 750; letter-spacing: -.01em; }
+.qcld-lead-gate .qcld-lead-hero-text { margin-top: 6px; font-size: 14px; opacity: .9; }
+.qcld-lead-gate .qcld-lead-reply {
+	display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 4px 10px; border-radius: 999px;
+	font-size: 12.5px; background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.qcld-lead-reply i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+.qcld-lead-s-pass .qcld-lead-gate-inner,
+.qcld-lead-s-ticket .qcld-lead-gate-inner,
+.qcld-lead-s-departures .qcld-lead-gate-inner { padding: 0 14px; }
+.qcld-lead-s-pass .qcld-lead-gate-card,
+.qcld-lead-s-ticket .qcld-lead-gate-card,
+.qcw #wp-chatbot-board-container .qcld-lead-s-pass .qcld-lead-gate-card,
+.qcw #wp-chatbot-board-container .qcld-lead-s-ticket .qcld-lead-gate-card {
+	position: relative; margin: -50px 0 0; padding: 16px; border: 0;
+	box-shadow: 0 12px 30px -8px rgba(0, 0, 0, .28), 0 0 0 1px color-mix(in srgb, var(--qcw-border, #ddd) 60%, transparent);
+}
+.qcld-lead-gate .qcld-lead-dest { margin-top: 14px; }
+.qcld-lead-gate .qcld-lead-dest-label { margin: 0 0 8px 2px; font-size: 12px; font-weight: 600; opacity: .7; }
+.qcld-lead-gate .qcld-lead-topics { display: flex; flex-wrap: wrap; gap: 6px; }
+.qcld-lead-gate .qcld-lead-topic,
+.qcw #wp-chatbot-board-container .qcld-lead-gate .qcld-lead-topic {
+	margin: 0; padding: 6px 12px; border-radius: 999px; font-size: 13px; line-height: 1.3; cursor: pointer; box-shadow: none;
+	background: var(--qcw-bot, #fff); color: var(--qcw-bot-fg, var(--qcw-fg, #1d2327)); border: 1px solid var(--qcw-border, #ddd);
+}
+.qcld-lead-gate .qcld-lead-topic[aria-pressed="true"],
+.qcw #wp-chatbot-board-container .qcld-lead-gate .qcld-lead-topic[aria-pressed="true"] {
+	background: var(--qcw-accent, #0f766e); color: var(--qcw-accent-fg, #fff); border-color: var(--qcw-accent, #0f766e);
+}
+.qcld-lead-gate.qcld-lead-gate-plain .qcld-lead-topic[aria-pressed="true"] { background: var(--qcw-fg, #1d2327); color: var(--qcw-bot, #fff); border-color: var(--qcw-fg, #1d2327); }
+.qcld-lead-s-pass .qcld-lead-skip-row,
+.qcld-lead-s-ticket .qcld-lead-skip-row,
+.qcld-lead-s-departures .qcld-lead-skip-row { margin-top: 10px; }
+.qcld-lead-s-pass .qcld-lead-alt,
+.qcld-lead-s-ticket .qcld-lead-alt,
+.qcld-lead-s-departures .qcld-lead-alt,
+.qcld-lead-s-sheet .qcld-lead-alt,
+.qcld-lead-s-hello .qcld-lead-alt { margin-left: 0; }
+
+/* A design that keeps its header to itself: the welcome is a soft panel of its own. */
+.qcld-lead-gate.qcld-lead-flat .qcld-lead-hero:not(.qcld-lead-board) {
+	padding-top: 18px; color: var(--qcw-fg, #1d2327);
+	background: color-mix(in srgb, var(--qcw-accent, #0f766e) 12%, var(--qcw-bg, #fff));
+}
+.qcld-lead-board-plain .qcld-lead-gate-no { color: inherit !important; opacity: .7; }
+
+/* Welcome pass: a chat pass with a route and a barcode. */
+.qcld-lead-gate .qcld-lead-pass-brand { display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; }
+.qcld-lead-pass-brand b { color: var(--qcw-accent, #0f766e); font-weight: 750; }
+.qcld-lead-gate-plain .qcld-lead-pass-brand b { color: inherit; }
+.qcld-lead-pass-brand span { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; opacity: .6; }
+.qcld-lead-gate .qcld-lead-route {
+	position: relative; display: flex; align-items: center; gap: 10px; margin: 2px -16px 0; padding: 12px 16px 0;
+	border-top: 2px dashed var(--qcw-border, #ddd);
+}
+.qcld-lead-route:before,
+.qcld-lead-route:after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--qcw-bg, #f3f4f6); }
+.qcld-lead-route:before { left: -10px; }
+.qcld-lead-route:after { right: -10px; }
+.qcld-lead-route > span:not(.qcld-lead-route-line) { display: flex; flex-direction: column; min-width: 0; }
+.qcld-lead-route > span:last-child { text-align: right; }
+.qcld-lead-route small { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+.qcld-lead-route b { font-size: 17px; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qcld-lead-route-line { flex: 1; height: 0; border-top: 1.5px dotted currentColor; opacity: .35; position: relative; }
+.qcld-lead-route-line:after { content: "\2708"; position: absolute; left: 50%; top: -11px; margin-left: -8px; font-size: 14px; line-height: 1; }
+.qcld-lead-barcode {
+	display: block; height: 22px; margin-top: 2px; opacity: .5;
+	background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px, transparent 5px 8px, currentColor 8px 11px, transparent 11px 13px);
+}
+
+/* Departures: the start menu as a departures board, and the pass under it. */
+.qcld-lead-gate .qcld-lead-board {
+	padding: 16px 18px 18px; background: var(--qcw-fg, #111827); color: var(--qcw-bg, #f9fafb);
+	font-family: inherit;
+}
+.qcld-lead-gate .qcld-lead-gate-no { font: 700 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--qcw-accent, #fbbf24); }
+.qcld-lead-gate .qcld-lead-board h3 { margin: 6px 0 12px; font-size: 21px; line-height: 1.2; font-weight: 750; }
+.qcld-lead-gate .qcld-lead-board .qcld-lead-hero-text { margin: -6px 0 10px; font-size: 13.5px; opacity: .85; }
+.qcld-lead-gate .qcld-lead-dep { margin: 0; padding: 0; list-style: none; font: 600 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.qcld-lead-gate .qcld-lead-dep li {
+	display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; margin: 0; padding: 8px 0; list-style: none;
+	border-top: 1px solid color-mix(in srgb, var(--qcw-bg, #fff) 14%, transparent); background: none;
+}
+.qcld-lead-dep-t { opacity: .6; }
+.qcld-lead-dep-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qcld-lead-dep-s { padding: 0 6px; border-radius: 4px; opacity: .7; }
+.qcld-lead-dep-s.qcld-lead-dep-b { opacity: 1; background: var(--qcw-bg, #fff); color: var(--qcw-fg, #111827); }
+.qcld-lead-gate .qcld-lead-board .qcld-lead-reply { margin-top: 10px; }
+.qcld-lead-s-departures .qcld-lead-gate-card,
+.qcw #wp-chatbot-board-container .qcld-lead-s-departures .qcld-lead-gate-card { margin: 14px 0 0; padding: 14px; }
+.qcld-lead-gate .qcld-lead-get-pass { font-size: 15px; font-weight: 650; }
+.qcld-lead-gate .qcld-lead-row { display: flex; gap: 6px; align-items: flex-end; }
+.qcld-lead-gate .qcld-lead-row .qcld-lead-f { flex: 1 1 auto; min-width: 0; }
+.qcld-lead-gate .qcld-lead-row .qcld-lead-actions { flex: none; }
+.qcld-lead-gate .qcld-lead-card .qcld-lead-row .qcld-lead-send { width: auto; height: 40px; white-space: nowrap; }
+.qcld-lead-gate .qcld-lead-add-name,
+.qcw #wp-chatbot-board-container .qcld-lead-gate .qcld-lead-add-name {
+	align-self: flex-start; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0;
+	font-size: 13px; font-weight: 600; color: var(--qcw-accent, #0f766e); cursor: pointer;
+}
+.qcld-lead-gate-plain .qcld-lead-add-name { color: inherit !important; text-decoration: underline; }
+
+/* Welcome ticket (the default for new sites): a calm ticket with a stub. */
+.qcld-lead-s-ticket .qcld-lead-gate-card,
+.qcw #wp-chatbot-board-container .qcld-lead-s-ticket .qcld-lead-gate-card { display: flex; padding: 0; }
+.qcld-lead-s-ticket .qcld-lead-form { flex: 1 1 auto; min-width: 0; padding: 16px; border-right: 2px dashed var(--qcw-border, #ddd); }
+.qcld-lead-gate .qcld-lead-start-conv { font-size: 15px; font-weight: 650; }
+.qcld-lead-stub { flex: 0 0 40px; display: flex; align-items: center; justify-content: center; }
+.qcld-lead-stub span {
+	writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap;
+	font: 700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase;
+	color: var(--qcw-accent, #0f766e);
+}
+.qcld-lead-gate-plain .qcld-lead-stub span { color: inherit; opacity: .6; }
+.qcld-lead-s-ticket .qcld-lead-f {
+	padding: 6px 12px 7px; border: 1.5px solid var(--qcw-border, #ddd); border-radius: calc(var(--qcw-r, 12px) * .75);
+	background: var(--qcw-composer, var(--qcw-bg, #fff));
+}
+.qcld-lead-s-ticket .qcld-lead-f:focus-within { border-color: var(--qcw-accent, #0f766e); box-shadow: 0 0 0 3px color-mix(in srgb, var(--qcw-accent, #0f766e) 18%, transparent); }
+.qcld-lead-gate.qcld-lead-s-ticket .qcld-lead-f > span { font-size: 11px; }
+.qcld-lead-gate.qcld-lead-s-ticket .qcld-lead-form input[type="text"],
+.qcld-lead-gate.qcld-lead-s-ticket .qcld-lead-form input[type="email"] {
+	height: 24px; min-height: 24px; padding: 0; border: 0 !important; background: transparent; box-shadow: none !important; outline: none;
+}
+.qcld-lead-gate.qcld-lead-s-ticket .qcld-lead-f:has(.qcld-lead-bad) { border-color: #c2410c; }
+
+/* Bottom sheet: slides up over the dimmed chat. */
+.qcld-lead-gate.qcld-lead-s-sheet,
+.qcw #wp-chatbot-board-container .qcld-lead-gate.qcld-lead-s-sheet {
+	display: flex; flex-direction: column; justify-content: flex-end; padding: 0; background: transparent; overflow: hidden;
+}
+.qcld-lead-sheet-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .38); animation: qcld-lead-fade .2s ease-out both; }
+.qcld-lead-s-sheet .qcld-lead-gate-inner { position: relative; width: 100%; max-width: none; max-height: 100%; overflow: auto; }
+.qcld-lead-s-sheet .qcld-lead-gate-card,
+.qcw #wp-chatbot-board-container .qcld-lead-s-sheet .qcld-lead-gate-card {
+	margin: 0; padding: 8px 18px 16px; border: 0; border-radius: var(--qcw-r, 16px) var(--qcw-r, 16px) 0 0;
+	background: var(--qcw-bg, #fff); color: var(--qcw-fg, #1d2327); box-shadow: 0 -10px 30px rgba(0, 0, 0, .18);
+	animation: qcld-lead-rise .28s cubic-bezier(.2, .9, .3, 1) both;
+}
+.qcld-lead-grab { display: block; align-self: center; width: 40px; height: 4px; margin: 0 0 6px; border-radius: 2px; background: var(--qcw-border, #d4d4d4); }
+.qcld-lead-gate.qcld-lead-s-sheet h3 { font-size: 18px; font-weight: 700; line-height: 1.25; }
+.qcld-lead-gate .qcld-lead-sheet-text { margin-top: -6px; font-size: 13.5px; opacity: .75; }
+.qcld-lead-group { display: flex; flex-direction: column; border: 1px solid var(--qcw-border, #ddd); border-radius: calc(var(--qcw-r, 12px) * .8); overflow: hidden; background: var(--qcw-composer, var(--qcw-bot, #fff)); }
+.qcld-lead-group .qcld-lead-f { padding: 7px 12px 6px; }
+.qcld-lead-group .qcld-lead-f + .qcld-lead-f { border-top: 1px solid var(--qcw-border, #ddd); }
+.qcld-lead-group .qcld-lead-f:focus-within { box-shadow: inset 3px 0 0 var(--qcw-accent, #0f766e); }
+.qcld-lead-gate.qcld-lead-s-sheet .qcld-lead-group .qcld-lead-f > span { font-size: 11px; }
+.qcld-lead-gate.qcld-lead-s-sheet .qcld-lead-group input[type="text"],
+.qcld-lead-gate.qcld-lead-s-sheet .qcld-lead-group input[type="email"] {
+	height: 24px; min-height: 24px; padding: 0; border: 0 !important; background: transparent; box-shadow: none !important; outline: none;
+}
+.qcld-lead-gate.qcld-lead-s-sheet .qcld-lead-alt { margin: 0; padding: 0 18px 12px; background: var(--qcw-bg, #fff); }
+@keyframes qcld-lead-rise { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes qcld-lead-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+	.qcld-lead-sheet-dim,
+	.qcld-lead-s-sheet .qcld-lead-gate-card { animation: none !important; }
+}
+
+/* Say hi: greets the visitor by name as they type. */
+.qcld-lead-gate.qcld-lead-s-hello,
+.qcw #wp-chatbot-board-container .qcld-lead-gate.qcld-lead-s-hello { padding: 24px 18px 18px; }
+.qcld-lead-s-hello .qcld-lead-gate-card,
+.qcw #wp-chatbot-board-container .qcld-lead-s-hello .qcld-lead-gate-card { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: inherit; }
+.qcld-lead-s-hello .qcld-lead-form { text-align: center; }
+.qcld-lead-s-hello .qcld-lead-f,
+.qcld-lead-s-hello .qcld-lead-consent,
+.qcld-lead-s-hello .qcld-lead-note { text-align: left; }
+.qcld-lead-hello-av {
+	position: relative; align-self: center; display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 4px;
+	border-radius: 50%; overflow: hidden; background: var(--qcw-accent, #0f766e); color: var(--qcw-accent-fg, #fff);
+	font-size: 22px; font-weight: 750; transition: transform .2s ease;
+}
+.qcld-lead-hello-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; margin: 0; transition: opacity .2s ease; }
+.qcld-lead-hello-av b { position: relative; }
+.qcld-lead-hello-av.qcld-lead-has-ini img { opacity: 0; }
+.qcld-lead-hello-av.qcld-lead-has-ini { transform: scale(1.04); }
+.qcld-lead-gate-plain .qcld-lead-hello-av { background: var(--qcw-fg, #1d2327); color: var(--qcw-bg, #fff); }
+.qcld-lead-gate.qcld-lead-s-hello h3 { font-size: 21px; font-weight: 750; line-height: 1.2; }
+.qcld-lead-gate .qcld-lead-hello-text { margin-top: -4px; font-size: 14px; opacity: .75; }
+.qcld-lead-gate .qcld-lead-ok { margin-top: -4px; min-height: 0; font-size: 12.5px; color: #15803d; text-align: left; }
+.qcld-lead-gate .qcld-lead-ok:empty { display: none; }
+.qcld-lead-ok:before { content: "\2713 "; font-weight: 700; }
+.qcld-lead-gate .qcld-lead-form input.qcld-lead-good { border-color: #16a34a; }
+.qcw[data-qcw-mode="dark"] .qcld-lead-gate .qcld-lead-ok { color: #4ade80; }
+@media (prefers-color-scheme: dark) { .qcw[data-qcw-mode="auto"] .qcld-lead-gate .qcld-lead-ok { color: #4ade80; } }
+
+/* After Start chat on the pass looks: the pass stays, small, at the top of the chat. */
+.qcld-lead-pass-mini .qcld-lead-pass-mini-in {
+	display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; margin: 2px 0 6px; padding: 9px 12px;
+	border-radius: calc(var(--qcw-r, 12px) * .75); border: 1.5px dashed var(--qcw-border, #ddd);
+	background: var(--qcw-bot, #fff); color: var(--qcw-bot-fg, var(--qcw-fg, #1d2327)); font-size: 12.5px;
+}
+.qcld-lead-pass-mini .qcld-lead-pass-brand { grid-column: 1 / -1; margin: 0; }
+.qcld-lead-pass-mini .qcld-lead-chatting-as { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85; font-size: 12.5px; }
+.qcld-lead-pass-mini .qcld-lead-pass-when { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; opacity: .6; }
+
+/* Code step: the extra parts of a look step aside. */
+.qcld-lead-gate .qcld-lead-coding .qcld-lead-route,
+.qcld-lead-gate .qcld-lead-coding .qcld-lead-barcode,
+.qcld-lead-gate .qcld-lead-coding .qcld-lead-group,
+.qcld-lead-gate .qcld-lead-coding .qcld-lead-row,
+.qcld-lead-gate .qcld-lead-coding .qcld-lead-add-name,
+.qcld-lead-gate .qcld-lead-coding .qcld-lead-ok { display: none; }
+
+/* Front desk (core design): serif headings, ruled lines, no shadows. */
+.qcw.qcw-d-desk .qcld-lead-gate .qcld-lead-hero h3,
+.qcw.qcw-d-desk .qcld-lead-gate .qcld-lead-board h3,
+.qcw.qcw-d-desk .qcld-lead-gate.qcld-lead-s-sheet h3,
+.qcw.qcw-d-desk .qcld-lead-gate.qcld-lead-s-hello h3 { font: italic 400 26px/1.15 "QCW Fraunces", Georgia, "Times New Roman", serif; letter-spacing: -.01em; }
+.qcw.qcw-d-desk .qcld-lead-gate .qcld-lead-start-conv,
+.qcw.qcw-d-desk .qcld-lead-gate .qcld-lead-get-pass { font: italic 400 19px/1.2 "QCW Fraunces", Georgia, serif; }
+.qcw.qcw-d-desk #wp-chatbot-board-container .qcld-lead-s-pass .qcld-lead-gate-card,
+.qcw.qcw-d-desk #wp-chatbot-board-container .qcld-lead-s-ticket .qcld-lead-gate-card { box-shadow: 0 0 0 1px var(--qcw-border, #ddd); }
+.qcw.qcw-d-desk .qcld-lead-hero { padding-left: 18px; }
+.qcw.qcw-d-desk .qcld-lead-gate .qcld-lead-topic { border-radius: 0; border-width: 0 0 1.5px; background: transparent; padding-inline: 2px; }
+
+/* Phones and narrow windows. */
+@media (max-width: 480px) {
+	.qcld-lead-gate .qcld-lead-hero h3 { font-size: 21px; }
+	.qcld-lead-gate.qcld-lead-s-ticket .qcld-lead-form input[type="text"],
+	.qcld-lead-gate.qcld-lead-s-ticket .qcld-lead-form input[type="email"],
+	.qcld-lead-gate.qcld-lead-s-sheet .qcld-lead-group input[type="text"],
+	.qcld-lead-gate.qcld-lead-s-sheet .qcld-lead-group input[type="email"] { font-size: 16px; height: 26px; }
+}
+.qcw.qcw-l-compact .qcld-lead-hero { padding-bottom: 58px; }
+.qcw.qcw-l-compact .qcld-lead-gate .qcld-lead-hero h3 { font-size: 20px; }

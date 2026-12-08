@@ -1984,7 +1984,8 @@ html.qcld-wpbot-ball-left .qcw.qcw-side-left {
 	display: flex !important;
 }
 .qcw.qcw-l-embedded {
-	--qcw-board-h: min(var(--qcw-h), 640px);
+	/* height="…" on the shortcode sets --qcw-embed-h for this window only. */
+	--qcw-board-h: var(--qcw-embed-h, min(var(--qcw-h), 640px));
 	--qcw-board-mh: none;
 }
 .qcw.qcw-l-full {
@@ -2005,12 +2006,79 @@ html.qcld-wpbot-ball-left .qcw.qcw-side-left {
 	width: 100% !important;
 }
 
+/* ---------- The page's chat container: themes style it (display:table, max-width:1100px) ---------- */
+#wp-chatbot-shortcode-template-container.qcw-page {
+	display: block !important;
+	box-sizing: border-box;
+}
+.qcw.qcw-l-embedded {
+	max-width: var(--qcw-embed-w, none);
+	margin-inline: auto;
+}
+
+/* The message box lines up with the messages in the full layout and when expanded. */
+.qcw.qcw-l-full #wp-chatbot-board-container #wp-chatbot-editor-container,
+.qcw.qcw-x #wp-chatbot-board-container #wp-chatbot-editor-container {
+	max-width: 740px;
+	margin-inline: auto !important;
+	width: 100% !important;
+}
+
+/* ---------- [wpbot-page fullscreen="true"]: the page's chat at screen height ---------- */
+.qcw-page-full {
+	width: 100%;
+}
+.qcw.qcw-fullpage {
+	--qcw-board-h: var(--qcw-embed-h, calc(100vh - var(--wp-admin--admin-bar--height, 0px)));
+}
+body.qcld-wpbot-fullscreen-page .qcw-page-full {
+	margin: 0;
+	max-width: none;
+}
+
+/* ---------- Expand to full screen (floating window, desktop) ---------- */
+.qcw .qcw-expand .qcw-x-shut,
+.qcw.qcw-x .qcw-expand .qcw-x-open {
+	display: none;
+}
+.qcw.qcw-x .qcw-expand .qcw-x-shut {
+	display: inline;
+}
+.qcw.qcw-x {
+	--qcw-board-h: 100vh;
+	--qcw-board-mh: none;
+}
+.qcw.qcw-x #wp-chatbot-board-container.active-chat-board {
+	position: fixed !important;
+	inset: 0 !important;
+	width: auto !important;
+	max-width: none !important;
+	height: 100vh !important;
+	max-height: none !important;
+	border-radius: 0 !important;
+	z-index: 2147483000 !important;
+}
+.qcw.qcw-x #wp-chatbot-messages-container,
+.qcw.qcw-x #wp-chatbot-board-container .wp-chatbot-footer > * {
+	max-width: 740px;
+	margin-inline: auto !important;
+	width: 100% !important;
+}
+html.qcw-x-lock,
+html.qcw-x-lock body {
+	overflow: hidden !important;
+}
+
 /* ---------- phones: full-screen sheet ---------- */
 @media (max-width: 768px) {
 	.qcw:not(.qcw-l-embedded):not(.qcw-l-full) {
 		--wpbot-window-height: 100%;
 		--qcw-board-h: auto;
 		--qcw-board-mh: none;
+	}
+	/* Phones already open the chat full screen. */
+	.qcw .qcw-expand {
+		display: none !important;
 	}
 	.qcw:not(.qcw-l-embedded):not(.qcw-l-full) #wp-chatbot-board-container {
 		inset: 0 !important;

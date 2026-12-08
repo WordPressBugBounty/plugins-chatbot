@@ -65,6 +65,17 @@ final class Answer_Scope {
 	}
 
 	/**
+	 * The saved scope without the per-reply filter (the default, Business first, when none is saved
+	 * or the value is unknown). Settings screens show and compare this one.
+	 *
+	 * @return string
+	 */
+	public static function saved() {
+		$scope = (string) get_option( self::OPTION, '' );
+		return array_key_exists( $scope, self::choices() ) ? $scope : self::DEFAULT_SCOPE;
+	}
+
+	/**
 	 * The saved scope (the default when none is saved or the value is unknown).
 	 *
 	 * @return string

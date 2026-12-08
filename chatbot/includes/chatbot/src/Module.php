@@ -130,8 +130,11 @@ final class Module {
 		Widget\Launcher_Position::init();
 		Admin\Window_Settings::preview_init();
 		Window\Window::init();
+		Window\Embed_Shortcode::init();
 		Leads\Lead_Capture::init();
 		Leads\Chat_Email_Lead::init();
+		// Voice: Dictate and Read aloud (voice rebuild, 2 December 2026).
+		Voice\Voice::init();
 		Window\Window_Guidance::init();
 		add_action( 'init', array( Window\Window_Theme::class, 'ensure_stored' ), 5 );
 		Legacy\Shortcodes::init();
@@ -160,6 +163,7 @@ final class Module {
 			Admin\Retired_Model_Notice::init();
 			Admin\Admin_Pages::init();
 			Admin\Ai_Settings_Page::init();
+			Admin\Ai_Wizard::init();
 			Admin\Answer_Cache_Screen::init();
 			Admin\Removed_Settings_Notice::init();
 			Diagnostics\Error_Alert::init();

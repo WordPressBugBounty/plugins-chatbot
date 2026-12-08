@@ -20,6 +20,8 @@ use QuantumCloud\Chatbot\Settings\Locale;
 use QuantumCloud\Chatbot\Settings\String_Registry;
 use QuantumCloud\Chatbot\Settings\String_Store;
 use QuantumCloud\Chatbot\Settings\Strings;
+use QuantumCloud\Chatbot\Text\Owner_Text;
+use QuantumCloud\Chatbot\Text\Utf8;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -44,8 +46,9 @@ final class Safe_Answer {
 	const MAX_OPTION = 'qcld_wpbot_handoff_max';
 
 	/**
-	 * Option: the owner's own reply when the bot is not sure (paragraphs and Markdown links; a
-	 * Language Center text, so each language can have its own). Empty: the AI says it in its words.
+	 * Option: the owner's own reply when the bot is not sure (safe HTML from the visual editor; values
+	 * saved before 0.74.0 are Markdown and are converted when read, see Text\Owner_Text). A Language
+	 * Center text, so each language can have its own. Empty: the AI says it in its words.
 	 */
 	const REPLY_OPTION = 'qcld_wpbot_not_sure_reply';
 
@@ -77,6 +80,8 @@ final class Safe_Answer {
 				'label'     => __( 'Reply when the bot isn\'t sure', 'chatbot' ),
 				'default'   => '',
 				'multiline' => true,
+				// The Language Center edits it with the visual editor (support ticket 6515).
+				'rich'      => true,
 			)
 		);
 	}
@@ -136,16 +141,28 @@ final class Safe_Answer {
 	}
 
 	/**
+	 * The owner's reply as safe HTML ('' when none is set).
+	 *
+	 * @param string $locale Locale ('' for this request's).
+	 * @return string
+	 */
+	public static function reply_html( $locale = '' ) {
+		return Owner_Text::html( self::reply_text( $locale ) );
+	}
+
+	/**
 	 * Save the reply for the site's default language (the Language Center keeps the others).
 	 *
 	 * @param string $text Raw text from the settings form.
 	 * @return void
 	 */
 	public static function save_reply( $text ) {
-		// Browsers post a textarea's line breaks as \r\n.
-		$text = trim( sanitize_textarea_field( str_replace( array( "\r\n", "\r" ), "\n", (string) $text ) ) );
-		$text = function_exists( 'mb_substr' ) ? mb_substr( $text, 0, self::REPLY_MAX ) : substr( $text, 0, self::REPLY_MAX );
-		String_Store::set( self::REPLY_OPTION, Locale::site_default(), $text );
+		$html = Owner_Text::clean( (string) $text );
+		if ( Utf8::length( Owner_Text::text( $html ) ) > self::REPLY_MAX ) {
+			// Too long: keep the first REPLY_MAX characters of its text, formatting included.
+			$html = Owner_Text::clean( Utf8::cut( Owner_Text::markdown( $html ), self::REPLY_MAX ) );
+		}
+		String_Store::set( self::REPLY_OPTION, Locale::site_default(), $html );
 	}
 
 	/**

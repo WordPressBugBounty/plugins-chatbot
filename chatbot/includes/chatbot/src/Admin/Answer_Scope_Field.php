@@ -82,18 +82,16 @@ final class Answer_Scope_Field {
 				<label for="qcld_wpbot_not_sure_reply" style="display:block;font-weight:600;"><?php esc_html_e( 'Reply when the bot isn\'t sure', 'chatbot' ); ?></label>
 				<?php
 				// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
-				echo Md_Toolbar::field(
+				echo Owner_Editor::field(
 					array(
-						'id'        => 'qcld_wpbot_not_sure_reply',
-						'class'     => 'form-control',
-						'rows'      => 8,
-						'maxlength' => \QuantumCloud\Chatbot\Ai\Safe_Answer::REPLY_MAX,
-						'value'     => \QuantumCloud\Chatbot\Ai\Safe_Answer::saved_reply(),
+						'id'    => 'qcld_wpbot_not_sure_reply',
+						'rows'  => 8,
+						'value' => \QuantumCloud\Chatbot\Ai\Safe_Answer::saved_reply(),
 					)
 				);
 				// phpcs:enable
 				?>
-				<span class="description" style="display:block;color:#646970;"><?php esc_html_e( 'Shown instead of the AI\'s own "I\'m not sure" answer, word for word. Leave empty to let the AI say it in its own words. Use the buttons for bold text, links, lists and paragraphs (they write Markdown, for example **Call us** or [Request a quote](https://example.com/quote)). Each language can have its own in the Language Center.', 'chatbot' ); ?></span>
+				<span class="description" style="display:block;color:#646970;"><?php esc_html_e( 'Shown instead of the AI\'s own "I\'m not sure" answer, exactly as you write it here: line breaks, bold, italic, links and lists. Leave empty to let the AI say it in its own words. Each language can have its own in the Language Center.', 'chatbot' ); ?></span>
 			</div>
 			<div style="margin-top:12px;">
 				<label for="qcld_wpbot_strict_rules" style="display:block;font-weight:600;"><?php esc_html_e( 'Strict rules', 'chatbot' ); ?></label>
@@ -133,6 +131,8 @@ final class Answer_Scope_Field {
 				body.append( 'scope', checked ? checked.value : '' );
 				body.append( 'decline', box.querySelector( '#qcld_wpbot_ai_scope_decline_text' ).value );
 				body.append( 'contact', box.querySelector( '#qcld_wpbot_ai_scope_contact' ).value );
+				var replyEditor = window.tinymce && window.tinymce.get( 'qcld_wpbot_not_sure_reply' );
+				if ( replyEditor && ! replyEditor.isHidden() ) { replyEditor.save(); }
 				body.append( 'not_sure_reply', box.querySelector( '#qcld_wpbot_not_sure_reply' ).value );
 				body.append( 'strict_rules', box.querySelector( '#qcld_wpbot_strict_rules' ).value );
 				body.append( 'citations', box.querySelector( '#qcld_wpbot_citations' ).checked ? '1' : '0' );

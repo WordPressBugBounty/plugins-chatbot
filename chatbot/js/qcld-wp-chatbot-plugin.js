@@ -6,6 +6,21 @@
  */
 var wpwKits;
 (function($) {
+    // Texts WPBot Pro saved per language reach WPBot Free as { en_US: ... } after Pro is deactivated
+    // (owner, 4 December 2026: "sys_key_help.toLowerCase is not a function", "undefined [object
+    // Object]!"). The server sends one language's value; this keeps an older cached page working.
+    (function(o){
+        if (!o || typeof o !== 'object') { return; }
+        var lang = String(o.language || document.documentElement.lang || '').replace('-', '_');
+        var tag = /^[a-z]{2,3}(_[A-Z]{2})?(_[a-z0-9]+)?$/;
+        Object.keys(o).forEach(function(k){
+            var v = o[k];
+            if (!v || typeof v !== 'object' || Array.isArray(v)) { return; }
+            var keys = Object.keys(v);
+            if (!keys.length || !keys.every(function(x){ return tag.test(x); }) || !keys.some(function(x){ return /_[A-Z]{2}/.test(x); })) { return; }
+            o[k] = v[lang] !== undefined ? v[lang] : (v.en_US !== undefined ? v.en_US : v[keys[0]]);
+        });
+    })(typeof wp_chatbot_obj !== 'undefined' ? wp_chatbot_obj : null);
     /*
      * Global variable as object will beused to handle
      * wpwbot chatting initialize, tree change transfer,
@@ -563,7 +578,14 @@ function qcldPushAiContext(role, content) {
         enableEditor:function(placeHolder){
             if(globalwpw.settings.editor_handler==0){
 				if($(window).width()>380){
-                    $("#wp-chatbot-editor").attr('disabled',false).focus();
+                    $("#wp-chatbot-editor").attr('disabled',false);
+                    // Focus without scrolling; a chat inside the page only takes focus once the visitor
+                    // is in it (the page jumped down to [wpbot-page] / [chatbot-widget] on load).
+                    var qcwEd = document.getElementById('wp-chatbot-editor');
+                    var qcwIn = qcwEd && qcwEd.closest ? qcwEd.closest('.qcw-l-embedded, .qcw-l-full') : null;
+                    if (qcwEd && (!qcwIn || qcwIn.contains(document.activeElement))) {
+                        try { qcwEd.focus({ preventScroll: true }); } catch (e) { qcwEd.focus(); }
+                    }
                 }else{
 					$("#wp-chatbot-editor").attr('disabled',false)
 				}
@@ -731,6 +753,9 @@ function qcldPushAiContext(role, content) {
             return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : '';
         },
         randomMsg:function(arrMsg){
+            // One text instead of a list, or nothing: no "undefined" in the chat.
+            if (typeof arrMsg === 'string') { arrMsg = [arrMsg]; }
+            if (!Array.isArray(arrMsg) || !arrMsg.length) { return ''; }
             var index=Math.floor(Math.random() * arrMsg.length);
             var msg = arrMsg[index];
             if (typeof msg === 'string' && msg.indexOf('%%username%%') !== -1) {
@@ -1210,6 +1235,9 @@ function qcldPushAiContext(role, content) {
         $('#wp-chatbot-messages-container').html('');
         localStorage.removeItem("wpwHitory");
         localStorage.removeItem('shopper');
+        // The name is forgotten everywhere (the cookie too).
+        if ($.cookie) { $.cookie('shopper', '', { expires: -1 }); $.cookie('shopper', '', { expires: -1, path: '/' }); }
+        globalwpw.hasNameCookie = '';
         localStorage.removeItem('shopperemail');
         localStorage.removeItem('default_asking_email');
         globalwpw.wildCard=0;
@@ -1247,7 +1275,9 @@ function qcldPushAiContext(role, content) {
                 if(re.test(shopperEmail) != true){
                     // A question/request typed at the email prompt is answered through the normal
                     // pipeline instead of being treated as a bad email and looping.
-                    if(!wpwKits.greetingSkipWord(msg) && !wpwKits.looksLikeNameReply(msg)){
+                    // Only a reply that tries to be an address gets the retry (wpbot.pro session 45427:
+                        // a short question in another language was taken as a bad email).
+                    if(!wpwKits.greetingSkipWord(msg) && !(/@/.test(msg) || /^[^\s]+\.[a-z]{2,}$/i.test($.trim(msg)))){
                         var _emreply = msg;
                         localStorage.removeItem('default_asking_email');
                         localStorage.setItem('shopperemail','no');
@@ -3412,6 +3442,11 @@ function qcldPushAiContext(role, content) {
         // The form before the chat (lead capture) collected the name and email: start the conversation
         // again so the greeting greets by name instead of asking for it (rule 2).
         wpwKits.restartGreeting = function () {
+            // The name was cached when the page loaded (before the form): read the saved one again.
+            var savedName = localStorage.getItem('shopper') || $.cookie('shopper') || '';
+            if (savedName) {
+                globalwpw.hasNameCookie = savedName;
+            }
             $('#wp-chatbot-messages-container').html('');
             localStorage.removeItem('wpwHitory');
             globalwpw.wildCard = 0;

@@ -14,6 +14,7 @@
 
 namespace QuantumCloud\Chatbot\Admin;
 
+use QuantumCloud\Chatbot\Leads\Lead_Capture;
 use QuantumCloud\Chatbot\Leads\Lead_Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -205,6 +206,20 @@ final class Leads_Page {
 								<input id="qcld-form-title" type="text" name="s[form_title]" value="<?php echo esc_attr( $s['form_title'] ); ?>" placeholder="<?php esc_attr_e( 'Before we start', 'chatbot' ); ?>">
 								<label for="qcld-form-text"><?php esc_html_e( 'Form text', 'chatbot' ); ?></label>
 								<input id="qcld-form-text" type="text" name="s[form_text]" value="<?php echo esc_attr( $s['form_text'] ); ?>">
+								<fieldset class="qcld-form-styles" style="<?php echo esc_attr( self::preview_palette() ); ?>">
+									<legend><?php esc_html_e( 'Form style', 'chatbot' ); ?></legend>
+									<?php foreach ( self::form_styles() as $style_id => $style ) : ?>
+										<label class="qcld-form-style<?php echo $style_id === $s['form_style'] ? ' is-on' : ''; ?>">
+											<input type="radio" name="s[form_style]" value="<?php echo esc_attr( $style_id ); ?>" <?php checked( $style_id, $s['form_style'] ); ?>>
+											<span class="qcld-fs-th qcld-fs-th-<?php echo esc_attr( $style_id ); ?>" aria-hidden="true"><i></i><b></b><em></em></span>
+											<strong><?php echo esc_html( $style['name'] ); ?></strong>
+											<small><?php echo esc_html( $style['text'] ); ?></small>
+										</label>
+									<?php endforeach; ?>
+								</fieldset>
+								<p class="qcld-leads-note"><?php esc_html_e( 'Every style takes its colours, fonts and corners from your chat window design (Light and Dark).', 'chatbot' ); ?></p>
+								<label for="qcld-form-reply"><?php esc_html_e( 'Reply time line on the welcome styles (empty = hidden)', 'chatbot' ); ?></label>
+								<input id="qcld-form-reply" type="text" name="s[form_reply]" value="<?php echo esc_attr( $s['form_reply'] ); ?>" placeholder="<?php esc_attr_e( 'Usually replies in a few minutes', 'chatbot' ); ?>">
 								<label for="qcld-form-contact"><?php esc_html_e( 'Link under the form: "Prefer not to share? Contact us" (your contact page; empty = no link)', 'chatbot' ); ?></label>
 								<input id="qcld-form-contact" type="url" name="s[form_contact_url]" value="<?php echo esc_attr( $s['form_contact_url'] ); ?>" placeholder="<?php echo esc_attr( home_url( '/contact/' ) ); ?>">
 								<label for="qcld-form-requires"><?php esc_html_e( 'To start the chat, the visitor needs', 'chatbot' ); ?></label>
@@ -214,6 +229,7 @@ final class Leads_Page {
 									<option value="code" <?php selected( 'code', $s['form_requires'] ); ?>><?php esc_html_e( 'An email verified with a code', 'chatbot' ); ?></option>
 								</select>
 								<p class="qcld-leads-note"><?php esc_html_e( 'Each stricter level means fewer chats. Logged-in users skip the form.', 'chatbot' ); ?></p>
+								<label class="qcld-leads-check"><input type="checkbox" name="s[form_skip]" value="1" <?php checked( 1, $s['form_skip'] ); ?>> <?php esc_html_e( 'Let visitors skip the form with "No thanks, just chat" (no lead is saved)', 'chatbot' ); ?></label>
 								<label for="qcld-form-pages"><?php esc_html_e( 'Only on these pages (IDs, comma separated; empty = every page)', 'chatbot' ); ?> <?php echo $pages ? '' : $locked; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></label>
 								<input id="qcld-form-pages" type="text" name="s[form_pages]" value="<?php echo esc_attr( isset( $stored['form_pages'] ) ? (string) $stored['form_pages'] : '' ); ?>" <?php disabled( ! $pages ); ?>>
 							</div>
@@ -340,7 +356,8 @@ final class Leads_Page {
 
 			<div class="qcld-leads-bar"><?php submit_button( __( 'Save', 'chatbot' ), 'primary', 'submit', false ); ?></div>
 		</form>
-		<aside class="qcld-leads-preview" aria-label="<?php esc_attr_e( 'Preview', 'chatbot' ); ?>"
+		<aside class="qcld-leads-preview" aria-label="<?php esc_attr_e( 'Preview', 'chatbot' ); ?>" style="<?php echo esc_attr( self::preview_palette() ); ?>"
+			data-strings="<?php echo esc_attr( wp_json_encode( self::preview_strings() ) ); ?>"
 			data-ask="<?php esc_attr_e( 'Glad I could help! Want us to keep in touch? Leave your email and we will send you updates when it matters.', 'chatbot' ); ?>"
 			data-title="<?php esc_attr_e( 'Before we start', 'chatbot' ); ?>"
 			data-text="<?php esc_attr_e( 'Tell us who you are, so we can follow up if we get cut off.', 'chatbot' ); ?>"
@@ -360,6 +377,37 @@ final class Leads_Page {
 			var esc = function ( t ) { var d = document.createElement( 'div' ); d.textContent = String( t ); return d.innerHTML; };
 			var val = function ( name ) { var el = form.querySelector( '[name="' + name + '"]' ); return el ? String( el.value || '' ).trim() : ''; };
 			var on = function ( name ) { var el = form.querySelector( '[name="' + name + '"]' ); return !! ( el && el.checked ); };
+			// The other form styles, in a small window with the chat window's own colours.
+			var S = JSON.parse( aside ? aside.getAttribute( 'data-strings' ) || '{}' : '{}' );
+			var styled = function ( style, askName, consent ) {
+				var t = function ( k ) { return esc( S[ k ] || '' ); };
+				var title = val( 's[form_title]' );
+				var text = val( 's[form_text]' );
+				var reply = val( 's[form_reply]' );
+				var f = function ( label, ph ) { return '<span class="qcld-pv-f">' + ( label ? '<small>' + esc( label ) + '</small>' : '' ) + '<span>' + esc( ph ) + '</span></span>'; };
+				var nameF = 'no' === askName ? '' : f( 'required' === askName ? S.nameLabel : S.nameOptLabel, S.name );
+				var mailF = f( S.emailLabel, S.email );
+				var skip = on( 's[form_skip]' ) ? '<span class="qcld-pv-skip">' + t( 'sheet' === style ? 'notNow' : 'justChat' ) + '</span>' : '';
+				var head = '<div class="qcld-pv-whead"><i></i><b>' + t( 'bot' ) + '</b></div>';
+				var replyLine = reply ? '<p class="qcld-pv-reply"><i></i>' + esc( reply ) + '</p>' : '';
+				var chips = '<div class="qcld-pv-chips">' + ( S.topicList || [] ).slice( 0, 3 ).map( function ( c ) { return '<span>' + esc( c ) + '</span>'; } ).join( '' ) + '</div>';
+				var body = '';
+				if ( 'sheet' === style ) {
+					body = '<div class="qcld-pv-wbody"><div class="qcld-pv-bot">' + t( 'greeting' ) + '</div></div><div class="qcld-pv-dim"></div><div class="qcld-pv-sheet"><span class="qcld-pv-grab"></span><strong>' + esc( title || S.sheetTitle ) + '</strong><p>' + esc( text || S.sheetText ) + '</p><div class="qcld-pv-group">' + nameF + mailF + '</div>' + consent + '<span class="qcld-pv-btn qcld-pv-btn-wide">' + t( 'startChat' ) + '</span>' + skip + '</div>';
+				} else if ( 'hello' === style ) {
+					body = '<div class="qcld-pv-wbody qcld-pv-hello"><span class="qcld-pv-hav">AL</span><strong>' + esc( title || S.helloTitle ) + '</strong><p>' + esc( text || S.helloText ) + '</p>' + nameF + mailF + consent + '<span class="qcld-pv-btn qcld-pv-btn-wide">' + esc( S.helloStart ) + '</span>' + skip + '</div>';
+				} else if ( 'departures' === style ) {
+					var rows = ( S.topicList || [] ).slice( 0, 3 ).map( function ( c, i ) { return '<li><span>' + t( 'depNow' ) + '</span><span>' + esc( c ) + '</span><span>' + t( 0 === i ? 'depBoarding' : 'depOnTime' ) + '</span></li>'; } ).join( '' );
+					body = '<div class="qcld-pv-board"><small>' + t( 'depGate' ) + '</small><strong>' + esc( title || S.depTitle ) + '</strong><ul>' + rows + '</ul>' + replyLine + '</div><div class="qcld-pv-wbody"><strong>' + t( 'getPass' ) + '</strong><div class="qcld-pv-row">' + f( '', S.email ) + '<span class="qcld-pv-btn">' + t( 'printPass' ) + '</span></div>' + ( 'optional' === askName ? '<span class="qcld-pv-add">' + t( 'addName' ) + '</span>' : nameF ) + consent + skip + '</div>';
+				} else {
+					var hero = '<div class="qcld-pv-hero"><strong>' + ( title ? esc( title ) : t( 'welcomeHi' ) + '<br>' + t( 'pass' === style ? 'welcomeWhere' : 'welcomeHelp' ) ) + '</strong>' + ( text || 'ticket' === style ? '<p>' + esc( text || S.welcomeText ) + '</p>' : '' ) + replyLine + '</div>';
+					var cardIn = 'pass' === style
+						? '<p class="qcld-pv-brand"><b>' + t( 'chatPass' ) + '</b><span>#4821</span></p>' + nameF + mailF + '<div class="qcld-pv-route"><span><small>' + t( 'from' ) + '</small>' + t( 'you' ) + '</span><span><small>' + t( 'to' ) + '</small>' + t( 'bot' ) + '</span></div>' + consent + '<span class="qcld-pv-btn qcld-pv-btn-wide">' + t( 'board' ) + ' &rarr;</span><span class="qcld-pv-barcode"></span>'
+						: '<strong>' + t( 'startConversation' ) + '</strong>' + nameF + mailF + consent + '<span class="qcld-pv-btn qcld-pv-btn-wide">' + t( 'startChat' ) + ' &rarr;</span>';
+					body = hero + '<div class="qcld-pv-ticket qcld-pv-t-' + style + '"><div class="qcld-pv-tmain">' + cardIn + '</div>' + ( 'ticket' === style ? '<span class="qcld-pv-stub">' + t( 'admitOne' ) + ' · #4821</span>' : '' ) + '</div>' + ( ( S.topicList || [] ).length ? '<p class="qcld-pv-dlabel">' + t( 'pass' === style ? 'destinations' : 'topics' ) + '</p>' + chips : '' ) + skip;
+				}
+				return '<div class="qcld-pv-win qcld-pv-s-' + style + '">' + head + body + '</div>';
+			};
 			var preview = function () {
 				if ( ! aside ) { return; }
 				var when = form.querySelector( '[name="s[ask_when]"]:checked' );
@@ -369,8 +417,19 @@ final class Leads_Page {
 				var consent = on( 's[consent]' ) ? '<label class="qcld-pv-consent"><span class="qcld-pv-box"></span>' + esc( val( 's[consent_text]' ) || aside.getAttribute( 'data-consent' ) ) + '</label>' : '';
 				var card = '<div class="qcld-pv-card">' + name + '<span class="qcld-pv-field">' + esc( <?php echo wp_json_encode( __( 'Your email', 'chatbot' ) ); ?> ) + '</span>' + consent + '<span class="qcld-pv-btn">' + esc( 'before_chat' === when ? <?php echo wp_json_encode( __( 'Start chat', 'chatbot' ) ); ?> : <?php echo wp_json_encode( __( 'Send', 'chatbot' ) ); ?> ) + '</span></div>';
 				var html;
-				if ( 'before_chat' === when ) {
-					html = '<div class="qcld-pv-gate"><strong>' + esc( val( 's[form_title]' ) || aside.getAttribute( 'data-title' ) ) + '</strong><p>' + esc( val( 's[form_text]' ) || aside.getAttribute( 'data-text' ) ) + '</p>' + card + ( val( 's[form_contact_url]' ) ? '<p class="qcld-pv-alt">' + esc( <?php echo wp_json_encode( __( 'Prefer not to share? Contact us', 'chatbot' ) ); ?> ) + '</p>' : '' ) + '</div>';
+				var styleEl = form.querySelector( '[name="s[form_style]"]:checked' );
+				var style = styleEl ? styleEl.value : 'card';
+				var picks = form.querySelectorAll( '.qcld-form-style' );
+				for ( var p = 0; p < picks.length; p++ ) { picks[ p ].classList.toggle( 'is-on', picks[ p ].contains( styleEl ) ); }
+				if ( 'before_chat' === when && 'card' !== style ) {
+					html = styled( style, askName, consent );
+				} else if ( 'before_chat' === when ) {
+					// The form before the chat as the visitor sees it (owner's design A): the bot asks in a
+					// bubble, the form is a card under it, and the message box waits until the visitor starts.
+					var label = function ( t ) { return '<span class="qcld-pv-label">' + esc( t ) + '</span>'; };
+					var gateName = 'no' === askName ? '' : label( 'required' === askName ? <?php echo wp_json_encode( __( 'Name', 'chatbot' ) ); ?> : <?php echo wp_json_encode( __( 'Name (optional)', 'chatbot' ) ); ?> ) + '<span class="qcld-pv-field">' + esc( <?php echo wp_json_encode( __( 'Your name', 'chatbot' ) ); ?> ) + '</span>';
+					var gateCard = '<div class="qcld-pv-card qcld-pv-gate-card">' + gateName + label( <?php echo wp_json_encode( __( 'Email', 'chatbot' ) ); ?> ) + '<span class="qcld-pv-field">' + esc( <?php echo wp_json_encode( __( 'Your email', 'chatbot' ) ); ?> ) + '</span>' + consent + '<span class="qcld-pv-btn qcld-pv-btn-wide">' + esc( <?php echo wp_json_encode( __( 'Start chat', 'chatbot' ) ); ?> ) + ' &rarr;</span>' + ( on( 's[form_skip]' ) ? '<span class="qcld-pv-skip">' + esc( <?php echo wp_json_encode( __( 'No thanks, just chat', 'chatbot' ) ); ?> ) + '</span>' : '' ) + '</div>';
+					html = '<div class="qcld-pv-gate"><div class="qcld-pv-bot"><strong>' + esc( val( 's[form_title]' ) || aside.getAttribute( 'data-title' ) ) + '</strong><br>' + esc( val( 's[form_text]' ) || aside.getAttribute( 'data-text' ) ) + '</div>' + gateCard + ( val( 's[form_contact_url]' ) ? '<p class="qcld-pv-alt">' + esc( <?php echo wp_json_encode( __( 'Prefer not to share? Contact us', 'chatbot' ) ); ?> ) + '</p>' : '' ) + '<div class="qcld-pv-locked">' + esc( <?php echo wp_json_encode( __( 'Add your email to start...', 'chatbot' ) ); ?> ) + '</div></div>';
 				} else if ( 'after_help' === when ) {
 					html = '<div class="qcld-pv-user">' + esc( <?php echo wp_json_encode( __( 'Do you ship to Canada?', 'chatbot' ) ); ?> ) + '</div><div class="qcld-pv-bot">' + esc( <?php echo wp_json_encode( __( 'Yes, in 5 to 7 days.', 'chatbot' ) ); ?> ) + '</div><div class="qcld-pv-bot">' + esc( aside.getAttribute( 'data-ask' ) ) + card + '</div>';
 				} else {
@@ -401,6 +460,100 @@ final class Leads_Page {
 		</script>
 		<?php
 		Admin_Pages::footer();
+	}
+
+	/**
+	 * The looks of the form before the chat, for the picker.
+	 *
+	 * @return array<string, array{name: string, text: string}>
+	 */
+	public static function form_styles() {
+		return array(
+			'ticket'     => array(
+				'name' => __( 'Welcome ticket', 'chatbot' ),
+				'text' => __( 'A calm welcome with a ticket. Default for new sites.', 'chatbot' ),
+			),
+			'pass'       => array(
+				'name' => __( 'Welcome pass', 'chatbot' ),
+				'text' => __( 'A chat pass with a route and topics.', 'chatbot' ),
+			),
+			'departures' => array(
+				'name' => __( 'Departures', 'chatbot' ),
+				'text' => __( 'A departures board of your start menu.', 'chatbot' ),
+			),
+			'sheet'      => array(
+				'name' => __( 'Bottom sheet', 'chatbot' ),
+				'text' => __( 'Slides up over the chat.', 'chatbot' ),
+			),
+			'hello'      => array(
+				'name' => __( 'Say hi', 'chatbot' ),
+				'text' => __( 'Greets the visitor by name as they type.', 'chatbot' ),
+			),
+			'card'       => array(
+				'name' => __( 'Card in the chat', 'chatbot' ),
+				'text' => __( 'The bot asks; the form is a card under it.', 'chatbot' ),
+			),
+		);
+	}
+
+	/**
+	 * The chat window's colours as CSS variables for the preview (the mode the window opens in).
+	 *
+	 * @return string
+	 */
+	private static function preview_palette() {
+		if ( ! class_exists( '\\QuantumCloud\\Chatbot\\Window\\Window_Theme' ) ) {
+			return '';
+		}
+		$theme  = \QuantumCloud\Chatbot\Window\Window_Theme::effective();
+		$mode   = isset( $theme['mode'] ) && 'dark' === $theme['mode'] ? 'dark' : 'light';
+		$colors = isset( $theme['colors'][ $mode ] ) && is_array( $theme['colors'][ $mode ] ) ? $theme['colors'][ $mode ] : array();
+		$map    = array(
+			'accent'   => '--pv-accent',
+			'accentFg' => '--pv-accent-fg',
+			'head'     => '--pv-head',
+			'headFg'   => '--pv-head-fg',
+			'bg'       => '--pv-bg',
+			'fg'       => '--pv-fg',
+			'bot'      => '--pv-bot',
+			'border'   => '--pv-border',
+		);
+		$css    = '';
+		foreach ( $map as $token => $var ) {
+			$hex = isset( $colors[ $token ] ) ? sanitize_hex_color( (string) $colors[ $token ] ) : '';
+			if ( $hex ) {
+				$css .= $var . ':' . $hex . ';';
+			}
+		}
+		$radius = isset( $theme['radius'] ) ? max( 0, min( 28, (int) $theme['radius'] ) ) : 16;
+		return $css . '--pv-r:' . $radius . 'px;';
+	}
+
+	/**
+	 * Texts for the preview of the form styles.
+	 *
+	 * @return array
+	 */
+	private static function preview_strings() {
+		$texts = Lead_Capture::style_texts();
+		$bot   = '';
+		if ( class_exists( '\\QuantumCloud\\Chatbot\\Window\\Window_Render' ) ) {
+			$bot = (string) \QuantumCloud\Chatbot\Window\Window_Render::text( 'qlcd_wp_chatbot_agent', '' );
+		}
+		$texts['bot']          = '' !== $bot ? $bot : wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
+		$texts['depTitle']     = sprintf( $texts['depTitle'], $texts['bot'] );
+		$texts['helloStart']   = sprintf( $texts['helloStart'], $texts['bot'] );
+		$texts['greeting']     = __( 'Hi! How can I help?', 'chatbot' );
+		$texts['name']         = __( 'Your name', 'chatbot' );
+		$texts['email']        = __( 'Your email', 'chatbot' );
+		$texts['nameLabel']    = __( 'Name', 'chatbot' );
+		$texts['nameOptLabel'] = __( 'Name (optional)', 'chatbot' );
+		$texts['emailLabel']   = __( 'Email', 'chatbot' );
+		$texts['startChat']    = __( 'Start chat', 'chatbot' );
+		$texts['justChat']     = __( 'No thanks, just chat', 'chatbot' );
+		$topics                = Lead_Capture::topics();
+		$texts['topicList']    = $topics ? $topics : array( __( 'Shipping', 'chatbot' ), __( 'Returns', 'chatbot' ), __( 'Talk to us', 'chatbot' ) );
+		return $texts;
 	}
 
 	/**
@@ -511,7 +664,7 @@ final class Leads_Page {
 	 * @return void
 	 */
 	public static function store_fields( array $posted ) {
-		foreach ( array( 'use_logged_in', 'after_thumbs_up', 'email_answer', 'transcript_on_close', 'consent', 'coupon', 'exit_survey' ) as $box ) {
+		foreach ( array( 'use_logged_in', 'after_thumbs_up', 'email_answer', 'transcript_on_close', 'consent', 'coupon', 'exit_survey', 'form_skip' ) as $box ) {
 			$posted[ $box ] = empty( $posted[ $box ] ) ? 0 : 1;
 		}
 		$stored = get_option( Lead_Settings::OPTION, array() );

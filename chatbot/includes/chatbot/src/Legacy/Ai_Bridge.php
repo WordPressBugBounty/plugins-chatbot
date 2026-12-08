@@ -222,6 +222,8 @@ final class Ai_Bridge {
 				'history'    => $history,
 				'extra'      => array(
 					'ai_action'      => isset( $post['active_ai_action'] ) && is_scalar( $post['active_ai_action'] ) ? (string) $post['active_ai_action'] : '',
+					// "voice" when the visitor spoke the question (the voice script adds it): the answer is read aloud.
+					'input'          => isset( $post['wpbot_input'] ) && 'voice' === $post['wpbot_input'] ? 'voice' : '',
 					// The widget's session, for the hub's transcript when the hub answers (not stored here).
 					'legacy_session' => isset( $post['session_id'] ) && is_string( $post['session_id'] ) ? substr( (string) preg_replace( '/[^A-Za-z0-9_\-.:]/', '', $post['session_id'] ), 0, 100 ) : '',
 				),
@@ -372,7 +374,8 @@ final class Ai_Bridge {
 		} elseif ( 'ai' !== $reply->source ) {
 			Sse::json( self::chunk( self::error_html() . self::handoff_html() ) );
 		} elseif ( ! $sent && '' !== $reply->text ) {
-			Sse::json( self::chunk( $reply->text ) );
+			// The owner's "not sure" reply comes as HTML (as written in the visual editor).
+			Sse::json( self::chunk( '' !== trim( (string) $reply->html ) ? (string) preg_replace( '/\s*\n\s*/', '', (string) $reply->html ) : $reply->text ) );
 			// A provider with streaming off: one piece.
 		}
 		$extra = self::extras_html( $reply );
@@ -402,6 +405,13 @@ final class Ai_Bridge {
 	 */
 	public static function html( Reply $reply ) {
 		$text = (string) $reply->text;
+		if ( '' !== trim( (string) $reply->html ) ) {
+			// The owner's own "not sure" reply, as written in the visual editor (support ticket 6515).
+			$html = self::links( (string) $reply->html );
+			/** This filter is documented below. */
+			$html = (string) apply_filters( 'qcld_wpbot_chat/ai_bridge_html', $html . self::extras_html( $reply ), $reply );
+			return wp_kses_post( $html );
+		}
 		// Pro ships Parsedown, Free the same library as Qcld_Parsedown (owner, 17 Nov 2026: Free
 		// replies used the minimal fallback, so web addresses stayed plain text).
 		$class = class_exists( '\Parsedown' ) ? '\Parsedown' : ( class_exists( '\Qcld_Parsedown' ) ? '\Qcld_Parsedown' : '' );
@@ -665,11 +675,25 @@ final class Ai_Bridge {
 			if ( ! empty( $card['note'] ) ) {
 				$item .= '<br><small>' . esc_html( (string) $card['note'] ) . '</small>';
 			}
-			$item .= '</p>';
+			$item  .= '</p>';
+			$button = '';
 			if ( ! empty( $card['button']['url'] ) && ! empty( $card['button']['label'] ) ) {
-				$item .= '<p><a class="qcld-wpbot-card-button" href="' . esc_url( (string) $card['button']['url'] ) . '" target="_blank" rel="noopener">' . esc_html( (string) $card['button']['label'] ) . '</a></p>';
+				$button = '<p><a class="qcld-wpbot-card-button" href="' . esc_url( (string) $card['button']['url'] ) . '" target="_blank" rel="noopener">' . esc_html( (string) $card['button']['label'] ) . '</a></p>';
 			}
-			$items[] = $item . '</div>';
+			/**
+			 * A card's button (the store module gives product cards its in-chat "Add to cart").
+			 *
+			 * @param string $button Button HTML ('' for none).
+			 * @param array  $card   Card: title, url, image, price, note, button, and optional product
+			 *                       { store, id } and pick (the AI Action that showed it).
+			 */
+			$item .= (string) apply_filters( 'qcld_wpbot_chat/card_button_html', $button, $card );
+			$attrs = '';
+			if ( ! empty( $card['pick'] ) && ! empty( $card['product']['id'] ) ) {
+				// Product picks are counted when clicked (the store module's tracking).
+				$attrs = ' data-qcld-pick="' . esc_attr( (string) $card['pick'] ) . '" data-qcld-product="' . esc_attr( (string) (int) $card['product']['id'] ) . '"';
+			}
+			$items[] = str_replace( '<div class="qcld-wpbot-card">', '<div class="qcld-wpbot-card"' . $attrs . '>', $item ) . '</div>';
 		}//end foreach
 		return $items ? '<div class="qcld-wpbot-cards">' . implode( '', $items ) . '</div>' : '';
 	}

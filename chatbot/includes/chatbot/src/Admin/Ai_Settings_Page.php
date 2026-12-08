@@ -377,7 +377,7 @@ final class Ai_Settings_Page {
 		$lead   = isset( $titles[ $section ] ) ? $titles[ $section ] : ( isset( self::sections()[ $section ][2] ) ? self::sections()[ $section ][2] : '' );
 		echo '<div class="qcwp-card-head"><div><h1 class="qcld-wpbot-page-title">' . esc_html( self::sections()[ $section ][0] ) . '</h1><p class="qcwp-lead">' . esc_html( $lead ) . '</p></div>';
 		if ( has_action( 'qcld_wpbot_chat/ai_settings_wizard' ) ) {
-			echo '<button type="button" id="wpbot-trigger-wizard" class="qcwp-btn">' . esc_html__( 'AI Wizard', 'chatbot' ) . '</button>';
+			echo '<button type="button" id="wpbot-trigger-wizard" class="qcwp-btn" aria-haspopup="dialog">' . esc_html__( 'Set up AI', 'chatbot' ) . '</button>';
 		}
 		echo '</div>';
 		if ( isset( $_GET['updated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Notice only.
@@ -485,7 +485,12 @@ final class Ai_Settings_Page {
 		foreach ( $providers as $id => $p ) {
 			self::render_card( $id, $p, $primary, $backup );
 		}
-		echo '</div></div>';
+		echo '</div>';
+		/**
+		 * After the provider cards (Voice says it uses these providers and links to its settings).
+		 */
+		do_action( 'qcld_wpbot_chat/ai_settings_providers_after' );
+		echo '</div>';
 
 		$short = Routing::short_models();
 		echo '<div class="qcwp-card"><h2>' . esc_html__( 'Cheaper model for short questions', 'chatbot' ) . '</h2><p class="qcwp-help">' . esc_html__( 'Greetings and short questions go to a cheaper model of the same provider. Longer questions use the model chosen above. Leave a provider on "Same model" to turn this off for it.', 'chatbot' ) . '</p><div class="qcwp-two">';
@@ -920,21 +925,18 @@ JS
 		echo '<div class="qcwp-two"><div><label class="qcwp-label" for="qcwp-contact">' . esc_html__( 'Contact details for "not sure" answers', 'chatbot' ) . '</label><input type="text" class="qcwp-input" id="qcwp-contact" name="contact" value="' . esc_attr( (string) get_option( Answer_Scope::CONTACT_OPTION, '' ) ) . '" placeholder="' . esc_attr__( 'Email, phone or contact page link', 'chatbot' ) . '"><p class="qcwp-help">' . esc_html__( 'Leave empty to use your Business Context.', 'chatbot' ) . '</p></div>';
 		echo '<div><label class="qcwp-label" for="qcwp-decline">' . esc_html__( 'Message for questions outside your business', 'chatbot' ) . '</label><input type="text" class="qcwp-input" id="qcwp-decline" name="decline" value="' . esc_attr( (string) get_option( Answer_Scope::DECLINE_OPTION, '' ) ) . '" placeholder="' . esc_attr( Answer_Scope::default_decline() ) . '"><p class="qcwp-help">' . esc_html__( 'Used with "Business only". Leave empty for the default.', 'chatbot' ) . '</p></div>';
 		echo '<div><label class="qcwp-label" for="qcwp-error">' . esc_html__( 'Message when the AI can\'t answer', 'chatbot' ) . '</label><input type="text" class="qcwp-input" id="qcwp-error" name="error_text" value="' . esc_attr( (string) get_option( 'qcld_wpbot_ai_error_text', '' ) ) . '" placeholder="' . esc_attr__( 'Sorry, I can\'t answer that right now. Please try again in a little while.', 'chatbot' ) . '"><p class="qcwp-help">' . esc_html__( 'Shown when the provider fails. Site admins still see the real error.', 'chatbot' ) . '</p></div></div>';
-		echo '<label class="qcwp-label" for="qcwp-not-sure-reply">' . esc_html__( 'Reply when the bot isn\'t sure', 'chatbot' ) . '</label>';
-		// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
-		echo Md_Toolbar::field(
+		echo '<label class="qcwp-label" for="qcwp_not_sure_reply">' . esc_html__( 'Reply when the bot isn\'t sure', 'chatbot' ) . '</label>';
+		// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_editor() output.
+		echo Owner_Editor::field(
 			array(
-				'id'          => 'qcwp-not-sure-reply',
-				'name'        => 'not_sure_reply',
-				'class'       => 'qcwp-textarea',
-				'rows'        => 8,
-				'maxlength'   => Safe_Answer::REPLY_MAX,
-				'value'       => Safe_Answer::saved_reply(),
-				'placeholder' => __( "We don't have that detail on our website yet.\n\nOur team will gladly help: call us or send a message through our contact page.", 'chatbot' ),
+				'id'    => 'qcwp_not_sure_reply',
+				'name'  => 'not_sure_reply',
+				'rows'  => 8,
+				'value' => Safe_Answer::saved_reply(),
 			)
 		);
 		// phpcs:enable
-		echo '<p class="qcwp-help">' . esc_html__( 'Shown instead of the AI\'s own "I\'m not sure" answer, word for word. Leave empty to let the AI say it in its own words. Use the buttons for bold text, links, lists and paragraphs (they write Markdown, for example **Call us** or [Request a quote](https://example.com/quote)). Each language can have its own in the Language Center.', 'chatbot' ) . '</p>';
+		echo '<p class="qcwp-help">' . esc_html( sprintf( /* translators: %d: number of characters. */ __( 'Shown instead of the AI\'s own "I\'m not sure" answer, exactly as you write it here: line breaks, bold, italic, links and lists. Leave empty to let the AI say it in its own words. Up to %d characters. Each language can have its own in the Language Center.', 'chatbot' ), Safe_Answer::REPLY_MAX ) ) . '</p>';
 		$items = Safe_Answer::menu_items();
 		if ( $items ) {
 			$chosen = wp_list_pluck( Safe_Answer::handoff(), 'label' );

@@ -26,7 +26,7 @@ final class Context_Sources {
 	 * All sources, in screen order.
 	 *
 	 * @param array $state Context::get().
-	 * @return array[] id, label, adds, status (ok|missing|off), detail, action (label, url or op).
+	 * @return array[] id, label, adds, status (ok|missing|off), detail, action (label, url or op), updated (when last read, or '').
 	 */
 	public static function all( array $state ) {
 		$by    = array();
@@ -38,18 +38,21 @@ final class Context_Sources {
 
 		$site      = isset( $by['site'] ) ? $by['site'] : array();
 		$counts    = isset( $site['detail'] ) ? (array) $site['detail'] : array();
+		$read      = '' !== (string) $state['scanned_at'];
 		$sources[] = self::item(
 			'site',
 			__( 'Your website', 'chatbot' ),
 			__( 'Pages, menus, categories and products. Read on this site, free, no AI.', 'chatbot' ),
-			'' !== (string) $state['scanned_at'] && ! empty( $site['count'] ) ? 'ok' : 'missing',
-			'' !== (string) $state['scanned_at']
+			$read && ! empty( $site['count'] ) ? 'ok' : 'missing',
+			$read
 				? self::site_detail( isset( $counts['pages'] ) ? (int) $counts['pages'] : 0, isset( $counts['products'] ) ? (int) $counts['products'] : 0 )
 				: __( 'Not read yet', 'chatbot' ),
-			'' !== (string) $state['scanned_at'] ? null : array(
-				'label' => __( 'Read my website', 'chatbot' ),
+			// Always offered: the site changes, and the owner can read it again at any time.
+			array(
+				'label' => $read ? __( 'Read my website again', 'chatbot' ) : __( 'Read my website', 'chatbot' ),
 				'op'    => 'scan',
-			)
+			),
+			$read ? self::read_time( (string) $state['scanned_at'] ) : ''
 		);
 
 		if ( class_exists( 'WooCommerce' ) ) {
@@ -160,7 +163,8 @@ final class Context_Sources {
 		 * Sources modules add (or change) on the Business Context screen.
 		 *
 		 * Each: id, label, adds (why it helps), status (ok|missing|off),
-		 * detail, action (label plus url) or null.
+		 * detail, action (label plus url) or null, and optionally updated
+		 * (when it was last read, in words).
 		 *
 		 * @param array[] $sources Sources.
 		 * @param array   $state   Context::get().
@@ -193,24 +197,43 @@ final class Context_Sources {
 	}
 
 	/**
+	 * When the website was last read, in words, in the site's time zone
+	 * ("Last read December 6, 2026 2:05 pm").
+	 *
+	 * @param string $scanned_at ISO 8601 time (UTC).
+	 * @return string '' when the time cannot be read.
+	 */
+	public static function read_time( $scanned_at ) {
+		$time = strtotime( (string) $scanned_at );
+		if ( false === $time ) {
+			return '';
+		}
+		$format = trim( get_option( 'date_format', 'F j, Y' ) . ' ' . get_option( 'time_format', 'g:i a' ) );
+		/* translators: %s: date and time. */
+		return sprintf( __( 'Last read %s', 'chatbot' ), wp_date( $format, $time ) );
+	}
+
+	/**
 	 * One source.
 	 *
-	 * @param string     $id     Id.
-	 * @param string     $label  Label.
-	 * @param string     $adds   Why it helps.
-	 * @param string     $status ok|missing|off.
-	 * @param string     $detail What was read.
-	 * @param array|null $action label plus url or op.
+	 * @param string     $id      Id.
+	 * @param string     $label   Label.
+	 * @param string     $adds    Why it helps.
+	 * @param string     $status  ok|missing|off.
+	 * @param string     $detail  What was read.
+	 * @param array|null $action  label plus url or op.
+	 * @param string     $updated Optional: when it was last read, in words.
 	 * @return array
 	 */
-	public static function item( $id, $label, $adds, $status, $detail, $action ) {
+	public static function item( $id, $label, $adds, $status, $detail, $action, $updated = '' ) {
 		return array(
-			'id'     => $id,
-			'label'  => $label,
-			'adds'   => $adds,
-			'status' => $status,
-			'detail' => $detail,
-			'action' => $action,
+			'id'      => $id,
+			'label'   => $label,
+			'adds'    => $adds,
+			'status'  => $status,
+			'detail'  => $detail,
+			'action'  => $action,
+			'updated' => $updated,
 		);
 	}
 
@@ -231,12 +254,13 @@ final class Context_Sources {
 		}
 		$status = isset( $source['status'] ) && in_array( $source['status'], array( 'ok', 'missing', 'off' ), true ) ? $source['status'] : 'missing';
 		return array(
-			'id'     => sanitize_key( (string) $source['id'] ),
-			'label'  => sanitize_text_field( (string) $source['label'] ),
-			'adds'   => isset( $source['adds'] ) ? sanitize_text_field( (string) $source['adds'] ) : '',
-			'status' => $status,
-			'detail' => isset( $source['detail'] ) ? sanitize_text_field( (string) $source['detail'] ) : '',
-			'action' => $action,
+			'id'      => sanitize_key( (string) $source['id'] ),
+			'label'   => sanitize_text_field( (string) $source['label'] ),
+			'adds'    => isset( $source['adds'] ) ? sanitize_text_field( (string) $source['adds'] ) : '',
+			'status'  => $status,
+			'detail'  => isset( $source['detail'] ) ? sanitize_text_field( (string) $source['detail'] ) : '',
+			'action'  => $action,
+			'updated' => isset( $source['updated'] ) && is_scalar( $source['updated'] ) ? sanitize_text_field( (string) $source['updated'] ) : '',
 		);
 	}
 }
