@@ -286,6 +286,24 @@ final class Person_Request {
 	}
 
 	/**
+	 * Whether a message asks for a person while the visitor is answering an AI Action. Its answers are
+	 * never a request (WPBOT.PRO website session, 11 December 2026, session 45543: the quiz answer "live
+	 * chat with your team, email marketing" showed "No one is available"), so only a message that does
+	 * nothing but ask, and names a person outright, counts: "Can I talk to someone?", "I want a human".
+	 * A choice such as "Live chat with your team" does not.
+	 *
+	 * @param string $text Message.
+	 * @return bool
+	 */
+	public static function asks_in_action( $text ) {
+		if ( ! self::only_asks( $text ) ) {
+			return false;
+		}
+		$text = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $text, 'UTF-8' ) : strtolower( (string) $text );
+		return (bool) preg_match( '/\b(talk|speak|connect me)\s+(to|with)\b|\b(human|humans|real person|someone real|agent|operator|representative)\b/u', $text );
+	}
+
+	/**
 	 * Whether nobody can take the chat now: live chat is off, or no agent is available.
 	 *
 	 * @return bool
@@ -319,11 +337,12 @@ final class Person_Request {
 	 * The reply to a message that only asks for a person while nobody can take the chat; '' when
 	 * the chat goes on as usual (someone is available, or the message asks more).
 	 *
-	 * @param string $text Message.
+	 * @param string $text      Message.
+	 * @param string $ai_action The AI Action the visitor is answering, if any.
 	 * @return string HTML.
 	 */
-	public static function reply_for( $text ) {
-		if ( ! self::only_asks( $text ) ) {
+	public static function reply_for( $text, $ai_action = '' ) {
+		if ( '' !== trim( (string) $ai_action ) ? ! self::asks_in_action( $text ) : ! self::only_asks( $text ) ) {
 			return '';
 		}
 		if ( self::nobody_available() ) {
@@ -344,8 +363,9 @@ final class Person_Request {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- A public chat request; full-page caches serve expired nonces. It only reads settings.
 		$text     = isset( $_POST['text'] ) ? sanitize_textarea_field( wp_unslash( $_POST['text'] ) ) : '';
 		$question = isset( $_POST['question'] ) ? sanitize_textarea_field( wp_unslash( $_POST['question'] ) ) : '';
+		$action   = isset( $_POST['ai_action'] ) ? sanitize_text_field( wp_unslash( $_POST['ai_action'] ) ) : '';
 		// phpcs:enable
-		$html = self::reply_for( mb_substr( $text, 0, 500 ) );
+		$html = self::reply_for( mb_substr( $text, 0, 500 ), $action );
 		if ( '' !== $html && '' !== trim( $question ) && ! self::asks( $question ) ) {
 			// The question the bot did not help with goes to Train, as for other requests for a person.
 			/** This action is documented in src/Conversation/Steps/Ai_Step.php */

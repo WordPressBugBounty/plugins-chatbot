@@ -312,6 +312,14 @@ final class Escalation {
 	public static function reply_extras( $extra, $reply, $request ) {
 		$session = isset( $request['session'] ) ? (string) $request['session'] : '';
 		$text    = isset( $request['text'] ) ? (string) $request['text'] : '';
+		$action  = isset( $request['ai_action'] ) ? trim( (string) $request['ai_action'] ) : '';
+		if ( '' !== $action && ! Person_Request::asks_in_action( $text ) ) {
+			// An answer inside a running AI Action is the action's value, never a request for a person:
+			// a quiz answer "live chat with your team, email marketing" showed "No one is available" under
+			// the quiz's next question (WPBOT.PRO website session, 11 December 2026, session 45543). A
+			// message that only asks for a person outright ("Can I talk to someone?") still counts.
+			$text = '';
+		}
 		// A request for a person while nobody can take the chat (live chat off, or no agent
 		// available): say so at once with the owner's handoff buttons, in every mode and without
 		// "deflect once", since there is nobody to hand over to (owner, 3 December 2026).

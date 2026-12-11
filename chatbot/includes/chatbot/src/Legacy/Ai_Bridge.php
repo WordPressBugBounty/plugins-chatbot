@@ -196,8 +196,10 @@ final class Ai_Bridge {
 	 */
 	public static function message( array $post ) {
 		self::$request = array(
-			'session' => isset( $post['session_id'] ) && is_string( $post['session_id'] ) ? substr( (string) preg_replace( '/[^A-Za-z0-9_\-.:]/', '', $post['session_id'] ), 0, 100 ) : '',
-			'text'    => self::text( $post ),
+			'session'   => isset( $post['session_id'] ) && is_string( $post['session_id'] ) ? substr( (string) preg_replace( '/[^A-Za-z0-9_\-.:]/', '', $post['session_id'] ), 0, 100 ) : '',
+			'text'      => self::text( $post ),
+			// The AI Action the visitor is answering, if any (its answers are never a request for a person).
+			'ai_action' => isset( $post['active_ai_action'] ) && is_scalar( $post['active_ai_action'] ) ? (string) $post['active_ai_action'] : '',
 		);
 		$history       = array();
 		if ( isset( $post['ai_history'] ) && is_string( $post['ai_history'] ) ) {

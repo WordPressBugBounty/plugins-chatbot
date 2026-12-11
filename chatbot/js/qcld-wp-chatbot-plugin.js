@@ -1,3 +1,20 @@
+// %%username%% in a chat text (support sweep, 11 December 2026): the visitor's name in bold, or, with no name,
+// the placeholder goes with the space before it and the punctuation is tidied ("Hi %%username%%. I am" -> "Hi. I am",
+// "Hello %%username%%, how" -> "Hello, how", "Nice to meet you, %%username%%!" -> "Nice to meet you!"). Before,
+// an empty name left "Hi . I am". plain: the name without <strong>. WPBot Pro's chat scripts have the same function.
+window.qcldFillUsername = window.qcldFillUsername || function (text, name, plain) {
+  if (text == null) return text;
+  text = String(text);
+  if (text.indexOf('%%username%%') === -1) return text;
+  name = name == null ? '' : String(name).replace(/^\s+|\s+$/g, '');
+  if (name !== '') return text.split('%%username%%').join(plain ? name : '<strong>' + name + '</strong>');
+  text = text.replace(/[ \t ]*%%username%%/g, '');
+  // A comma, semicolon or colon left right before other punctuation or the end goes: "you,!" -> "you!".
+  text = text.replace(/[ \t ]*[,;:]+(?=[ \t ]*(?:[.!?,;:]|<|$))/g, '');
+  // A text that now starts with punctuation ("%%username%%, welcome"): drop it and capitalise.
+  text = text.replace(/^((?:\s*<[^>]+>)*)\s*[,;:.!?]+\s*([a-zà-ÿ]?)/, function (m, tags, ch) { return tags + ch.toUpperCase(); });
+  return text;
+};
 /*
  * Project:      wpwBot jQuery Plugin
  * Description:  wpwBot AI based Chatting functionality are handled .
@@ -786,7 +803,7 @@ function qcldPushAiContext(role, content) {
             var msg = arrMsg[index];
             if (typeof msg === 'string' && msg.indexOf('%%username%%') !== -1) {
                 var shopperName = localStorage.getItem('shopper') || (globalwpw.settings.obj.display_name || '');
-                msg = msg.replace(/%%username%%/g, shopperName);
+                msg = window.qcldFillUsername(msg, shopperName, true);
             }
             return msg;
         },
@@ -2705,7 +2722,7 @@ function qcldPushAiContext(role, content) {
                     wpwAction.bot(personMsg);
                     globalwpw.personChecked = false;
                 };
-                wpwKits.ajax({'action':'qcld_wpbot_chat_person_request','text':msg,'question':qcldPreviousQuestion(msg)}).done(function(r){
+                wpwKits.ajax({'action':'qcld_wpbot_chat_person_request','text':msg,'question':qcldPreviousQuestion(msg),'ai_action':(globalwpw.active_ai_action||'')}).done(function(r){
                     try { r = typeof r === 'string' ? JSON.parse(r) : r; } catch(e){ r = null; }
                     if(r && r.handled && r.html){
                         wpwMsg.single(r.html);

@@ -87,7 +87,6 @@
 .qcld-settings-menu nav > ul > [tab-data="context"] { order: 22; }
 .qcld-settings-menu nav > ul > [data-nav="startscreen"] { order: 24; }
 .qcld-settings-menu nav > ul > [tab-data="support"] { order: 30; }
-.qcld-settings-menu nav > ul > [tab-data="sitesearch"] { order: 31; }
 .qcld-settings-menu nav > ul > [data-nav="retarget"] { order: 51; }
 .qcld-settings-menu nav > ul > [tab-data="app"] { order: 60; }
 .qcld-settings-menu nav > ul > [tab-data="custom"] { order: 70; }

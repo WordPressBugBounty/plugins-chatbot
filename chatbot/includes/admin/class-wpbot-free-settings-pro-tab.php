@@ -5,7 +5,8 @@
  * Messenger, Telegram, tickets, white label, embed, activity hours, notifications, retargeting,
  * voice, CRM, extended search, multi-language), and the Pro list on the Performance tab
  * (owner, 12 November 2026). It also adds the WPBot Pro entries of the ChatBot settings menu as locked
- * teasers (Chat Icon Messages, Context Aware, Site search, Embed & share: lead capture plan, step 3).
+ * teasers (Chat Icon Messages, Context Aware, Embed & share: lead capture plan, step 3; Site search left the
+ * menu, owner, 10 December 2026).
  *
  * @package Chatbot
  */
@@ -44,7 +45,8 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Settings_Pro_Tab' ) ) {
 
 		/**
 		 * WPBot Pro's ChatBot settings entries that WPBot Free shows as locked teasers, so the menu reads
-		 * the same in both editions (lead capture plan, step 3): entry => label, group heading (first
+		 * the same in both editions (lead capture plan, step 3). Site search is not one any more (owner,
+		 * 10 December 2026: "remove Site Search from the ChatBot menu"). Entry => label, group heading (first
 		 * entry of a group only), catalogue feature, dashicon. The CSS `order` puts each in its group.
 		 *
 		 * @return array<string,array{label:string,group:string,feature:string,icon:string}>
@@ -62,12 +64,6 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Settings_Pro_Tab' ) ) {
 					'group'   => '',
 					'feature' => 'context_aware',
 					'icon'    => 'dashicons-location-alt',
-				),
-				'sitesearch'   => array(
-					'label'   => __( 'Site search', 'chatbot' ),
-					'group'   => '',
-					'feature' => 'search',
-					'icon'    => 'dashicons-search',
 				),
 				'app'          => array(
 					'label'   => __( 'Embed & Click to Chat', 'chatbot' ),

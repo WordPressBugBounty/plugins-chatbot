@@ -1144,8 +1144,9 @@ add_action('wp_ajax_nopriv_qcld_wb_chatbot_support_phone', 'qcld_wb_chatbot_supp
 if ( ! function_exists( 'qcld_wb_chatbot_support_phone' ) ) {
 	function qcld_wb_chatbot_support_phone(){
 		check_ajax_referer('qcsecretbotnonceval123qc', 'nonce');
-		$name  = trim(sanitize_text_field(wp_unslash($_POST['name'])));
-		$phone = sanitize_text_field(wp_unslash($_POST['phone']));
+		// The visitor may leave only a number (WPBOT.PRO website session, 11 December 2026: "Undefined array key name").
+		$name  = isset( $_POST['name'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['name'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked above.
+		$phone = isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked above.
 
 		$matches = array();
 		// returns all results in array $matches

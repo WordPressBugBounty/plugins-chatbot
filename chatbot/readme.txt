@@ -3,8 +3,8 @@ Contributors: quantumcloud
 Donate link: https://www.wpbot.pro/
 Tags: chatbot, AI chatbot, AI marketing, SEO analyzer, social media marketing
 Requires at least: 6.2
-Tested up to: 7.1
-Stable tag: 9.9.2
+Tested up to: 7.2
+Stable tag: 9.9.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -342,6 +342,13 @@ Some parts of the plugin's features and code were inspired by other people's wor
 24. The Chat window menu.
 
 == Changelog ==
+
+= 9.9.3 =
+# Changed Strict rules can be up to 10,000 characters.
+# Changed the locked Site search entry is gone from the ChatBot settings menu. Site search itself keeps working.
+# Fixed a greeting no longer reads "Hi ." when the visitor's name is unknown.
+# Fixed answers to an AI Action's questions are no longer taken as a request to talk to a person.
+# Fixed a call-back request without a name no longer causes a PHP warning.
 
 = 9.9.2 =
 # Added chat shopping with WooCommerce: visitors browse products and categories and see their cart inside the chat. The [wpwbot_products] and [wpwbot_cart] shortcodes work again.

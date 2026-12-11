@@ -31,9 +31,9 @@ final class Strict_Rules {
 	const OPTION = 'qcld_wpbot_strict_rules';
 
 	/**
-	 * Longest text (characters).
+	 * Longest text (characters). Raised from 3,000 to 10,000 (owner, 11 December 2026, ticket 6515).
 	 */
-	const MAX = 3000;
+	const MAX = 10000;
 
 	/**
 	 * Hooks.
