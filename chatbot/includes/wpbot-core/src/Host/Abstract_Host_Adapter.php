@@ -96,4 +96,17 @@ abstract class Abstract_Host_Adapter implements Host_Adapter {
 	public function get_knowledge_writer() {
 		return null;
 	}
+
+	/**
+	 * Whether this host enables a feature (packaging plan section 4.4). Not part of the Host_Adapter
+	 * interface, so existing adapters keep working: an adapter without it enables everything.
+	 * Read it through qcld_wpbot_core_feature_enabled().
+	 *
+	 * @param string $feature Feature id (botmaster build-scripts/editions.json, "features").
+	 * @return bool
+	 */
+	public function is_feature_enabled( $feature ) {
+		unset( $feature );
+		return true;
+	}
 }

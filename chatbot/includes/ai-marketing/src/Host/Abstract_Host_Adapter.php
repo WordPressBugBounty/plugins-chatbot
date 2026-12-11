@@ -20,7 +20,7 @@ abstract class Abstract_Host_Adapter implements Host_Adapter {
 	 * @return string
 	 */
 	public function get_menu_title() {
-		return __( 'AI Marketing', 'chatbot' );
+		return __( 'AI Outreach', 'chatbot' );
 	}
 
 	/**

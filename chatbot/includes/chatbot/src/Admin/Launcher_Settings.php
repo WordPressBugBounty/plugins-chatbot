@@ -66,7 +66,7 @@ final class Launcher_Settings {
 	 * @return array
 	 */
 	public static function choices() {
-		return array(
+		$choices = array(
 			'finish' => array(
 				'smoked'  => array( __( 'Smoked glass', 'chatbot' ), __( 'Dark glass with a rim light in your color. Strong on dark and colorful pages.', 'chatbot' ) ),
 				'clear'   => array( __( 'Clear glass', 'chatbot' ), __( 'Light frosted glass; the icon and buttons in your color.', 'chatbot' ) ),
@@ -127,6 +127,21 @@ final class Launcher_Settings {
 				'off'     => array( __( 'Off', 'chatbot' ), __( 'No floating box (the same as "Disable Floating Notification Box").', 'chatbot' ) ),
 			),
 		);
+		/**
+		 * The designer's choices (value => [ name, description ] per key). An add-on that registers a
+		 * finish (qcld_wpbot_chat/launcher_finishes) names it here; only registered finishes are kept.
+		 *
+		 * @param array $choices Choices.
+		 */
+		$filtered = apply_filters( 'qcld_wpbot_chat/launcher_choices', $choices );
+		if ( is_array( $filtered ) && isset( $filtered['finish'] ) && is_array( $filtered['finish'] ) ) {
+			foreach ( $filtered['finish'] as $id => $label ) {
+				if ( ! isset( $choices['finish'][ $id ] ) && in_array( $id, Launcher_Theme::finishes(), true ) && is_array( $label ) && 2 === count( $label ) ) {
+					$choices['finish'][ $id ] = array( (string) $label[0], (string) $label[1] );
+				}
+			}
+		}
+		return $choices;
 	}
 
 	/**
@@ -203,6 +218,12 @@ final class Launcher_Settings {
 		wp_nonce_field( self::ACTION, self::NONCE );
 		?>
 		<style><?php echo Launcher_Design::asset( 'assets/admin/launcher-designer.css' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the module's own file. ?></style>
+		<?php
+		/**
+		 * After the designer's styles: an add-on prints the swatch of a finish it registers.
+		 */
+		do_action( 'qcld_wpbot_chat/launcher_designer' );
+		?>
 		<div class="qcld-wpbot-designer" id="qcld-wpbot-designer">
 			<h4 class="qc-opt-title"><?php esc_html_e( 'Chat button and floating box', 'chatbot' ); ?></h4>
 			<input type="hidden" name="<?php echo esc_attr( $f ); ?>[design]" data-key="design" value="<?php echo esc_attr( $t['design'] ); ?>">

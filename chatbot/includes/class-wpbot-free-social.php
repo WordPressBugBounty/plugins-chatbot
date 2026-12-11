@@ -186,5 +186,5 @@ if ( ! function_exists( 'qcld_wpbot_free_social_deactivate' ) ) {
 			wp_unschedule_hook( $hook );
 		}
 	}
-	register_deactivation_hook( dirname( __DIR__ ) . '/qcld-wpwbot.php', 'qcld_wpbot_free_social_deactivate' );
+	register_deactivation_hook( QCLD_WPBOT_FREE_FILE, 'qcld_wpbot_free_social_deactivate' );
 }

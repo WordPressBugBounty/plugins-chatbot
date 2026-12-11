@@ -18,6 +18,7 @@
 
 namespace QuantumCloud\Chatbot\Widget;
 
+use QuantumCloud\Chatbot\Leads\Lead_Settings;
 use QuantumCloud\Chatbot\Settings\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -33,12 +34,13 @@ final class Lazy_Loader {
 	const EAGER_OPTIONS = array( 'enable_wp_chatbot_auto_open', 'enable_wp_chatbot_exit_intent', 'enable_wp_chatbot_scroll_open', 'enable_wp_chatbot_open_initial', 'wp_keep_chat_window_open', 'enable_wp_chatbot_ret_user_show', 'enable_wp_chatbot_floating_notification', 'qc_wpbot_floating_notification' );
 
 	/**
-	 * Shortcodes that show the chat inside the page.
+	 * Shortcodes that show the chat (or part of it: the voice message recorder) inside the page.
 	 */
-	const INLINE_SHORTCODES = array( 'wpwbot', 'chatbot-widget', 'wpbot-page', 'wpwbot_app', 'wpbot-click-chat', 'wpbot-floating-icon', 'wpwbot_products', 'wpwbot_cart' );
+	const INLINE_SHORTCODES = array( 'wpwbot', 'chatbot-widget', 'wpbot-page', 'wpwbot_app', 'wpbot-click-chat', 'wpbot-floating-icon', 'wpwbot_products', 'wpwbot_cart', 'wpbot_voice_message', 'wpbotvoicemessage', 'wpbotvoicemessage-click' );
 
 	/**
-	 * Host settings: url (assets under it belong to the widget), exclude (sub-paths that do not).
+	 * Host settings: url (assets under it belong to the widget), exclude (sub-paths that do not),
+	 * include (sub-paths inside an excluded one that do; the longest match decides).
 	 *
 	 * @var array
 	 */
@@ -78,6 +80,7 @@ final class Lazy_Loader {
 		self::$assets = array(
 			'url'     => trailingslashit( (string) $assets['url'] ),
 			'exclude' => isset( $assets['exclude'] ) ? array_map( 'strval', (array) $assets['exclude'] ) : array(),
+			'include' => isset( $assets['include'] ) ? array_map( 'strval', (array) $assets['include'] ) : array(),
 		);
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'take' ), PHP_INT_MAX );
 		add_action( 'wp_head', array( __CLASS__, 'print_head' ), 1 );
@@ -141,7 +144,7 @@ final class Lazy_Loader {
 	 * Whether a URL is one of the widget's assets.
 	 *
 	 * @param string $src Asset URL.
-	 * @param array  $assets url, exclude.
+	 * @param array  $assets url, exclude, include.
 	 * @return bool
 	 */
 	public static function is_widget_asset( $src, array $assets ) {
@@ -156,12 +159,29 @@ final class Lazy_Loader {
 			return false;
 		}
 		$rel = substr( $path, strlen( $base ) );
-		foreach ( $assets['exclude'] as $prefix ) {
-			if ( '' !== $prefix && 0 === strpos( $rel, $prefix ) ) {
-				return false;
+		// The longest matching sub-path decides: "exclude" (not the widget's) or "include" (the
+		// widget's, inside an excluded folder: the hosts' chat modules under includes/).
+		$out = self::longest( $rel, $assets['exclude'] );
+		$in  = self::longest( $rel, isset( $assets['include'] ) ? (array) $assets['include'] : array() );
+		return 0 === $out || $in > $out;
+	}
+
+	/**
+	 * Length of the longest prefix of $rel in $prefixes (0 = none).
+	 *
+	 * @param string   $rel      Path under the host's URL.
+	 * @param string[] $prefixes Sub-paths.
+	 * @return int
+	 */
+	private static function longest( $rel, array $prefixes ) {
+		$best = 0;
+		foreach ( $prefixes as $prefix ) {
+			$prefix = (string) $prefix;
+			if ( '' !== $prefix && 0 === strpos( $rel, $prefix ) && strlen( $prefix ) > $best ) {
+				$best = strlen( $prefix );
 			}
 		}
-		return true;
+		return $best;
 	}
 
 	/**
@@ -268,6 +288,9 @@ final class Lazy_Loader {
 			'trigger'  => '#wp-chatbot-ball-container, #wp-chatbot-ball, .wp-chatbot-ball, .wp-chatbot-notification-container, .wpbot-click-chat, .wpbot-floating-icon',
 			'open'     => '.wp-chatbot-ball',
 			'prefetch' => self::prefetch_delay(),
+			'notify'   => self::notify_config(),
+			'logo'     => Launcher_Design::live_logo(),
+			'still'    => Launcher_Theme::logo_still_url(),
 			'styles'   => self::manifest( wp_styles(), self::$deferred['styles'], 'style' ),
 			'scripts'  => self::manifest( wp_scripts(), self::$deferred['scripts'], 'script' ),
 		);
@@ -305,6 +328,16 @@ final class Lazy_Loader {
 	 * @return string
 	 */
 	public static function mode() {
+		/**
+		 * When the widget loads: "now", "idle" or "interaction" ('' = the module decides). Hosts that
+		 * show the chat inside a page without a shortcode (WPBot Pro's mobile app page) return "now".
+		 *
+		 * @param string $mode '' by default.
+		 */
+		$forced = (string) apply_filters( 'qcld_wpbot_chat/lazy_mode', '' );
+		if ( in_array( $forced, array( 'now', 'idle', 'interaction' ), true ) ) {
+			return $forced;
+		}
 		$post = is_singular() ? get_queried_object() : null;
 		if ( $post instanceof \WP_Post ) {
 			foreach ( self::INLINE_SHORTCODES as $tag ) {
@@ -313,15 +346,91 @@ final class Lazy_Loader {
 				}
 			}
 		}
-		foreach ( self::EAGER_OPTIONS as $option ) {
+		foreach ( self::eager_options() as $option ) {
 			if ( Options::on( $option ) ) {
 				return 'idle';
 			}
 		}
-		if ( self::notification_on() ) {
+		if ( self::notification_on() && ! self::launcher_notification() ) {
 			return 'idle';
 		}
+		if ( self::exit_survey_on() ) {
+			return 'idle';
+			// Lead capture watches for the visitor leaving the page from the start.
+		}
 		return 'interaction';
+	}
+
+	/**
+	 * Options that, when on, need the widget soon after the page loads (it loads on idle).
+	 * Add-ons that take over a setting (WPBot Pro's sales automations run exit intent, scroll and
+	 * auto open from their own small script) take it out, so the widget waits for a touch.
+	 *
+	 * @return string[]
+	 */
+	public static function eager_options() {
+		/**
+		 * Options that load the widget on idle when on.
+		 *
+		 * @param string[] $options Option names (default `EAGER_OPTIONS`).
+		 */
+		$options = apply_filters( 'qcld_wpbot_chat/eager_options', self::EAGER_OPTIONS );
+		return is_array( $options ) ? array_values( array_filter( $options, 'is_string' ) ) : self::EAGER_OPTIONS;
+	}
+
+	/**
+	 * Whether lead capture's exit survey (WPBot Pro) is on: it asks when the pointer leaves the page,
+	 * so its script must run before the visitor touches the chat.
+	 *
+	 * @return bool
+	 */
+	public static function exit_survey_on() {
+		if ( ! Lead_Settings::feature( 'exit_survey' ) ) {
+			return false;
+		}
+		$s = Lead_Settings::all();
+		return ! empty( $s['exit_survey'] ) && isset( $s['exit_answers'] ) && '' !== trim( (string) $s['exit_answers'] );
+	}
+
+	/**
+	 * Whether the launcher shows the floating notification box itself, so the widget still waits
+	 * for the first touch (owner, 9 December 2026: only the launcher and the icon before a touch).
+	 *
+	 * The new chat button design styles the box with its own inline stylesheet and script, so the
+	 * launcher only has to show it at the host's time and fill in the welcome line. The classic
+	 * design styles the box in the widget's stylesheet: it keeps loading the widget on idle.
+	 * Template 05 shows no box. Filter: qcld_wpbot_chat/launcher_notification.
+	 *
+	 * @return bool
+	 */
+	public static function launcher_notification() {
+		$on = Launcher_Design::active() && 'template-05' !== (string) Options::get( 'qcld_wb_chatbot_theme', '' );
+		/**
+		 * Whether the launcher shows the notification box (true) or the widget loads on idle to show it.
+		 *
+		 * @param bool $on Default: the new chat button design is on.
+		 */
+		return (bool) apply_filters( 'qcld_wpbot_chat/launcher_notification', $on );
+	}
+
+	/**
+	 * What the launcher needs to show the notification box: when (milliseconds from page start: the
+	 * hosts' icon delay plus their notification delay, as their chat scripts count it) and the
+	 * welcome line (the hosts fill it in from their chat script, which has not loaded yet).
+	 *
+	 * @return array|null Null when the launcher does not show the box.
+	 */
+	public static function notify_config() {
+		if ( ! self::notification_on() || ! self::launcher_notification() ) {
+			return null;
+		}
+		return array(
+			'delay'   => self::icon_delay() + max( 0, (int) Options::get( 'delay_floating_notification_box', 0 ) ),
+			'welcome' => Options::text( 'qlcd_wp_chatbot_welcome' ),
+			'back'    => Options::text( 'qlcd_wp_chatbot_welcome_back' ),
+			'host'    => Options::text( 'qlcd_wp_chatbot_host' ),
+			'history' => ! Options::on( 'disable_wp_chatbot_history' ),
+		);
 	}
 
 	/**
@@ -459,7 +568,10 @@ final class Lazy_Loader {
 			. '.qcld-wpbot-lazy #wp-chatbot-ball .wp-chatbot-ball{display:block;width:60px;height:60px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);overflow:hidden}'
 			. '.qcld-wpbot-lazy #wp-chatbot-ball img{display:block;width:60px;height:60px;border-radius:50%;object-fit:cover}'
 			. '.qcld-wpbot-lazy #wp-chatbot-ball .wp-chatbot-ball-animator{display:none}'
-			. '.qcld-wpbot-loading #wp-chatbot-ball .wp-chatbot-ball{opacity:.7}';
+			. '.qcld-wpbot-loading #wp-chatbot-ball .wp-chatbot-ball{opacity:.7}'
+			// The notification box the launcher shows (launcher_notification()): it is fixed to the
+			// screen, so it is not clipped by the hidden container, only made visible again.
+			. 'html.qcld-wpbot-lazy.qcld-wpbot-notify #wp-chatbot-notification-container.wp-chatbot-notification-container-sliding{visibility:visible}';
 	}
 
 	/**

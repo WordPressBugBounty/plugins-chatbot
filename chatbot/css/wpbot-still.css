@@ -781,3 +781,244 @@ html.qa-still body.wpbot-design .qcwz .qcwz-b {
 		transition: none !important;
 	}
 }
+
+/*
+ * Owner, 9 December 2026: "Update the design of the alert box to match the Still Water look" and "Fix
+ * all the buttons and other form elements to match the Still water theme when it is active".
+ */
+
+/* The "Your settings are saved" alert and the other SweetAlert2 boxes: a raised panel on a soft veil,
+   the title in the light weight, the success mark in the accent, one blue pill to close it. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-container.swal2-backdrop-show {
+	background: rgba(29, 33, 41, 0.32) !important;
+	-webkit-backdrop-filter: blur(4px);
+	backdrop-filter: blur(4px);
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-popup {
+	padding: 28px 28px 24px !important;
+	border: 1px solid var(--wpb-line) !important;
+	border-radius: var(--wpb-radius) !important;
+	background: var(--wpb-bg) !important;
+	color: var(--wpb-text) !important;
+	font-family: var(--wpb-font) !important;
+	box-shadow: var(--wpb-shadow-pop), var(--wpb-sw-up) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-title {
+	color: var(--wpb-text) !important;
+	font-family: var(--wpb-font) !important;
+	font-size: 24px !important;
+	font-weight: 300 !important;
+	letter-spacing: -0.01em;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-html-container {
+	color: var(--wpb-muted) !important;
+	font-family: var(--wpb-font) !important;
+	font-size: 14px !important;
+	line-height: 1.55 !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-html-container hr {
+	border-top-color: var(--wpb-line) !important;
+}
+
+/* The success mark: a pressed ring with the tick in the accent. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-icon {
+	border-color: var(--wpb-line) !important;
+	background: var(--wpb-bg) !important;
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-icon.swal2-success {
+	border-color: transparent !important;
+	color: var(--wpb-accent-text) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-icon.swal2-success .swal2-success-ring {
+	border-color: color-mix(in srgb, var(--wpb-accent-text) 30%, transparent) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-icon.swal2-success [class^="swal2-success-line"] {
+	background-color: var(--wpb-accent-text) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-icon.swal2-success .swal2-success-fix,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-icon.swal2-success [class^="swal2-success-circular-line"] {
+	background-color: transparent !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-actions {
+	gap: 10px;
+	margin-top: 20px !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-styled {
+	min-height: 44px;
+	margin: 0 !important;
+	padding: 0 32px !important;
+	border: 1px solid var(--wpb-line-strong) !important;
+	border-radius: 999px !important;
+	background: var(--wpb-sw-raised) !important;
+	color: var(--wpb-text) !important;
+	font-family: var(--wpb-font) !important;
+	font-size: 15px !important;
+	font-weight: 600 !important;
+	box-shadow: var(--wpb-sw-up-sm) !important;
+	transition: box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-styled.swal2-confirm {
+	border-color: var(--wpb-accent) !important;
+	background: var(--wpb-accent) !important;
+	color: var(--wpb-on-accent) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-styled:hover {
+	box-shadow: var(--wpb-sw-up) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-styled.swal2-confirm:hover {
+	border-color: var(--wpb-accent-hover) !important;
+	background: var(--wpb-accent-hover) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-styled:active {
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-styled:focus {
+	outline: 0 !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-styled:focus-visible {
+	outline: 2px solid var(--wpb-accent-text) !important;
+	outline-offset: 2px !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-input,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-textarea,
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .swal2-select {
+	border: 1px solid var(--wpb-line-strong) !important;
+	border-radius: 14px !important;
+	background: var(--wpb-bg) !important;
+	color: var(--wpb-text) !important;
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+/* Tabs inside a settings page (Customize ChatBot Design, Start Menu > Items and others): one raised bar
+   with round ends; the open tab a frosted-glass pill in bold, as the section tabs above the page. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs ul.nav-tabs {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	max-width: 100%;
+	overflow-x: auto;
+	scrollbar-width: none;
+	gap: 4px;
+	margin-bottom: 18px;
+	padding: 4px;
+	border: 1px solid var(--wpb-line) !important;
+	border-radius: 999px;
+	background: var(--wpb-bg) !important;
+	box-shadow: var(--wpb-sw-up-sm) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs ul.nav-tabs > li {
+	margin: 0 !important;
+	float: none;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs ul.nav-tabs > li > a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+	margin: 0 !important;
+	padding: 0 18px !important;
+	border: 1px solid transparent !important;
+	border-radius: 999px !important;
+	white-space: nowrap;
+	background: transparent !important;
+	color: var(--wpb-muted) !important;
+	font-weight: 500 !important;
+	box-shadow: none !important;
+	transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs ul.nav-tabs > li > a:hover {
+	background: color-mix(in srgb, var(--wpb-sw-raised) 70%, transparent) !important;
+	color: var(--wpb-text) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs ul.nav-tabs > li.active > a {
+	border-color: rgba(255, 255, 255, 0.7) !important;
+	background: color-mix(in srgb, #fff 55%, transparent) !important;
+	color: var(--wpb-text) !important;
+	font-weight: 700 !important;
+	box-shadow: var(--wpb-sw-up-sm) !important;
+}
+
+html.qa-still[data-qa-theme="dark"] body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs ul.nav-tabs > li.active > a {
+	border-color: rgba(255, 255, 255, 0.12) !important;
+	background: color-mix(in srgb, #fff 9%, transparent) !important;
+}
+
+@media (max-width: 600px) {
+	html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs ul.nav-tabs > li > a {
+		padding: 0 12px !important;
+		font-size: 13px !important;
+	}
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs ul.nav-tabs > li > a:focus-visible {
+	outline: 2px solid var(--wpb-accent-text) !important;
+	outline-offset: 2px;
+}
+
+/* Bootstrap buttons in the older settings ("Add", "Add More Questions and Answers"): raised pills;
+   the coloured ones carry the accent text instead of green, blue or red fills. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .btn:not(.btn-link) {
+	min-height: 40px;
+	padding: 6px 18px !important;
+	border: 1px solid var(--wpb-line-strong) !important;
+	border-radius: 999px !important;
+	background: var(--wpb-sw-raised) !important;
+	background-image: none !important;
+	color: var(--wpb-text) !important;
+	font-weight: 600 !important;
+	box-shadow: var(--wpb-sw-up-sm) !important;
+	text-shadow: none !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs :is(.btn-success, .btn-primary, .btn-info) {
+	color: var(--wpb-accent-text) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .btn-danger {
+	color: var(--wpb-err-text) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .btn:not(.btn-link):hover {
+	box-shadow: var(--wpb-sw-up) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .btn:not(.btn-link):active {
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .btn:not(.btn-link):focus-visible {
+	outline: 2px solid var(--wpb-accent-text) !important;
+	outline-offset: 2px;
+}
+
+/* Bootstrap check boxes and switches (.form-check-input): an edge in the strong line, the accent when on. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .form-check-input {
+	border: 1px solid var(--wpb-line-strong) !important;
+	background-color: var(--wpb-bg) !important;
+	box-shadow: var(--wpb-sw-in) !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wp-chatbot-tabs .form-check-input:checked {
+	border-color: var(--wpb-accent) !important;
+	background-color: var(--wpb-accent) !important;
+}

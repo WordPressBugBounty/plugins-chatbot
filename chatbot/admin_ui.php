@@ -61,7 +61,7 @@ if ( ! function_exists( 'esc_url' ) ) {
            
             <li tab-data="design" data-group="<?php esc_attr_e( 'Appearance', 'chatbot' ); ?>" data-section="#section-flip-design"><a href="<?php echo esc_url( $action ) . '&tab=design'; ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-art"></span> </span> <span class="wpwbot-admin-tab-name"><?php esc_html_e( 'Customize ChatBot Design', 'chatbot' ); ?></span> </a></li>
             <?php // Lead capture plan, step 3: the icons and the chat button designer show inside Customize ChatBot Design (moved there in JS; old &tab=themes links open Design). ?>
-            <li tab-data="themes" data-section="#section-flip-3" data-merge-into="design" hidden><a href="<?php echo esc_url($action) .'&tab=themes' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-share-alt"></span> </span> <span class="wpwbot-admin-tab-name">
+            <li tab-data="themes" data-section="#section-flip-3"><a href="<?php echo esc_url($action) .'&tab=themes' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-share-alt"></span> </span> <span class="wpwbot-admin-tab-name">
               <?php esc_html_e( 'Customize ChatBot Icons', 'chatbot' ); ?>
               </span> </a></li>
             <li tab-data="startmenu" data-group="<?php esc_attr_e( 'Start Menu', 'chatbot' ); ?>" data-section="#section-flip-6"><a href="<?php echo esc_url($action).'&tab=startmenu' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-menu"></span> </span> <span class="wpwbot-admin-tab-name"><?php esc_html_e('Items', 'chatbot'); ?></span> </a></li>
@@ -648,6 +648,16 @@ if ( ! function_exists( 'esc_url' ) ) {
                                                            name="qlcd_wp_chatbot_host"
                                                            value="<?php echo esc_attr((qcld_wpbot_free_text_line('qlcd_wp_chatbot_host') != '' ? qcld_wpbot_free_text_line('qlcd_wp_chatbot_host') : qcld_wpbot_default_host_name()) ); ?>">
                       </div>
+                      <?php if ( function_exists( 'qcld_wpbot_free_handoff_texts' ) && qcld_wpbot_free_handoff_texts() ) : ?>
+                      <div class="form-group qcld-wpbot-free-handoff-texts">
+                        <h4 class="qc-opt-title"><?php esc_html_e( 'When a visitor asks for a person', 'chatbot' ); ?></h4>
+                        <p class="description"><?php esc_html_e( 'Shown in the site\'s language. Leave a text empty to use the translation again.', 'chatbot' ); ?></p>
+                        <?php foreach ( qcld_wpbot_free_handoff_texts() as $qcld_slug => $qcld_label ) : ?>
+                          <label for="qcld-wpbot-chat-txt-<?php echo esc_attr( $qcld_slug ); ?>" style="display:block;margin-top:8px;"><?php echo esc_html( $qcld_label ); ?></label>
+                          <input type="text" class="form-control qc-opt-dcs-font" id="qcld-wpbot-chat-txt-<?php echo esc_attr( $qcld_slug ); ?>" name="qcld_wpbot_chat_txt[<?php echo esc_attr( $qcld_slug ); ?>]" value="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( $qcld_slug ) ); ?>">
+                        <?php endforeach; ?>
+                      </div>
+                      <?php endif; ?>
                       <div class="form-group">
                         <h4 class="qc-opt-title">
                           <?php esc_html_e('Agent name', 'chatbot'); ?>
@@ -1061,13 +1071,9 @@ if ( ! function_exists( 'esc_url' ) ) {
                         
           <section id="section-flip-3">
             <?php
-            // The chatbot module's Chat window designer replaces the old theme grid and Custom Style
-            // Options (retired, owner 20 November 2026). The window heights stay in the form, hidden.
-            $qcld_new_window = has_action( 'qcld_wpbot_chat/window_settings' );
+            // Customize ChatBot Icons (owner, 9 December 2026: "bring back the 2 menus"): the chat button and
+            // floating box designer, the icons and the pictures; Customize ChatBot Design has the chat window.
             ?>
-            <!-- <div class="<?php // esc_attr_e( 'cxsc-settings-blocks-notic" style="<?php // echo esc_attr('background: #2271B1'); ?>">
-              <p class="<?php // esc_attr_e( 'd-ib"><?php // esc_html_e('New horizontal/wide template is now available. Select from Icons and Themes', 'chatbot'); ?>
-            </div> -->               
             <ul class="nav nav-tabs">
               <li class="active"><a data-toggle="tab" href="#wp-chatbot-icon-theme-settings"><?php esc_html_e( 'Customize ChatBot Icons', 'chatbot' ); ?></a></li>
             </ul>
@@ -1376,22 +1382,39 @@ if ( ! function_exists( 'esc_url' ) ) {
                 </div>
               </div>
                </div>
-   
-              
-              
             </div>
-          <?php qcld_wpbot_free_pro_lists( 'more', array( 'compact' => true ) ); ?>
           </section>
           <section id="section-flip-design">
             <?php
-            // Customize ChatBot Design (owner, 21 November 2026): the chat window's options, with the
-            // chatbot module's Chat window designer and its live preview, and the chat window buttons
-            // that were in Button Configurations.
+            // Customize ChatBot Design (owner, 21 November 2026; two tabs, 9 December 2026): Chat window
+            // (the chatbot module's Chat window designer and its live preview) and Buttons and texts. The
+            // chat button and floating box are in Customize ChatBot Icons.
             $qcld_new_window = has_action( 'qcld_wpbot_chat/window_settings' );
             ?>
-            <ul class="nav nav-tabs">
-              <li class="active"><a data-toggle="tab" href="#wp-chatbot-window-design-settings"><?php esc_html_e( 'Customize ChatBot Design', 'chatbot' ); ?></a></li>
+            <ul class="nav nav-tabs qcld-design-tabs">
+              <li class="active"><a data-toggle="tab" href="#wp-chatbot-window-design-settings"><?php esc_html_e( 'Chat window', 'chatbot' ); ?></a></li>
+              <li><a data-toggle="tab" href="#wp-chatbot-window-buttons"><?php esc_html_e( 'Buttons and texts', 'chatbot' ); ?></a></li>
             </ul>
+            <script>
+            /* The tab you were on comes back after Save. */
+            ( function () {
+            	var key = 'qcldDesignTab', want = '';
+            	try {
+            		want = window.sessionStorage.getItem( key ) || '';
+            	} catch ( e ) {}
+            	jQuery( function ( $ ) {
+            		var tabs = $( '.qcld-design-tabs a[data-toggle="tab"]' );
+            		if ( want && /^#wp-chatbot-[a-z-]+$/.test( want ) && tabs.filter( '[href="' + want + '"]' ).length ) {
+            			tabs.filter( '[href="' + want + '"]' ).tab( 'show' );
+            		}
+            		tabs.on( 'shown.bs.tab', function ( e ) {
+            			try {
+            				window.sessionStorage.setItem( key, $( e.target ).attr( 'href' ) );
+            			} catch ( x ) {}
+            		} );
+            	} );
+            }() );
+            </script>
             <div class="tab-content">
               <div id="wp-chatbot-window-design-settings" class="tab-pane fade in active">
                 <div class="top-section">
@@ -1474,16 +1497,10 @@ if ( ! function_exists( 'esc_url' ) ) {
                       </div>
                     </div>
                   </div>
-                  <div class="row qcld-window-buttons">
-                    <div class="col-xs-12">
-                      <h4 class="qc-opt-title qcld-window-buttons-title"><?php esc_html_e( 'Chat window buttons and texts', 'chatbot' ); ?></h4>
-                    </div>
-                  </div>
                 </div>
               </div>
-            </div>
-            <div class="tab-content">
-              <div id="wp-chatbot-window-buttons" class="tab-pane fade in active">
+            
+              <div id="wp-chatbot-window-buttons" class="tab-pane fade">
                 <div class="top-section">
                   <div class="row">
                     <?php // Reactions, Report and Share side by side (owner, 24 November 2026: "Put these in one row 3 columns"). ?>

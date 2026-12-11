@@ -440,9 +440,9 @@ return array(
 		'integrations' => array( 'Amazon S3', 'Cloudflare R2', 'Backblaze B2', 'Wasabi', 'DigitalOcean Spaces', 'Google Drive', 'Dropbox', 'OneDrive', 'WooCommerce' ),
 	),
 	'marketing_pro'        => array(
-		'name'         => __( 'AI Marketing Pro', 'chatbot' ),
+		'name'         => __( 'AI Outreach Pro', 'chatbot' ),
 		'chip'         => __( 'Lead Finder', 'chatbot' ),
-		'lead'         => __( 'Find new B2B leads, capture them from your forms and email them through your own SMTP, with AI help for better delivery.', 'chatbot' ),
+		'lead'         => __( 'AI marketing and email marketing that goes further: find new B2B leads, capture them from your forms and email them through your own SMTP, with AI help for better delivery.', 'chatbot' ),
 		'benefits'     => array(
 			__( 'Fill your pipeline with businesses that match your customers.', 'chatbot' ),
 			__( 'Every form on your site feeds your subscriber list.', 'chatbot' ),

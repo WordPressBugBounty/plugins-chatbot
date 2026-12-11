@@ -26,7 +26,7 @@ final class QCLD_WPBot_Free_Help_Center_Adapter implements \QuantumCloud\HelpCen
 	 * {@inheritDoc}
 	 */
 	public function plugin_file() {
-		return dirname( __DIR__ ) . '/qcld-wpwbot.php';
+		return QCLD_WPBOT_FREE_FILE;
 	}
 
 	/**

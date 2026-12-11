@@ -58,7 +58,7 @@ final class Queue {
 	public static function schedules( $schedules ) {
 		$schedules[ self::SCHEDULE ] = array(
 			'interval' => MINUTE_IN_SECONDS,
-			'display'  => __( 'Every minute (AI Marketing sending)', 'chatbot' ),
+			'display'  => __( 'Every minute (AI Outreach sending)', 'chatbot' ),
 		);
 		return $schedules;
 	}

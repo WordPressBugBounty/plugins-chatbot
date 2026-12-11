@@ -255,12 +255,126 @@
 		}
 		load();
 	};
+	// Fetch the widget's files into the browser cache without running them (add-ons that may open
+	// the chat soon, such as WPBot Pro's armed sales automations): the chat then opens quickly
+	// while nothing but the launcher runs before it is needed.
+	window.qcldWpbotChatPrefetch = function () {
+		prefetch( true );
+	};
+
+	// The floating notification box, shown here before the widget loads (cfg.notify; the new chat
+	// button design styles it inline). The widget's own script takes it over once it has loaded.
+	var note = cfg.notify || null;
+
+	function noteBox() {
+		return document.getElementById( 'wp-chatbot-notification-container' );
+	}
+
+	function noteClosed() {
+		try {
+			return 'removed' === window.sessionStorage.getItem( 'wpChatbotNotification' );
+		} catch ( e ) {
+			return false;
+		}
+	}
+
+	function cookie( name ) {
+		var m = document.cookie.match( new RegExp( '(?:^|; )' + name + '=([^;]*)' ) );
+		if ( ! m ) {
+			return '';
+		}
+		try {
+			return decodeURIComponent( m[ 1 ] );
+		} catch ( e ) {
+			return m[ 1 ];
+		}
+	}
+
+	function showNote() {
+		var c = noteBox();
+		if ( ! note || state || ! c || noteClosed() ) {
+			return;
+		}
+		// The welcome line, as the hosts' chat scripts write it: "Welcome to <strong>Site!</strong>",
+		// or "Welcome back <strong>Name!</strong>" for a returning visitor.
+		var w = c.querySelector( '.wp-chatbot-notification-welcome' );
+		if ( w && ! w.textContent.trim() ) {
+			var name = note.history ? cookie( 'shopper' ) : '';
+			var lead = name ? note.back : note.welcome;
+			var who = name || note.host;
+			w.textContent = lead ? lead + ' ' : '';
+			if ( who ) {
+				var b = document.createElement( 'strong' );
+				b.textContent = who + '!';
+				w.appendChild( b );
+			}
+		}
+		c.classList.add( 'wp-chatbot-notification-container-sliding' );
+		root.classList.add( 'qcld-wpbot-notify' );
+	}
+
+	function closeNote() {
+		var c = noteBox();
+		if ( c ) {
+			c.classList.add( 'wp-chatbot-notification-container-disable' );
+		}
+		root.classList.remove( 'qcld-wpbot-notify' );
+		try {
+			window.sessionStorage.setItem( 'wpChatbotNotification', 'removed' );
+		} catch ( e ) {}
+	}
+
+	if ( note ) {
+		setTimeout( showNote, Math.max( 0, ( parseInt( note.delay, 10 ) || 0 ) - ( window.performance && performance.now ? performance.now() : 0 ) ) );
+	}
+
+	// The animated logo: the button shows its first frame until the page has loaded; then the
+	// animation is fetched and swapped in once it is ready (no blank button in between).
+	function liveLogo() {
+		if ( ! cfg.logo || root.classList.contains( 'qcld-wpbot-logo-live' ) ) {
+			return;
+		}
+		var img = new Image();
+		img.onload = function () {
+			root.classList.add( 'qcld-wpbot-logo-live' );
+			// The notification box's agent picture, when it is the logo's first frame.
+			var box = noteBox();
+			Array.prototype.forEach.call( box && cfg.still ? box.querySelectorAll( 'img' ) : [], function ( el ) {
+				if ( el.getAttribute( 'src' ) === cfg.still ) {
+					el.setAttribute( 'src', cfg.logo );
+				}
+			} );
+		};
+		img.src = cfg.logo;
+	}
+
+	if ( cfg.logo ) {
+		var logoLater = function () {
+			if ( window.requestIdleCallback ) {
+				window.requestIdleCallback( liveLogo, { timeout: 3000 } );
+			} else {
+				setTimeout( liveLogo, 1000 );
+			}
+		};
+		if ( 'complete' === document.readyState ) {
+			logoLater();
+		} else {
+			window.addEventListener( 'load', logoLater );
+		}
+	}
 
 	// First interaction with the icon: load, then open.
 	document.addEventListener(
 		'click',
 		function ( e ) {
 			if ( 2 === state ) {
+				return;
+			}
+			// The notification box's close button closes the box; it does not open the chat.
+			if ( e.target && e.target.closest && e.target.closest( '#wp-chatbot-notification-container .wp-chatbot-notification-close' ) ) {
+				e.preventDefault();
+				e.stopPropagation();
+				closeNote();
 				return;
 			}
 			// A link next to the button (WPBot Pro's cart count goes to the cart page) is followed.
@@ -314,8 +428,9 @@
 
 	// Fetch the widget's files into the cache when the page is idle, without running them,
 	// so the first open is quick. Does not touch the page's first paint.
-	function prefetch() {
-		if ( state || ! cfg.prefetch ) {
+	var prefetched = false;
+	function prefetch( force ) {
+		if ( state || prefetched || ( ! cfg.prefetch && true !== force ) ) {
 			return;
 		}
 		var conn = navigator.connection;
@@ -331,6 +446,7 @@
 			l.href = item.src;
 			document.head.appendChild( l );
 		} );
+		prefetched = true;
 	}
 
 	if ( 'now' === cfg.mode ) {

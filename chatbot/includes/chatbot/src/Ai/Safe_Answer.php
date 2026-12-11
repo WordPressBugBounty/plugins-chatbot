@@ -93,9 +93,9 @@ final class Safe_Answer {
 	 */
 	public static function rule() {
 		if ( '' !== self::reply_text() ) {
-			return 'If you cannot answer a question about the business from the information you were given (whenever you would say you do not have that information or are not sure), ' . self::when_not_covered() . ' Never write ' . self::MARKER . ' otherwise.';
+			return 'If you cannot answer a question about the business from the information you were given (whenever you would say you do not have that information or are not sure), ' . self::when_not_covered() . ' Never write ' . self::MARKER . ' otherwise, and never after an answer, even a partial one.';
 		}
-		return 'If you cannot answer a question about the business from the information you were given (whenever you would say you do not have that information or are not sure), say so briefly and end your reply with ' . self::MARKER . ' on its own. Never write ' . self::MARKER . ' otherwise.';
+		return 'If you cannot answer a question about the business from the information you were given (whenever you would say you do not have that information or are not sure), say so briefly and end your reply with ' . self::MARKER . ' on its own. Never write ' . self::MARKER . ' otherwise, and never after an answer, even a partial one.';
 	}
 
 	/**
@@ -122,7 +122,7 @@ final class Safe_Answer {
 		if ( '' !== self::reply_text() ) {
 			return 'reply with only ' . self::MARKER . ' and nothing else: the website then shows the business\'s own message. This replaces any other instruction about saying you are not sure or suggesting contact details.';
 		}
-		return 'say so briefly and end your reply with ' . self::MARKER . '.';
+		return 'say so briefly and end your reply with ' . self::MARKER . ' (only when your reply gives no answer).';
 	}
 
 	/**
@@ -209,6 +209,52 @@ final class Safe_Answer {
 	}
 
 	/**
+	 * Whether a reply that carried the marker really gave no answer (website session review,
+	 * 10 December 2026: "Yes. WPBot can use Google Docs in its knowledge base, ..." came with the
+	 * marker as a hedge, so the handoff buttons showed under the answer and the question went to
+	 * Questions Not Answered). Not an answer: nothing left once the marker is removed, or words that
+	 * say the AI does not know. The phrases are English: in another language the marker stays the
+	 * judge for short replies, and only a long reply counts as an answer.
+	 *
+	 * @param string $text     Reply text (marker already removed).
+	 * @param string $language Request language ('' = the site's).
+	 * @return bool
+	 */
+	public static function non_answer( $text, $language = '' ) {
+		$text   = trim( str_replace( array( "\u{2019}", "\u{2018}" ), "'", wp_strip_all_tags( (string) $text ) ) );
+		$length = function_exists( 'mb_strlen' ) ? mb_strlen( $text ) : strlen( $text );
+		$none   = true;
+		if ( '' !== $text && ! self::has_unsure_phrase( $text ) ) {
+			$language = '' !== (string) $language ? (string) $language : ( function_exists( 'get_locale' ) ? (string) get_locale() : 'en_US' );
+			$none     = 0 === stripos( $language, 'en' ) ? $length < 40 : $length < 160;
+		}
+		/**
+		 * Whether a reply that carried the "not sure" marker gave no answer (handoff buttons and a
+		 * knowledge gap) rather than an answer with a hedge.
+		 *
+		 * @param bool   $none     Default from the rules above.
+		 * @param string $text     Reply text without the marker.
+		 * @param string $language Request language.
+		 */
+		return (bool) apply_filters( 'qcld_wpbot_chat/marker_non_answer', $none, $text, (string) $language );
+	}
+
+	/**
+	 * Whether the text contains one of the unsure phrases.
+	 *
+	 * @param string $text Text.
+	 * @return bool
+	 */
+	private static function has_unsure_phrase( $text ) {
+		foreach ( self::unsure_phrases() as $phrase ) {
+			if ( @preg_match( $phrase, (string) $text ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A filtered pattern may be invalid.
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Phrases that mean the AI could not answer (English). A fallback for models that write
 	 * "I don't have information on that" instead of the marker (QA 9.1: Train stayed empty).
 	 *
@@ -250,12 +296,10 @@ final class Safe_Answer {
 		$length = function_exists( 'mb_strlen' ) ? mb_strlen( $text ) : strlen( $text );
 		$unsure = false;
 		if ( '' !== $text && $length <= 400 ) {
-			foreach ( self::unsure_phrases() as $phrase ) {
-				if ( @preg_match( $phrase, $text ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A filtered pattern may be invalid.
-					$unsure = true;
-					break;
-				}
-			}
+			// Up to 200 characters the reply is about not knowing. Longer, the words must open the
+			// reply: an answer that ends with one caveat is an answer (website session, 10 December 2026).
+			$scope  = $length <= 200 ? $text : ( preg_match( '/^.*?[.!?](?:\s|$)/su', $text, $first ) ? $first[0] : $text );
+			$unsure = self::has_unsure_phrase( $scope );
 		}
 		/**
 		 * Whether an AI reply without the marker counts as "not sure" (handoff buttons, knowledge gap).

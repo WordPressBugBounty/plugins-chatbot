@@ -253,6 +253,83 @@ function qcld_wpbot_free_lazy_notification( $on ) {
 }
 add_filter( 'qcld_wpbot_chat/lazy_notification', 'qcld_wpbot_free_lazy_notification' );
 
+/**
+ * WPBot Free has no exit intent, scroll or returning-visitor trigger (plan decision D1; auto open stays):
+ * their saved options (kept from an earlier version or from WPBot Pro) must not load the whole chat
+ * before the first touch.
+ *
+ * @param string[] $options Options that load the widget on idle when on.
+ * @return string[]
+ */
+function qcld_wpbot_free_eager_options( $options ) {
+	return is_array( $options ) ? array_values( array_diff( $options, array( 'enable_wp_chatbot_exit_intent', 'enable_wp_chatbot_scroll_open', 'enable_wp_chatbot_ret_user_show' ) ) ) : $options;
+}
+add_filter( 'qcld_wpbot_chat/eager_options', 'qcld_wpbot_free_eager_options' );
+
+/**
+ * Chat texts of the module that WPBot Free's Change Language tab edits (website session,
+ * 10 December 2026: a Spanish site got the "talk to a person" reply in English and had no setting
+ * for it; WPBot Pro edits them in its Language Center). Slug => label.
+ *
+ * @return array<string,string>
+ */
+function qcld_wpbot_free_handoff_texts() {
+	if ( ! class_exists( '\QuantumCloud\Chatbot\Settings\Ui_Texts' ) ) {
+		return array();
+	}
+	return array(
+		'nobody_available'         => __( 'A visitor asks for a person and nobody can take the chat', 'chatbot' ),
+		'leave_message'            => __( 'Button: leave a message', 'chatbot' ),
+		/* translators: stays as is: %1$s and %2$s are placeholders in the label. */
+		'email_lead_thanks'        => __( 'A visitor typed their email in the chat (%1$s = name, %2$s = email)', 'chatbot' ),
+		/* translators: stays as is: %s is a placeholder in the label. */
+		'email_lead_thanks_noname' => __( 'The same, when the name is not known (%s = email)', 'chatbot' ),
+	);
+}
+
+/**
+ * Save the texts of qcld_wpbot_free_handoff_texts() for the site's language. A text left as the
+ * translation shows it, or emptied, follows the translation files again.
+ *
+ * @param array $posted Slug => text from the form (unslashed).
+ * @return void
+ */
+function qcld_wpbot_free_save_handoff_texts( array $posted ) {
+	if ( ! class_exists( '\QuantumCloud\Chatbot\Settings\String_Store' ) || ! class_exists( '\QuantumCloud\Chatbot\Settings\Locale' ) ) {
+		return;
+	}
+	$locale = \QuantumCloud\Chatbot\Settings\Locale::site_default();
+	$key    = \QuantumCloud\Chatbot\Settings\Ui_Texts::PREFIX;
+	foreach ( array_keys( qcld_wpbot_free_handoff_texts() ) as $slug ) {
+		if ( ! isset( $posted[ $slug ] ) ) {
+			continue;
+		}
+		$text    = trim( sanitize_text_field( (string) $posted[ $slug ] ) );
+		$default = qcld_wpbot_free_handoff_default( $slug );
+		$stored  = \QuantumCloud\Chatbot\Settings\String_Store::get( $key . $slug, $locale );
+		if ( '' === $text || ( $text === $default && \QuantumCloud\Chatbot\Settings\String_Store::is_empty( $stored ) ) ) {
+			if ( ! \QuantumCloud\Chatbot\Settings\String_Store::is_empty( $stored ) ) {
+				\QuantumCloud\Chatbot\Settings\String_Store::set( $key . $slug, $locale, '' );
+			}
+			continue;
+		}
+		if ( $text !== $stored ) {
+			\QuantumCloud\Chatbot\Settings\String_Store::set( $key . $slug, $locale, $text );
+		}
+	}
+}
+
+/**
+ * A text of qcld_wpbot_free_handoff_texts() as the translation files give it (the owner's text ignored).
+ *
+ * @param string $slug Slug.
+ * @return string
+ */
+function qcld_wpbot_free_handoff_default( $slug ) {
+	$translated = \QuantumCloud\Chatbot\Settings\Ui_Texts::translated();
+	return isset( $translated[ $slug ] ) ? (string) $translated[ $slug ] : \QuantumCloud\Chatbot\Settings\Ui_Texts::english( $slug );
+}
+
 // "Disable Floating Button" hides only the button (css/wpbot-front-host.css); the chat itself is still
 // printed, so a wpbot-click-chat link or the search chat button opens it.
 add_action('wp_footer', 'wp_chatbot_load_footer_html');
@@ -426,7 +503,7 @@ function wp_chatbot_load_footer_html(){
                     ?>
                     <div class="wp-chatbot-notification-agent-profile">
                         <div class="wp-chatbot-notification-widget-avatar" ><img
-                                    src="<?php echo esc_url($wp_chatbot_custom_agent_path); ?>" alt=""></div>
+                                    src="<?php echo esc_url(apply_filters('qcld_wpbot_chat/notification_avatar_src', $wp_chatbot_custom_agent_path)); ?>" alt=""></div>
                         <div class="wp-chatbot-notification-welcome"><?php echo wp_kses_post(wpb_randmom_message_handle(qcld_wpbot_free_text_option('qlcd_wp_chatbot_welcome'))) . ' <strong>' . esc_html(qcld_wpbot_free_plain_text(get_option('qlcd_wp_chatbot_host'))) . '</strong>'; ?></div>
                     </div>
                     <?php 
@@ -471,7 +548,7 @@ function wp_chatbot_load_footer_html(){
                     $wp_chatbot_ball_is_video   = ($_wpbot_icon_video !== '' && !$wp_chatbot_ball_is_youtube);
                     $wp_chatbot_ball_has_video  = ($wp_chatbot_ball_is_youtube || $wp_chatbot_ball_is_video);
                     ?>
-                    <img src="<?php echo esc_url($wp_chatbot_custom_icon_path); ?>"
+                    <img src="<?php echo esc_url(apply_filters('qcld_wpbot_chat/ball_icon_src', $wp_chatbot_custom_icon_path)); ?>"
                          alt="wpChatIcon" qcld_agent="<?php echo esc_url($wp_chatbot_custom_icon_path); ?>"
                          id="wp-chatbot-ball-icon-img"
                          <?php if ($wp_chatbot_ball_has_video) { echo 'style="display:none;"'; } ?> >
@@ -1267,14 +1344,102 @@ function qcld_wb_chatbot_func_str_replace($messages = array()){
     }
     return $refined_mesgses;
 }
-/**
- * WPBot Free has no WooCommerce shopping in the chat (the widget never turns it on). Its old
- * WooCommerce handlers were public AJAX actions anyone could call (one returned any product, drafts
- * included, with all its post meta): removed. The two shortcode names stay registered so a page that
- * still uses one shows nothing instead of the raw shortcode text (Store plan, step 1c).
- */
-add_shortcode( 'wpwbot_products', '__return_empty_string' );
-add_shortcode( 'wpwbot_cart', '__return_empty_string' );
+if ( ! function_exists( 'qcld_wpbot_free_chat_shopping' ) ) {
+	/**
+	 * Whether the chat window offers shopping (WoowBot plan D3: chat shopping's Free part, from the
+	 * chatbot module's store layer): WooCommerce is active and the module's store runs. The old
+	 * public WooCommerce handlers stay removed (Store plan, step 1c): the module answers the store
+	 * actions with the store plan's Phase 0 rules.
+	 *
+	 * @return bool
+	 */
+	function qcld_wpbot_free_chat_shopping() {
+		return class_exists( '\QuantumCloud\Chatbot\Store\Store_Front' ) && \QuantumCloud\Chatbot\Store\Store_Front::widget_flag();
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_free_shopping_config' ) ) {
+	/**
+	 * Settings of js/qcld-wpbot-free-shopping.js.
+	 *
+	 * @return array
+	 */
+	function qcld_wpbot_free_shopping_config() {
+		return array(
+			'enabled' => qcld_wpbot_free_chat_shopping(),
+			'ajaxurl' => admin_url( 'admin-ajax.php' ),
+			'labels'  => array(
+				'categories'    => __( 'Categories', 'chatbot' ),
+				'featured'      => __( 'Featured', 'chatbot' ),
+				'sale'          => __( 'On sale', 'chatbot' ),
+				'cart'          => __( 'Cart', 'chatbot' ),
+				'asking'        => __( 'What are you looking for? Type a product name, or choose below.', 'chatbot' ),
+				'pick_category' => __( 'Choose a category:', 'chatbot' ),
+				'no_categories' => __( 'There are no product categories yet.', 'chatbot' ),
+				'none'          => __( 'Sorry, nothing matched. Try other words, or email the shop.', 'chatbot' ),
+				'found'         => __( 'Here is what I found:', 'chatbot' ),
+				'error'         => __( 'Sorry, that did not work. Please try again.', 'chatbot' ),
+			),
+		);
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_free_products_shortcode' ) ) {
+	/**
+	 * [wpwbot_products limit="8" list="latest|featured|sale"]: a product list from the chatbot module's
+	 * store layer (visible products only). Empty without WooCommerce.
+	 *
+	 * @param array|string $atts Attributes.
+	 * @return string
+	 */
+	function qcld_wpbot_free_products_shortcode( $atts ) {
+		if ( ! qcld_wpbot_free_chat_shopping() ) {
+			return '';
+		}
+		$atts  = shortcode_atts(
+			array(
+				'limit' => 8,
+				'list'  => 'latest',
+			),
+			$atts,
+			'wpwbot_products'
+		);
+		$list  = in_array( $atts['list'], array( 'latest', 'featured', 'sale' ), true ) ? $atts['list'] : 'latest';
+		$limit = max( 1, min( 24, absint( $atts['limit'] ) ) );
+		$found = \QuantumCloud\Chatbot\Store\Store_Service::products(
+			array(
+				'list'  => $list,
+				'limit' => $limit,
+			)
+		);
+		return '<div class="wp-chatbot-product-shortcode-container">' . \QuantumCloud\Chatbot\Store\Legacy_Renderer::lists( $found['items'], 0, 0, 'product', $list, false ) . '</div>';
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_free_cart_shortcode' ) ) {
+	/**
+	 * [wpwbot_cart]: the cart summary with links to the store's own cart and checkout. Empty without
+	 * WooCommerce or its cart (REST previews).
+	 *
+	 * @return string
+	 */
+	function qcld_wpbot_free_cart_shortcode() {
+		if ( ! qcld_wpbot_free_chat_shopping() || ! function_exists( 'WC' ) || ! isset( WC()->cart ) || ! is_object( WC()->cart ) ) {
+			return '';
+		}
+		$woo = \QuantumCloud\Chatbot\Store\Store_Ajax::woo();
+		if ( null === $woo ) {
+			return '';
+		}
+		$cart = \QuantumCloud\Chatbot\Store\Store_Ajax::show_cart( $woo );
+		return '<div class="wp-chatbot-cart-shortcode-container">' . $cart['html'] . '</div>';
+	}
+}
+
+// The rebuild keeps every shortcode name: with chat shopping (WoowBot plan D3) they show the store's
+// products and the cart again; without WooCommerce they show nothing.
+add_shortcode( 'wpwbot_products', 'qcld_wpbot_free_products_shortcode' );
+add_shortcode( 'wpwbot_cart', 'qcld_wpbot_free_cart_shortcode' );
 //_dynamic_intent
 function qcld_dynamic_intent(){
     global $wpdb;

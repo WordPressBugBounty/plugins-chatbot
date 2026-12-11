@@ -89,3 +89,28 @@ if ( ! function_exists( 'qcld_wpbot_option_text' ) ) {
 		return '' !== trim( wp_strip_all_tags( $value ) ) ? $value : (string) $fallback;
 	}
 }
+if ( ! function_exists( 'qcld_wpbot_free_start_menu' ) ) {
+	/**
+	 * The start menu HTML for the widget. A menu saved per language (WPBot Pro's multilanguage
+	 * screens, or the chatbot module's items builder on such a site) is locale => HTML: the widget
+	 * gets the current language's menu, else the site language's, else en_US, else the first one.
+	 * Before this the widget got the whole list and showed "[object Object]".
+	 *
+	 * @return string
+	 */
+	function qcld_wpbot_free_start_menu() {
+		$menu = maybe_unserialize( get_option( 'qc_wpbot_menu_order' ) );
+		if ( is_array( $menu ) ) {
+			$locales = array( function_exists( 'get_wpbot_locale' ) ? get_wpbot_locale() : '', get_locale(), 'en_US' );
+			$picked  = '';
+			foreach ( array_merge( $locales, array_keys( $menu ) ) as $locale ) {
+				if ( '' !== $locale && isset( $menu[ $locale ] ) && is_string( $menu[ $locale ] ) && '' !== trim( $menu[ $locale ] ) ) {
+					$picked = $menu[ $locale ];
+					break;
+				}
+			}
+			$menu = $picked;
+		}
+		return is_string( $menu ) ? wp_unslash( $menu ) : '';
+	}
+}

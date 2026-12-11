@@ -91,7 +91,19 @@ final class Ai_Settings_Section {
 	 * @return array<int,array{title:string,icon:string,points:string[]}>
 	 */
 	public static function about() {
-		return array(
+		$writer = self::has_writer();
+		$chat   = array(
+			__( 'Every published article is added to the chatbot\'s knowledge base, heading by heading.', 'chatbot' ),
+			__( 'Answers link to the exact section of the article they came from.', 'chatbot' ),
+			__( 'A question asked on an article page is answered with that article in mind.', 'chatbot' ),
+			__( 'Questions the chatbot or the search could not answer, and "not helpful" votes, go to Train → Knowledge gaps, where one click starts the missing article.', 'chatbot' ),
+			__( 'Articles for signed-in customers are never read out to visitors who may not see them.', 'chatbot' ),
+		);
+		if ( ! $writer ) {
+			$chat[] = __( 'Get started makes starter categories and draft articles from what your site already has (questions the chatbot could not answer, FAQ, shipping and returns pages).', 'chatbot' );
+		}
+
+		$blocks = array(
 			array(
 				'title'  => __( 'Why turn it on', 'chatbot' ),
 				'icon'   => 'dashicons-lightbulb',
@@ -114,32 +126,51 @@ final class Ai_Settings_Section {
 			array(
 				'title'  => __( 'With the ChatBot', 'chatbot' ),
 				'icon'   => 'dashicons-format-chat',
-				'points' => array(
-					__( 'Every published article is added to the chatbot\'s knowledge base, heading by heading.', 'chatbot' ),
-					__( 'Answers link to the exact section of the article they came from.', 'chatbot' ),
-					__( 'A question asked on an article page is answered with that article in mind.', 'chatbot' ),
-					__( 'Questions the chatbot or the search could not answer, and "not helpful" votes, go to Train → Knowledge gaps, where one click starts the missing article.', 'chatbot' ),
-					__( 'Articles for signed-in customers are never read out to visitors who may not see them.', 'chatbot' ),
-				),
+				'points' => $chat,
 			),
-			array(
+		);
+
+		// AI Writer and SEO & AI Search are separate modules that some products leave out: name them only when they are installed.
+		if ( $writer ) {
+			$blocks[] = array(
 				'title'  => __( 'With AI Writer', 'chatbot' ),
 				'icon'   => 'dashicons-edit-large',
 				'points' => array(
 					__( 'Write article from a knowledge gap opens a draft with the customer\'s question and a link to AI Writer with that question as the topic.', 'chatbot' ),
 					__( 'Get started makes starter categories and draft articles from what your site already has (questions the chatbot could not answer, FAQ, shipping and returns pages). Each draft opens with a link to AI Writer.', 'chatbot' ),
 				),
-			),
-			array(
-				'title'  => __( 'With SEO & AI Search', 'chatbot' ),
-				'icon'   => 'dashicons-search',
-				'points' => array(
-					__( 'Structured data for every article (article and breadcrumbs, how-to steps, FAQs), so search results can show rich results.', 'chatbot' ),
-					__( 'A Markdown copy of every article and an llms.txt list, so AI assistants such as ChatGPT and Claude read your docs correctly.', 'chatbot' ),
-					__( 'If you change the Help Center address, old links redirect to the new ones.', 'chatbot' ),
-				),
+			);
+		}
+
+		$blocks[] = array(
+			'title'  => self::has_seo() ? __( 'With SEO & AI Search', 'chatbot' ) : __( 'For search engines and AI assistants', 'chatbot' ),
+			'icon'   => 'dashicons-search',
+			'points' => array(
+				__( 'Structured data for every article (article and breadcrumbs, how-to steps, FAQs), so search results can show rich results.', 'chatbot' ),
+				__( 'A Markdown copy of every article and an llms.txt list, so AI assistants such as ChatGPT and Claude read your docs correctly.', 'chatbot' ),
+				__( 'If you change the Help Center address, old links redirect to the new ones.', 'chatbot' ),
 			),
 		);
+
+		return $blocks;
+	}
+
+	/**
+	 * Whether the AI Writer module is installed (its files load even while it is switched off).
+	 *
+	 * @return bool
+	 */
+	public static function has_writer() {
+		return (bool) apply_filters( 'qcld_wpbot_help_center/has_ai_writer', function_exists( 'qcld_wpbot_writer_register_version' ) );
+	}
+
+	/**
+	 * Whether the SEO & AI Search module is installed.
+	 *
+	 * @return bool
+	 */
+	public static function has_seo() {
+		return (bool) apply_filters( 'qcld_wpbot_help_center/has_seo', function_exists( 'qcld_wpbot_seo_register_version' ) );
 	}
 
 	/**

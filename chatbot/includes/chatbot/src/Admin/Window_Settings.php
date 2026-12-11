@@ -405,7 +405,7 @@ final class Window_Settings {
 		wp_nonce_field( self::ACTION, self::NONCE );
 		?>
 		<style><?php echo Launcher_Design::asset( 'assets/window/designer.css' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the module's own file. ?></style>
-		<div class="qcw-designer" id="qcw-designer">
+		<div class="qcw-designer" id="qcw-designer" data-qa-skip data-wpb-sw-skip>
 			<input type="hidden" name="<?php echo esc_attr( self::FIELD ); ?>" class="qcwd-field" value="<?php echo esc_attr( wp_json_encode( Window_Theme::get() ) ); ?>">
 			<div class="qcwd-head">
 				<h4 class="qc-opt-title"><?php esc_html_e( 'Chat window', 'chatbot' ); ?></h4>
@@ -418,7 +418,7 @@ final class Window_Settings {
 				</div>
 				<div class="qcwd-preview">
 					<div class="qcwd-tools"></div>
-					<div class="qcwd-frame-wrap"><iframe class="qcwd-frame" title="<?php esc_attr_e( 'Live preview of your site', 'chatbot' ); ?>" loading="lazy"></iframe></div>
+					<div class="qcwd-frame-wrap"><iframe class="qcwd-frame" title="<?php esc_attr_e( 'Live preview of your site', 'chatbot' ); ?>" loading="lazy"></iframe><div class="qcwd-loading" role="status" aria-live="polite"><span class="qcwd-spin" aria-hidden="true"></span><span class="qcwd-loading-text"><?php esc_html_e( 'Loading the preview…', 'chatbot' ); ?></span></div></div>
 				</div>
 			</div>
 			<script type="application/json" class="qcwd-config"><?php echo wp_json_encode( self::config(), JSON_HEX_TAG | JSON_HEX_AMP ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON with < and & escaped. ?></script>

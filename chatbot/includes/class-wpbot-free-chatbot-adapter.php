@@ -35,7 +35,8 @@ final class QCLD_WPBot_Free_Chatbot_Adapter implements \QuantumCloud\Chatbot\Hos
 
 	/**
 	 * The widget's front-end assets: everything under the plugin folder except the
-	 * bundled modules in includes/. The chatbot module loads them behind its launcher.
+	 * bundled modules in includes/ (but with the chat module, includes/chatbot/). The chatbot
+	 * module loads them behind its launcher.
 	 * css/wpbot-front-host(.min).css stays on the page: it sizes the search chat button and
 	 * hides the floating button ("Disable Floating Button") before the widget loads.
 	 *
@@ -43,8 +44,11 @@ final class QCLD_WPBot_Free_Chatbot_Adapter implements \QuantumCloud\Chatbot\Hos
 	 */
 	public function widget_assets() {
 		return array(
-			'url'     => plugin_dir_url( dirname( __DIR__ ) . '/qcld-wpwbot.php' ),
+			'url'     => plugin_dir_url( QCLD_WPBOT_FREE_FILE ),
 			'exclude' => array( 'includes/', 'css/wpbot-front-host.' ),
+			// The chat module's files load with the widget on the first touch too (owner, 9 December
+			// 2026: only the launcher and the icon before a touch).
+			'include' => array( 'includes/chatbot/' ),
 		);
 	}
 }

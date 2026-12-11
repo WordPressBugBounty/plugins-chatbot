@@ -44,6 +44,38 @@ final class Kb_Render {
 	const TIMEOUT = 8;
 
 	/**
+	 * Seconds one request may spend fetching published pages (a sync step has 120 s: twenty
+	 * page-builder pages at 8 s each ran past it and the whole batch was lost; support, 10 December 2026).
+	 */
+	const FETCH_BUDGET = 45;
+
+	/**
+	 * Seconds before a page whose fetch failed is tried again (it was cached until the page changed).
+	 */
+	const RETRY = 3600;
+
+	/**
+	 * Seconds spent fetching in this request.
+	 *
+	 * @var float
+	 */
+	private static $spent = 0.0;
+
+	/**
+	 * Why a post gave no text in this request: post id => reason.
+	 *
+	 * @var array<int,string>
+	 */
+	private static $reasons = array();
+
+	/**
+	 * Why the last fetch failed ('' after a success): fetch_error or http_<code>.
+	 *
+	 * @var string
+	 */
+	private static $fetch_error = '';
+
+	/**
 	 * A shortcode-like code: [name …] or [/name].
 	 */
 	const CODE = '/\[\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^\[\]]*)?\/?\]/';
@@ -101,29 +133,65 @@ final class Kb_Render {
 		}
 		$key    = self::cache_key( $post );
 		$cached = get_post_meta( $post->ID, self::META, true );
-		if ( is_array( $cached ) && isset( $cached['key'], $cached['html'] ) && $cached['key'] === $key ) {
+		if ( is_array( $cached ) && isset( $cached['key'], $cached['html'] ) && $cached['key'] === $key && ( empty( $cached['retry'] ) || time() < (int) $cached['retry'] ) ) {
+			if ( '' === (string) $cached['html'] && ! empty( $cached['reason'] ) ) {
+				self::$reasons[ (int) $post->ID ] = (string) $cached['reason'];
+			}
 			return (string) $cached['html'];
 		}
+		unset( self::$reasons[ (int) $post->ID ] );
 		$html = self::render_in_php( $post );
-		if ( self::length( self::collapse( wp_strip_all_tags( $html ) ) ) < self::SHORT ) {
-			if ( ! self::may_fetch( $post ) ) {
-				// Not cached: a later sync (the job runner, a save in the admin) may fetch it.
-				return self::better( $html, $text );
-			}
-			$fetched = self::fetch( $post );
-			if ( '' !== $fetched ) {
-				$html = $fetched;
+		if ( self::short( $html ) ) {
+			// Divi 5 keeps a module's text in its block's settings, which render to nothing unless
+			// Divi has registered its blocks in this request (support, 10 December 2026).
+			$from_attrs = self::block_attr_text( (string) $post->post_content );
+			if ( self::length( self::collapse( wp_strip_all_tags( $from_attrs ) ) ) > self::length( self::collapse( wp_strip_all_tags( $html ) ) ) ) {
+				$html = $from_attrs;
 			}
 		}
-		$html = self::better( $html, $text );
-		update_post_meta(
-			$post->ID,
-			self::META,
-			array(
-				'key'  => $key,
-				'html' => $html,
-			)
+		$failed = '';
+		if ( self::short( $html ) ) {
+			if ( ! self::may_fetch( $post ) ) {
+				// Not cached: a later sync (the job runner, a save in the admin) may fetch it.
+				$html = self::better( $html, $text );
+				if ( '' === self::collapse( wp_strip_all_tags( $html ) ) ) {
+					self::$reasons[ (int) $post->ID ] = 'not_fetched';
+				}
+				return $html;
+			}
+			if ( self::$spent >= self::FETCH_BUDGET ) {
+				// This request has fetched enough pages: the next sync reads this one (not cached).
+				$html = self::better( $html, $text );
+				if ( '' === self::collapse( wp_strip_all_tags( $html ) ) ) {
+					self::$reasons[ (int) $post->ID ] = 'busy';
+				}
+				return $html;
+			}
+			$started      = microtime( true );
+			$fetched      = self::fetch( $post );
+			self::$spent += microtime( true ) - $started;
+			if ( '' !== $fetched ) {
+				// The published page, unless what was read here already holds more text (a short Divi 5
+				// page whose front end, without Divi, shows only its title).
+				if ( self::length( self::collapse( wp_strip_all_tags( $fetched ) ) ) >= self::length( self::collapse( wp_strip_all_tags( $html ) ) ) ) {
+					$html = $fetched;
+				}
+			} else {
+				$failed = '' !== self::$fetch_error ? self::$fetch_error : 'fetch_failed';
+			}
+		}
+		$html  = self::better( $html, $text );
+		$cache = array(
+			'key'  => $key,
+			'html' => $html,
 		);
+		if ( '' === self::collapse( wp_strip_all_tags( $html ) ) ) {
+			// No text: kept for an hour only, then tried again (it was kept until the page changed).
+			$cache['retry']                   = time() + self::RETRY;
+			$cache['reason']                  = '' !== $failed ? $failed : 'no_text';
+			self::$reasons[ (int) $post->ID ] = $cache['reason'];
+		}
+		update_post_meta( $post->ID, self::META, $cache );
 		return $html;
 	}
 
@@ -207,14 +275,21 @@ final class Kb_Render {
 		if ( '' === $url ) {
 			return '';
 		}
-		$args     = array(
+		$args              = array(
 			'timeout'     => self::TIMEOUT,
 			'redirection' => 2,
 			'user-agent'  => 'WPBot knowledge base',
 			'headers'     => array( 'Accept' => 'text/html' ),
 		);
-		$response = function_exists( 'wp_safe_remote_get' ) ? wp_safe_remote_get( $url, $args ) : wp_remote_get( $url, $args );
-		if ( ( function_exists( 'is_wp_error' ) && is_wp_error( $response ) ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+		$response          = function_exists( 'wp_safe_remote_get' ) ? wp_safe_remote_get( $url, $args ) : wp_remote_get( $url, $args );
+		self::$fetch_error = '';
+		if ( function_exists( 'is_wp_error' ) && is_wp_error( $response ) ) {
+			self::$fetch_error = 'fetch_error';
+			return '';
+		}
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		if ( 200 !== $code ) {
+			self::$fetch_error = 'http_' . $code;
 			return '';
 		}
 		return self::extract_main( (string) wp_remote_retrieve_body( $response ) );
@@ -304,6 +379,74 @@ final class Kb_Render {
 		$rendered = self::collapse( wp_strip_all_tags( (string) $html ) );
 		$saved    = self::collapse( self::strip_codes( (string) $text ) );
 		return self::length( $rendered ) > 0 && self::length( $rendered ) >= self::length( $saved ) ? (string) $html : '';
+	}
+
+	/**
+	 * Why a post's text came out empty in this request ('' when it did not): not_fetched (no
+	 * sync context to fetch the page), busy (this request's fetch time was used up), fetch_error
+	 * or http_<code> (the published page could not be loaded), no_text (nothing readable).
+	 *
+	 * @param int $post_id Post id.
+	 * @return string
+	 */
+	public static function reason( $post_id ) {
+		return isset( self::$reasons[ (int) $post_id ] ) ? self::$reasons[ (int) $post_id ] : '';
+	}
+
+	/**
+	 * Text kept in blocks' settings (Divi 5: {"content":{"innerContent":{"desktop":{"value":"<p>…</p>"}}}}),
+	 * as HTML paragraphs in page order.
+	 *
+	 * @param string $content Post content.
+	 * @return string HTML.
+	 */
+	public static function block_attr_text( $content ) {
+		if ( ! function_exists( 'parse_blocks' ) || false === strpos( (string) $content, 'innerContent' ) ) {
+			return '';
+		}
+		$out  = array();
+		$walk = static function ( array $blocks ) use ( &$walk, &$out ) {
+			foreach ( $blocks as $block ) {
+				if ( ! empty( $block['attrs'] ) && is_array( $block['attrs'] ) ) {
+					self::attr_values( $block['attrs'], false, $out );
+				}
+				if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
+					$walk( $block['innerBlocks'] );
+				}
+			}
+		};
+		$walk( (array) parse_blocks( (string) $content ) );
+		$out = array_values( array_filter( array_map( 'trim', $out ), 'strlen' ) );
+		return array() === $out ? '' : '<div>' . implode( "</div>\n<div>", $out ) . '</div>';
+	}
+
+	/**
+	 * The text values under "innerContent" keys of a block's settings.
+	 *
+	 * @param array    $attrs  Settings.
+	 * @param bool     $inside Under an innerContent key.
+	 * @param string[] $out    Values found.
+	 * @return void
+	 */
+	private static function attr_values( array $attrs, $inside, array &$out ) {
+		foreach ( $attrs as $name => $value ) {
+			$here = $inside || 'innerContent' === $name;
+			if ( is_array( $value ) ) {
+				self::attr_values( $value, $here, $out );
+			} elseif ( $here && is_string( $value ) && ! is_numeric( $value ) && 1 === preg_match( '/\pL/u', wp_strip_all_tags( $value ) ) && ! preg_match( '#^(?:https?:)?//#', $value ) ) {
+				$out[] = $value;
+			}
+		}
+	}
+
+	/**
+	 * Whether rendered HTML holds too little text to be the page.
+	 *
+	 * @param string $html HTML.
+	 * @return bool
+	 */
+	private static function short( $html ) {
+		return self::length( self::collapse( wp_strip_all_tags( (string) $html ) ) ) < self::SHORT;
 	}
 
 	/**

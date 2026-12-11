@@ -111,7 +111,7 @@ final class From_Crm {
 		$job_id = Job_Store::create(
 			Module::ID,
 			'migrate',
-			array( 'title' => __( 'Copy existing AI Marketing data', 'chatbot' ) ),
+			array( 'title' => __( 'Copy existing AI Outreach data', 'chatbot' ) ),
 			array( self::step( 'settings', 0 ) )
 		);
 		if ( $job_id ) {
@@ -480,7 +480,7 @@ final class From_Crm {
 				'contact_id'     => $contact,
 				'status'         => $status,
 				'claim'          => 'legacy',
-				'error'          => 'skipped' === $status ? __( 'Not sent before the update to the new AI Marketing.', 'chatbot' ) : $row['error'],
+				'error'          => 'skipped' === $status ? __( 'Not sent before the update to the new AI Outreach.', 'chatbot' ) : $row['error'],
 				'queued_at'      => (string) $row['queued_at'],
 				'sent_at'        => $row['sent_at'],
 				'first_open_at'  => $row['first_open_at'],

@@ -201,7 +201,7 @@ class QCLD_WPBot_Free_Seo_Ai_Search_Adapter extends \QuantumCloud\SeoAiSearch\Ho
 					__( 'Competitor link gaps from your backlink data provider, listed in Prospects.', 'chatbot' ),
 					__( 'A full backlink list in Link Monitor, with new and lost links.', 'chatbot' ),
 					__( 'AI-found prospects: mentions of your business without a link, resource pages, broken links, vetted publications and partners. Each is checked before it is saved, and sites that sell links are left out.', 'chatbot' ),
-					__( 'Send outreach emails one at a time through AI Marketing\'s email connection, with a daily limit you set and follow-up reminders. Nothing is sent without your click.', 'chatbot' ),
+					__( 'Send outreach emails one at a time through AI Outreach\'s email connection, with a daily limit you set and follow-up reminders. Nothing is sent without your click.', 'chatbot' ),
 				),
 			),
 			array(
@@ -339,7 +339,7 @@ class QCLD_WPBot_Free_Seo_Ai_Search_Adapter extends \QuantumCloud\SeoAiSearch\Ho
 					__( 'Keep every link you earn, with checks and alerts.', 'chatbot' ),
 				),
 				'features' => array(
-					__( 'Send faster: send outreach emails one by one straight from WordPress through AI Marketing\'s email connection, with a daily limit you set.', 'chatbot' ),
+					__( 'Send faster: send outreach emails one by one straight from WordPress through AI Outreach\'s email connection, with a daily limit you set.', 'chatbot' ),
 					__( 'Never miss a follow-up: get reminded a week after sending, or on the date you choose.', 'chatbot' ),
 					__( 'Protect what you earned: known links and link exchanges are checked on schedule, and you are told when one is lost or changed.', 'chatbot' ),
 					__( 'Stay safe: nothing is ever sent without your click, and there is no bulk or automatic emailing.', 'chatbot' ),

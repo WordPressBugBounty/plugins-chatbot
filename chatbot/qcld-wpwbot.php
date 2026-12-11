@@ -4,7 +4,7 @@
  * Plugin URI: https://www.wpbot.pro/
  * Description: ChatBot is a native WordPress ChatBot plugin to provide live chat support and lead generation
  * Donate link: https://www.wpbot.pro/
- * Version: 9.9.1
+ * Version: 9.9.2
  * @author    QuantumCloud
  * Author: ChatBot for WordPress - WPBot
  * Author URI: https://www.wpbot.pro/
@@ -20,36 +20,82 @@
 
 if (!defined('ABSPATH')) exit; // Exit if accessed directly.
 
-// Abort execution if Pro version is active to prevent conflicts
+// WPBot Free and WoowBot Free are one code base (WoowBot plan 4.3): WoowBot Free is this file built
+// as qcld-woowbot.php. Either one steps aside while a Pro plugin of either brand (qcld-wpwbot.php) is
+// active, as WPBot Free always has; WoowBot Free also steps aside for WPBot Free, and the one loaded
+// second steps aside for the one already running. Running both would declare the same classes twice.
 if ( ! function_exists( 'is_plugin_active' ) ) {
     require_once ABSPATH . 'wp-admin/includes/plugin.php';
 }
-
+$qcld_free_brand  = ( 'qcld-woowbot.php' === basename( __FILE__ ) ) ? 'woowbot' : 'wpbot';
+$qcld_free_yields = '';
+if ( defined( 'QCLD_WPBOT_FREE_FILE' ) ) {
+    $qcld_free_yields = plugin_basename( QCLD_WPBOT_FREE_FILE );
+}
 $active_plugins = (array) get_option( 'active_plugins', array() );
 if ( is_multisite() ) {
     $active_plugins = array_merge( $active_plugins, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
 }
-
 $current_plugin = plugin_basename( __FILE__ );
-
 foreach ( $active_plugins as $plugin ) {
-    if ( $plugin !== $current_plugin && basename( $plugin ) === 'qcld-wpwbot.php' ) {
-        return;
+    if ( '' === $qcld_free_yields && $plugin !== $current_plugin && basename( $plugin ) === 'qcld-wpwbot.php' ) {
+        $qcld_free_yields = $plugin;
     }
 }
-
-// Also abort if we are currently activating the Pro plugin
-if ( isset($_REQUEST['action']) ) {
-	if ( $_REQUEST['action'] == 'activate' && isset($_REQUEST['plugin']) && ( ( strpos($_REQUEST['plugin'], 'wpbot-pro-master') !== false ) || ( strpos($_REQUEST['plugin'], 'wpbot-pro-professional') !== false ) || ( strpos($_REQUEST['plugin'], 'wpbot-pro-professional') !== false ) || ( strpos($_REQUEST['plugin'], 'wpbot-pro-starter') !== false ) ) ) {
-		return;
-	}
-	if ( $_REQUEST['action'] == 'activate-selected' && isset($_POST['checked']) && ( in_array('wpbot-pro-master/qcld-wpwbot.php', $_POST['checked']) || in_array('wpbot-pro-professional/qcld-wpwbot.php', $_POST['checked']) || in_array('wpbot-pro-starter/qcld-wpwbot.php', $_POST['checked']) ) ) {
-		return;
-	}
+// Also step aside in the request that activates a Pro plugin (or, for WoowBot Free, WPBot Free).
+if ( '' === $qcld_free_yields && isset( $_REQUEST['action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only, to stay out of the way.
+    $qcld_free_activating = array();
+    if ( 'activate' === $_REQUEST['action'] && isset( $_REQUEST['plugin'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $qcld_free_activating = array( sanitize_text_field( wp_unslash( $_REQUEST['plugin'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    } elseif ( 'activate-selected' === $_REQUEST['action'] && isset( $_POST['checked'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+        $qcld_free_activating = array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['checked'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+    }
+    foreach ( $qcld_free_activating as $plugin ) {
+        if ( '' === $qcld_free_yields && $plugin !== $current_plugin && basename( $plugin ) === 'qcld-wpwbot.php' ) {
+            $qcld_free_yields = $plugin;
+        }
+    }
+}
+if ( '' !== $qcld_free_yields ) {
+    // Another brand (WoowBot plan 4.6): only one may be active. Activation is refused with a message,
+    // and a site that has both active is told which one runs.
+    $qcld_other_brand = ( 0 === strpos( $qcld_free_yields, 'woowbot' ) ) ? 'woowbot' : 'wpbot';
+    if ( $qcld_other_brand !== $qcld_free_brand ) {
+        $qcld_free_names = array( 'woowbot' => 'WoowBot', 'wpbot' => 'WPBot' );
+        $qcld_free_text  = sprintf(
+            /* translators: 1: this plugin (WoowBot or WPBot), 2: the plugin that is active. */
+            __( '%1$s Free cannot run while %2$s is active: they share their settings and code, so only one brand may be active. Deactivate %2$s first if you want to switch; all your settings are kept.', 'chatbot' ),
+            $qcld_free_names[ $qcld_free_brand ],
+            $qcld_free_names[ $qcld_other_brand ]
+        );
+        register_activation_hook(
+            __FILE__,
+            static function () use ( $qcld_free_text ) {
+                wp_die( esc_html( $qcld_free_text ), esc_html__( 'Plugin not activated', 'chatbot' ), array( 'back_link' => true ) );
+            }
+        );
+        add_action(
+            'admin_notices',
+            static function () use ( $qcld_free_text ) {
+                if ( current_user_can( 'activate_plugins' ) ) {
+                    echo '<div class="notice notice-warning"><p>' . esc_html( $qcld_free_text ) . '</p></div>';
+                }
+            }
+        );
+    }
+    return;
+}
+define( 'QCLD_WPBOT_FREE_FILE', __FILE__ );
+if ( ! defined( 'QCLD_WPBOT_BRAND' ) ) {
+    define( 'QCLD_WPBOT_BRAND', $qcld_free_brand );
+}
+// WoowBot Free: AI Studio, Woo Insights, WooCommerce required, settings from WoowBot 6.x (woowbot/).
+if ( 'woowbot' === QCLD_WPBOT_BRAND && file_exists( __DIR__ . '/woowbot/woowbot.php' ) ) {
+    require_once __DIR__ . '/woowbot/woowbot.php';
 }
 
 if ( ! defined( 'QCLD_wpCHATBOT_VERSION' ) ) {
-    define('QCLD_wpCHATBOT_VERSION', '9.9.1');
+    define('QCLD_wpCHATBOT_VERSION', '9.9.2');
 }
 if ( ! defined( 'QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION' ) ) {
     define('QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION', 2.2);
@@ -131,12 +177,16 @@ if ( is_admin() ) {
     require_once("qc-support-promo-page/class-qc-support-promo-page.php");
 }
 require_once(QCLD_wpCHATBOT_PLUGIN_DIR_PATH."/functions.php");
+// WPBot Core on its own, so the chatbot keeps it in packages without AI Writer, SEO, Social or AI Marketing.
+require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-core.php';
 // WPBot Asset Cache (Settings > Performance): synced core module and the WPBot Free adapter.
 require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-asset-optimizer.php';
 // Chatbot core module (conversation engine, REST, sessions, launcher); after the early exit above, so it never runs next to WPBot Pro.
 require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-chatbot.php';
 // Help Center (synced core module, PHP 7.4+): off until switched on from the Features page.
-require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-help-center.php';
+if ( file_exists( QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-help-center.php' ) ) {
+    require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-help-center.php';
+}
 // Visitors see a friendly message, not the provider's raw error, when an AI provider fails.
 require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-ai-friendly-errors.php';
 // Fine-grained notification emails (AI / Settings → Notifications): the same files as WPBot Pro, so the
@@ -181,6 +231,7 @@ QCLD_WPBot_Automator_Cleanup::hook();
 /**
  * Whether this request is a plain front-end page view (not admin, AJAX, REST, cron, CLI or a form POST).
  */
+if ( ! function_exists( 'qcld_wpbot_is_front_page_view' ) ) { // Declared only when this plugin runs (WPBot Free and WoowBot Free share this file).
 function qcld_wpbot_is_front_page_view() {
     if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) || ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) ) {
         return false;
@@ -190,6 +241,7 @@ function qcld_wpbot_is_front_page_view() {
     }
     $uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
     return false === strpos( $uri, '/' . rest_get_url_prefix() . '/' ) && ! isset( $_GET['rest_route'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+}
 }
 // The old WPBot AI SEO & Marketing module (Content Generator + SEO Analyzer) is retired:
 // AI Writer replaces the Content Generator and SEO & AI Search the SEO Analyzer. It loads
@@ -220,6 +272,7 @@ if ( file_exists( QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-so
  * Main Class.
  */
 
+if ( ! class_exists( 'qcld_wb_Chatbot_free', false ) ) { // Declared only when this plugin runs (WPBot Free and WoowBot Free share this file).
 class qcld_wb_Chatbot_free
 {
     private $id = 'wpbot';
@@ -693,19 +746,8 @@ class qcld_wb_Chatbot_free
 			);
 		}
 
-		$tabs['wpbot_support_page'] = array(
-			'title'      => __( 'Get Support', 'chatbot' ),
-			'url'        => admin_url( 'admin.php?page=wpbot_support_page' ),
-			'icon'       => 'dashicons-sos',
-			'capability' => 'manage_options',
-		);
-
-		$tabs['wpbot_help_page'] = array(
-			'title'      => __( 'Help and Debugging', 'chatbot' ),
-			'url'        => admin_url( 'admin.php?page=wpbot_help_page' ),
-			'icon'       => 'dashicons-editor-help',
-			'capability' => 'manage_options',
-		);
+		// Get Support and Help and Debugging are not ChatBot tabs (owner, 7 December 2026; WPBot Pro has
+		// neither): Help and Get Support are in the WPBot menu, and both pages still open by their address.
 
 		return $tabs;
 	}
@@ -1211,6 +1253,8 @@ class qcld_wb_Chatbot_free
             'invalid_email' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_invalid_email'))),
             'stop_words' => str_replace('\\', '', get_option('qlcd_wp_chatbot_stop_words')),
             'currency_symbol' => '',
+            // Chat shopping (WoowBot plan D3): on when WooCommerce is active and the chatbot module's store runs.
+            'woocommerce' => qcld_wpbot_free_chat_shopping(),
             'enable_messenger' => get_option('enable_wp_chatbot_messenger'),
             'messenger_label' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_messenger_label'))),
             'fb_page_id' => get_option('qlcd_wp_chatbot_fb_page_id'),
@@ -1277,7 +1321,7 @@ class qcld_wb_Chatbot_free
             'qcld_openrouter_prepend_content' => '',
             'qcld_mistral_append_content' => '',
             'qcld_mistral_prepend_content' => '',
-			'start_menu'    => wp_unslash(get_option('qc_wpbot_menu_order')),
+			'start_menu'    => qcld_wpbot_free_start_menu(),
 			'conversation_form_ids' => $conversation_form_ids,
 			'conversation_form_names' => $conversation_form_names,
             'simple_response_intent' => $this->qcld_wpbot_simple_response_intent(),
@@ -1396,6 +1440,13 @@ class qcld_wb_Chatbot_free
             'ai_form_title_by_key' => (object) $ai_form_title_by_key,
             'ai_error_text'   => class_exists( 'Qcld_WPBot_AI_Friendly_Errors' ) ? Qcld_WPBot_AI_Friendly_Errors::friendly_text() : '',
         ]);
+
+        // Chat shopping (WoowBot plan D3): the store buttons, categories and cart summary in the conversation.
+        if ( qcld_wpbot_free_chat_shopping() ) {
+            wp_register_script( 'qcld-wpbot-free-shopping', plugins_url( basename( plugin_dir_path( __FILE__ ) ) . '/' . qcld_wpbot_min_asset( 'js/qcld-wpbot-free-shopping.js' ), basename( __FILE__ ) ), array( 'jquery', 'qcld-wp-chatbot-plugin' ), qcld_wpbot_asset_ver( 'js/qcld-wpbot-free-shopping.js' ), true );
+            wp_localize_script( 'qcld-wpbot-free-shopping', 'qcldFreeShopping', qcld_wpbot_free_shopping_config() );
+            wp_enqueue_script( 'qcld-wpbot-free-shopping' );
+        }
 
         wp_register_script('qcld-wp-chatbot-front-js', plugins_url(basename(plugin_dir_path(__FILE__)) . '/' . qcld_wpbot_min_asset('js/qcld-wp-chatbot-front.js'), basename(__FILE__)), array('jquery', 'qcld-wp-chatbot-jquery-cookie', 'qcld-weave-loader'), qcld_wpbot_asset_ver('js/qcld-wp-chatbot-front.js'), true);
         wp_enqueue_script('qcld-wp-chatbot-front-js');
@@ -2154,6 +2205,10 @@ class qcld_wb_Chatbot_free
                 qcld_wpbot_free_save_option('qlcd_wp_chatbot_dialogflow_project_key', $qlcd_wp_chatbot_dialogflow_project_key);
 				
                 /****Language center settings.   ****/
+                // The chat's handoff and email thanks texts (the module's texts), for the site's language.
+                if ( isset( $_POST['qcld_wpbot_chat_txt'] ) && is_array( $_POST['qcld_wpbot_chat_txt'] ) && function_exists( 'qcld_wpbot_free_save_handoff_texts' ) ) {
+                    qcld_wpbot_free_save_handoff_texts( array_map( 'strval', wp_unslash( $_POST['qcld_wpbot_chat_txt'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized per text in the function.
+                }
                 //identity
                 if (isset($_POST["qlcd_wp_chatbot_host"])) {
                     $qlcd_wp_chatbot_host = sanitize_text_field(wp_unslash($_POST["qlcd_wp_chatbot_host"]));
@@ -3230,6 +3285,7 @@ class qcld_wb_Chatbot_free
 </div>
 <?php }
 }
+}
 /**
  * Instantiate plugin.
  *
@@ -4060,6 +4116,7 @@ add_action('wp_ajax_qcld_wb_chatboot_delete_all_options', 'qcld_wb_chatboot_dele
  * @param array $json_data Decoded entry.
  * @return bool
  */
+if ( ! function_exists( 'qcld_wpbot_ai_form_entry_allowed' ) ) { // Declared only when this plugin runs (WPBot Free and WoowBot Free share this file).
 function qcld_wpbot_ai_form_entry_allowed( $json_data ) {
     $normalize = function ( $title ) {
         return preg_replace( '/[^a-z0-9]+/', '', strtolower( wp_strip_all_tags( (string) $title ) ) );
@@ -4096,10 +4153,12 @@ function qcld_wpbot_ai_form_entry_allowed( $json_data ) {
     set_transient( $ip_key, $count + 1, HOUR_IN_SECONDS );
     return true;
 }
+}
 
 add_action('wp_ajax_qcld_save_ai_form', 'qcld_save_ai_form');
 add_action('wp_ajax_nopriv_qcld_save_ai_form', 'qcld_save_ai_form');
 
+if ( ! function_exists( 'qcld_save_ai_form' ) ) { // Declared only when this plugin runs (WPBot Free and WoowBot Free share this file).
 function qcld_save_ai_form() {
     check_ajax_referer('wp_chatbot', 'nonce');
     if (isset($_POST['data'])) {
@@ -4277,8 +4336,10 @@ function qcld_save_ai_form() {
     }
     wp_send_json_error('Failed to save');
 }
+}
 
 add_action('wp_ajax_qcld_get_ai_form_entries', 'qcld_get_ai_form_entries');
+if ( ! function_exists( 'qcld_get_ai_form_entries' ) ) { // Declared only when this plugin runs (WPBot Free and WoowBot Free share this file).
 function qcld_get_ai_form_entries() {
     check_ajax_referer('wp_chatbot_ai_actions', 'nonce');
     if (!current_user_can('manage_options')) {
@@ -4332,8 +4393,10 @@ function qcld_get_ai_form_entries() {
     $html = ob_get_clean();
     wp_send_json_success(array('html' => $html));
 }
+}
 
 add_action('wp_ajax_qcld_delete_ai_form_entry', 'qcld_delete_ai_form_entry');
+if ( ! function_exists( 'qcld_delete_ai_form_entry' ) ) { // Declared only when this plugin runs (WPBot Free and WoowBot Free share this file).
 function qcld_delete_ai_form_entry() {
     check_ajax_referer('wp_chatbot_ai_actions', 'nonce');
     if (!current_user_can('manage_options')) {
@@ -4351,6 +4414,7 @@ function qcld_delete_ai_form_entry() {
     } else {
         wp_send_json_error('Invalid entry');
     }
+}
 }
 //Jarvis all option will be delete during uninstlling.
 if( !function_exists('qcld_wb_chatboot_delete_all_options') ){
@@ -5543,6 +5607,7 @@ if ( ! defined( 'QCLD_WPBOT_SALE_BANNER' ) ) {
 /**
  * Prints the sale banner at the top of a WPBot admin page.
  */
+if ( ! function_exists( 'qcld_wpbot_sale_banner' ) ) { // Declared only when this plugin runs (WPBot Free and WoowBot Free share this file).
 function qcld_wpbot_sale_banner() {
 	if ( ! current_user_can( 'publish_posts' ) ) {
 		return;
@@ -5572,6 +5637,7 @@ function qcld_wpbot_sale_banner() {
 	} )();
 	</script>
 	<?php
+}
 }
 if ( apply_filters( 'qcld_wpbot_sale_banner_enabled', true ) ) {
 	add_action( 'qcld_wpbot_core/design_page_top', 'qcld_wpbot_sale_banner' );

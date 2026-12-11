@@ -185,7 +185,8 @@ html.qa-theme [tabindex="-1"]:not(a, button, input, select, textarea):focus-visi
 }
 
 /* WordPress's frame (toolbar and admin menu): only with "Whole admin panel" (html.qa-scope-all).
-   With "WPBot dashboard only" the frame keeps its normal look and only the plugin's page content changes. */
+   With "WPBot dashboard only" the frame keeps its normal look and only the plugin's page content changes.
+   The glass skin (html.qa-glass) never restyles the frame: it is always "plugin pages only". */
 
 /* Toolbar */
 html.qa-theme.qa-scope-all #wpadminbar {
@@ -2639,5 +2640,303 @@ html.qa-theme.qa-still.qa-scope-all body:not(.wpbot-design) #wpbody-content :is(
 @media (prefers-reduced-motion: reduce) {
 	html.qa-theme.qa-still * {
 		transition: none !important;
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Glass skin (html.qa-glass: a host asked for it with the         */
+/*    qcld_admin_theme_skin filter; Light and Dark only)               */
+/* ------------------------------------------------------------------ */
+
+/*
+ * See-through glass (WoowBot; owner, 6 to 8 December 2026: "only glass design dark and light
+ * version", "make them more transparent and see through", "go with v5"): a lavender to pink field
+ * with soft colour orbs and light bands behind the page (CSS only), and panels of almost clear glass:
+ * a thin fill, a little blur, a bright thin rim and a soft shadow, so the field shows through every
+ * panel, nested card and table. Fields are frosted, buttons soft lavender, tables light; menus and
+ * dialogs stay nearly solid so they read over the page. Inter and round corners. Same tokens as Light
+ * and Dark, so the colour mapping and WordPress's chrome follow without more rules.
+ */
+html.qa-theme.qa-glass {
+	--qa-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--qa-font-head: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--qa-radius: 22px;
+	--qa-radius-sm: 12px;
+	--qa-focus: 0 0 0 3px rgba(140, 123, 234, 0.45);
+	--qa-blur: blur(3px) saturate(150%);
+}
+
+html.qa-theme.qa-glass[data-qa-theme="light"] {
+	--qa-page: radial-gradient(circle 260px at 80% 74%, rgba(255, 140, 200, 0.9) 0%, rgba(255, 165, 212, 0.7) 55%, transparent 72%), radial-gradient(circle 210px at 30% 30%, rgba(140, 150, 255, 0.85) 0%, rgba(160, 165, 255, 0.6) 55%, transparent 72%), radial-gradient(circle 150px at 60% 20%, rgba(255, 196, 150, 0.8) 0%, rgba(255, 205, 165, 0.5) 50%, transparent 72%), radial-gradient(circle 190px at 16% 86%, rgba(130, 210, 255, 0.8) 0%, rgba(150, 215, 255, 0.5) 55%, transparent 72%), radial-gradient(circle 120px at 92% 30%, rgba(190, 150, 255, 0.8) 0%, transparent 72%), linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.45) 45%, transparent 52%), linear-gradient(115deg, transparent 60%, rgba(255, 255, 255, 0.3) 64%, transparent 68%), linear-gradient(135deg, #c8c4f1 0%, #d6c8f0 45%, #ecd0ea 100%);
+	--qa-bg: #d6c8f0;
+	--qa-side: rgba(255, 255, 255, 0.5);
+	--qa-surface: rgba(255, 255, 255, 0.38);
+	--qa-glass-panel: linear-gradient(165deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.06) 100%);
+	--qa-glass-nested: linear-gradient(165deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 100%);
+	--qa-glass-tint: linear-gradient(165deg, rgba(255, 220, 240, 0.28) 0%, rgba(240, 225, 255, 0.08) 100%);
+	--qa-glass-window: linear-gradient(160deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%);
+	--qa-glass-window-rim: rgba(255, 255, 255, 0.65);
+	--qa-glass-rim: rgba(255, 255, 255, 0.85);
+	--qa-glass-line: rgba(255, 255, 255, 0.55);
+	--qa-glass-pill: rgba(255, 255, 255, 0.45);
+	--qa-glass-popover: rgba(250, 248, 255, 0.94);
+	--qa-glass-accent: linear-gradient(180deg, #a99bf6 0%, #8c7bea 100%);
+	--qa-glass-accent-glow: rgba(110, 90, 220, 0.6);
+	--qa-sub: rgba(255, 255, 255, 0.34);
+	--qa-hover: rgba(60, 40, 120, 0.06);
+	--qa-selected: rgba(255, 255, 255, 0.62);
+	--qa-border: rgba(60, 40, 120, 0.1);
+	--qa-border-strong: rgba(60, 40, 120, 0.2);
+	--qa-edge: rgba(255, 255, 255, 0.85);
+	--qa-text-1: #2c2750;
+	--qa-text-2: #3e3866;
+	--qa-text-3: #5d5884;
+	--qa-accent: #a0408d;
+	--qa-accent-text: #6a1a5c;
+	--qa-accent-strong: #8e3580;
+	--qa-accent-hover: #7a2a6b;
+	--qa-accent-soft: rgba(160, 64, 141, 0.12);
+	--qa-on-accent: #fff;
+	--qa-input: rgba(255, 255, 255, 0.58);
+	--qa-field-edge: rgba(44, 39, 80, 0.38);
+	--qa-field-rim: rgba(60, 50, 110, 0.26);
+	--qa-pill: #2c2750;
+	--qa-on-pill: #fff;
+	--qa-danger-soft: rgba(220, 70, 60, 0.12);
+	--qa-danger-text: #9f2a20;
+	--qa-danger: #c0392b;
+	--qa-success-soft: rgba(31, 157, 107, 0.13);
+	--qa-success-text: #1b6e4c;
+	--qa-warn-soft: rgba(234, 170, 30, 0.16);
+	--qa-warn-text: #74500a;
+	--qa-info-soft: rgba(80, 110, 220, 0.12);
+	--qa-info-text: #2f4f8f;
+	--qa-shadow: 0 14px 34px -16px rgba(100, 70, 170, 0.35);
+	--qa-shadow-pop: 0 18px 50px rgba(90, 60, 150, 0.28);
+	--qa-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 1px 0 0 rgba(255, 255, 255, 0.5), inset 0 0 18px rgba(255, 255, 255, 0.14);
+	--qa-menu-icon-filter: brightness(0) opacity(0.6);
+}
+
+html.qa-theme.qa-glass[data-qa-theme="dark"] {
+	--qa-page: radial-gradient(circle 260px at 80% 74%, rgba(230, 60, 160, 0.75) 0%, rgba(200, 60, 150, 0.5) 55%, transparent 72%), radial-gradient(circle 210px at 30% 30%, rgba(90, 100, 255, 0.7) 0%, rgba(90, 100, 240, 0.45) 55%, transparent 72%), radial-gradient(circle 150px at 60% 20%, rgba(255, 150, 90, 0.5) 0%, transparent 72%), radial-gradient(circle 190px at 16% 86%, rgba(40, 170, 230, 0.6) 0%, rgba(40, 160, 220, 0.35) 55%, transparent 72%), radial-gradient(circle 120px at 92% 30%, rgba(160, 100, 255, 0.6) 0%, transparent 72%), linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.08) 45%, transparent 52%), linear-gradient(135deg, #1b1a3a 0%, #261c48 45%, #36203f 100%);
+	--qa-bg: #261c48;
+	--qa-side: rgba(28, 24, 48, 0.6);
+	--qa-surface: rgba(20, 16, 44, 0.42);
+	--qa-glass-panel: linear-gradient(165deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.015) 100%);
+	--qa-glass-nested: linear-gradient(165deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.01) 100%);
+	--qa-glass-tint: linear-gradient(165deg, rgba(255, 120, 200, 0.1) 0%, rgba(150, 120, 255, 0.03) 100%);
+	--qa-glass-window: linear-gradient(160deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
+	--qa-glass-window-rim: rgba(255, 255, 255, 0.2);
+	--qa-glass-rim: rgba(255, 255, 255, 0.22);
+	--qa-glass-line: rgba(255, 255, 255, 0.14);
+	--qa-glass-pill: rgba(255, 255, 255, 0.16);
+	--qa-glass-popover: rgba(32, 26, 62, 0.95);
+	--qa-glass-accent: linear-gradient(180deg, #8f7cf0 0%, #6f5ad8 100%);
+	--qa-glass-accent-glow: rgba(110, 90, 220, 0.5);
+	--qa-sub: rgba(255, 255, 255, 0.08);
+	--qa-hover: rgba(255, 255, 255, 0.06);
+	--qa-selected: rgba(255, 255, 255, 0.16);
+	--qa-border: rgba(255, 255, 255, 0.1);
+	--qa-border-strong: rgba(255, 255, 255, 0.2);
+	--qa-edge: rgba(255, 255, 255, 0.22);
+	--qa-text-1: #efeaff;
+	--qa-text-2: #d9d3f2;
+	--qa-text-3: #b9b2dc;
+	--qa-accent: #a0408d;
+	--qa-accent-text: #e7a3db;
+	--qa-accent-strong: #8e3580;
+	--qa-accent-hover: #b54ea0;
+	--qa-accent-soft: rgba(214, 120, 196, 0.18);
+	--qa-on-accent: #fff;
+	--qa-input: rgba(255, 255, 255, 0.07);
+	--qa-field-edge: rgba(255, 255, 255, 0.34);
+	--qa-field-rim: rgba(255, 255, 255, 0.3);
+	--qa-pill: #efeaff;
+	--qa-on-pill: #1a1526;
+	--qa-danger-soft: rgba(240, 113, 103, 0.16);
+	--qa-danger-text: #ffaaa1;
+	--qa-danger: #e0604f;
+	--qa-success-soft: rgba(70, 200, 140, 0.15);
+	--qa-success-text: #8fe0b8;
+	--qa-warn-soft: rgba(240, 190, 80, 0.15);
+	--qa-warn-text: #f0cf80;
+	--qa-info-soft: rgba(120, 150, 255, 0.16);
+	--qa-info-text: #b3c6ff;
+	--qa-shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.6);
+	--qa-shadow-pop: 0 18px 54px rgba(0, 0, 0, 0.6);
+	--qa-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 0 20px rgba(255, 255, 255, 0.04);
+	--qa-menu-icon-filter: brightness(0) invert(1) opacity(0.7);
+}
+
+/* The colour field: one fixed layer behind the whole page (a fixed element, not a fixed background:
+   Chromium repaints a fixed background in bands under blurred cards). */
+html.qa-theme.qa-glass {
+	background: var(--qa-bg);
+}
+
+/* !important and an id: add-ons that bundle Bootstrap paint body (Chat Sessions: #f6f9ff), which
+   would cover the colour field below. */
+html.qa-theme.qa-glass body:not(#qa) {
+	background: transparent !important;
+}
+
+html.qa-theme.qa-glass body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background: var(--qa-page);
+	pointer-events: none;
+}
+
+html.qa-theme.qa-glass #wpwrap,
+html.qa-theme.qa-glass #wpcontent,
+html.qa-theme.qa-glass #wpbody,
+html.qa-theme.qa-glass #wpbody-content,
+html.qa-theme.qa-glass #wpfooter {
+	background: transparent;
+}
+
+/* Panels: almost clear glass with a bright thin rim and a soft shadow (only the outermost card blurs). */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) .qa-bg-surface:not(.qa-bg-surface .qa-bg-surface):not(input):not(select):not(textarea):not(button):not(a),
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content .postbox,
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content .card,
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content .widefat {
+	border: 1px solid var(--qa-glass-rim) !important;
+	border-radius: var(--qa-radius) !important;
+	background: var(--qa-glass-panel) !important;
+	-webkit-backdrop-filter: var(--qa-blur);
+	backdrop-filter: var(--qa-blur);
+	box-shadow: var(--qa-glass-shine), var(--qa-shadow) !important;
+}
+
+html.qa-theme.qa-glass #wpbody-content .widefat {
+	overflow: hidden;
+}
+
+html.qa-theme.qa-glass #wpbody-content .notice {
+	-webkit-backdrop-filter: var(--qa-blur);
+	backdrop-filter: var(--qa-blur);
+	box-shadow: var(--qa-glass-shine), var(--qa-shadow) !important;
+}
+
+/* A card inside a panel: as clear as the panel, with its own rim. */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content .qa-bg-surface .qa-bg-surface:not(input):not(select):not(textarea):not(button):not(a):not(.qa-bg-surface .qa-bg-surface .qa-bg-surface) {
+	border: 1px solid var(--qa-glass-rim) !important;
+	background: var(--qa-glass-nested) !important;
+	box-shadow: var(--qa-glass-shine) !important;
+}
+
+/* Menus and dialogs stay nearly solid, so they read over the page. */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) :is([role="menu"], [role="listbox"], [role="dialog"]:not(.qa-dialog), .ui-dialog, .ui-menu, .select2-dropdown) {
+	background: var(--qa-glass-popover) !important;
+	-webkit-backdrop-filter: blur(20px) saturate(140%);
+	backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* A page's own wrapper (.wrap) is not a card: a page colour there would hide the background as a
+   pale box, so it stays clear. */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content > .wrap,
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content > div > .wrap {
+	background-color: transparent !important;
+}
+
+/* Fields: frosted, with an edge that shows on clear glass (soft dark in Light, white in Dark). The
+   colour mapping gives fields the card surface, so they get the field fill here. Checkboxes and radios
+   keep a darker edge (owner, 7 December 2026: "select boxes not visible"). A ticked box and buttons keep their own colours.
+   :where() keeps these rules weak, so a page can still make a field inside its own field box clear. */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content :where(input, select, textarea):where(:not([type="submit"], [type="button"], [type="reset"], [type="range"], :checked)).qa-bg-surface {
+	background-color: var(--qa-input) !important;
+}
+
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content :where(input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="tel"], input[type="date"], input[type="time"], input:not([type]), select, textarea) {
+	border-color: var(--qa-field-rim) !important;
+	box-shadow: inset 0 1px 2px rgba(80, 60, 140, 0.08) !important;
+}
+
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content :where(input[type="checkbox"], input[type="radio"]) {
+	border-color: var(--qa-field-edge) !important;
+}
+
+html.qa-theme.qa-glass #wpbody-content input[type="text"],
+html.qa-theme.qa-glass #wpbody-content input[type="search"],
+html.qa-theme.qa-glass #wpbody-content input[type="email"],
+html.qa-theme.qa-glass #wpbody-content input[type="url"],
+html.qa-theme.qa-glass #wpbody-content input[type="number"],
+html.qa-theme.qa-glass #wpbody-content input[type="password"],
+html.qa-theme.qa-glass #wpbody-content select,
+html.qa-theme.qa-glass #wpbody-content textarea {
+	border-radius: var(--qa-radius-sm);
+}
+
+/* Buttons: soft lavender for the main action, frosted pills for the rest; no gloss. */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) :is(#wpbody-content .button-primary, #wpbody-content button.qa-bg-accent, #wpbody-content a.qa-bg-accent, #wpbody-content input:is([type="submit"], [type="button"], [type="reset"]).qa-bg-accent):not([data-qa-skip]) {
+	border: 1px solid rgba(255, 255, 255, 0.55) !important;
+	border-radius: 14px !important;
+	background: var(--qa-glass-accent) !important;
+	color: #fff !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 18px -10px var(--qa-glass-accent-glow) !important;
+}
+
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content .button:not(.button-primary):not([data-qa-skip]) {
+	border: 1px solid var(--qa-glass-rim) !important;
+	border-radius: 14px !important;
+	background: var(--qa-glass-pill) !important;
+	color: var(--qa-text-1) !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+}
+
+html.qa-theme.qa-glass #wpbody-content .button,
+html.qa-theme.qa-glass #wpbody-content .button-primary,
+html.qa-theme.qa-glass #wpbody-content .button-secondary,
+html.qa-theme.qa-glass #wpbody-content input[type="submit"],
+html.qa-theme.qa-glass #wpbody-content button.button {
+	padding-left: 18px;
+	padding-right: 18px;
+}
+
+/* Tables: light, with faint white lines and muted headings, no coloured header bar. */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content :is(table, table tbody, table tbody tr, table td, table th, .dt-container, .dataTables_wrapper) {
+	background-color: transparent !important;
+}
+
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content table :is(thead, thead tr, thead th, thead td, tfoot th, tfoot td) {
+	background: transparent !important;
+	color: var(--qa-text-3) !important;
+	font-weight: 500 !important;
+}
+
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content table:has(thead) :is(th, td) {
+	border-color: var(--qa-glass-line) !important;
+	box-shadow: none !important;
+}
+
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content table:has(thead) tbody tr + tr td {
+	border-top: 1px solid var(--qa-glass-line) !important;
+}
+
+/* Headings: Inter, medium (no serif). */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) .qa-head:not(i):not(.dashicons):not([class*="fa-"]):not([class*="icon"]) {
+	font-weight: 600 !important;
+	letter-spacing: -0.01em;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	html.qa-theme.qa-glass[data-qa-theme="light"] {
+		--qa-glass-panel: #f4f0fc;
+		--qa-glass-nested: #faf8fe;
+		--qa-glass-tint: #fbf1f8;
+		--qa-glass-window: #ece6f8;
+		--qa-surface: #fbf8fd;
+		--qa-sub: #f3edf7;
+	}
+
+	html.qa-theme.qa-glass[data-qa-theme="dark"] {
+		--qa-glass-panel: #251f3e;
+		--qa-glass-nested: #2c2548;
+		--qa-glass-tint: #2e2240;
+		--qa-glass-window: #1f1a36;
+		--qa-surface: #231e31;
+		--qa-sub: #1b1726;
 	}
 }

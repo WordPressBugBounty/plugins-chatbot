@@ -107,7 +107,7 @@ final class Leads_Page {
 	public static function destinations() {
 		$links = array();
 		if ( class_exists( '\QuantumCloud\AiMarketing\Admin\Admin_Controller' ) ) {
-			$links[ __( 'AI Marketing: capture and double opt-in', 'chatbot' ) ] = add_query_arg( 'page', \QuantumCloud\AiMarketing\Admin\Admin_Controller::SLUG, admin_url( 'admin.php' ) );
+			$links[ __( 'AI Outreach: capture and double opt-in', 'chatbot' ) ] = add_query_arg( 'page', \QuantumCloud\AiMarketing\Admin\Admin_Controller::SLUG, admin_url( 'admin.php' ) );
 		}
 		/**
 		 * Where chat leads go, shown as links on Leads & visitor details.
@@ -316,7 +316,7 @@ final class Leads_Page {
 			</section>
 
 			<section class="qcld-leads-section">
-				<div class="qcld-leads-intro"><h2><?php esc_html_e( 'Exit survey', 'chatbot' ); ?> <?php echo $exit_on ? '' : $locked; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></h2><p><?php esc_html_e( 'When a visitor is leaving the page (desktop), one question with answer buttons, then "Want us to email you when that changes?". Each answer tags the lead in AI Marketing.', 'chatbot' ); ?></p></div>
+				<div class="qcld-leads-intro"><h2><?php esc_html_e( 'Exit survey', 'chatbot' ); ?> <?php echo $exit_on ? '' : $locked; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></h2><p><?php esc_html_e( 'When a visitor is leaving the page (desktop), one question with answer buttons, then "Want us to email you when that changes?". Each answer tags the lead in AI Outreach.', 'chatbot' ); ?></p></div>
 				<div class="qcld-leads-fields">
 					<label class="qcld-leads-check"><input type="checkbox" name="s[exit_survey]" value="1" <?php checked( 1, (int) $s['exit_survey'] ); ?> <?php disabled( ! $exit_on ); ?>> <?php esc_html_e( 'Ask when the visitor is leaving', 'chatbot' ); ?></label>
 					<label for="qcld-exit-question"><?php esc_html_e( 'Question', 'chatbot' ); ?></label>

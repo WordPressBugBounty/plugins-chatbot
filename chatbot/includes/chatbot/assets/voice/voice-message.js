@@ -28,6 +28,19 @@
 	var tokenUntil = 0;
 	var openedFrom = 'chat';
 
+	// The chat stores its placeholder ("Amigo" or the owner's own) when the visitor gave no name:
+	// that is not a name to prefill.
+	function realName( name ) {
+		name = String( name || '' ).trim();
+		var placeholders = D.placeholders || [];
+		for ( var i = 0; i < placeholders.length; i++ ) {
+			if ( String( placeholders[ i ] ).trim().toLowerCase() === name.toLowerCase() ) {
+				return '';
+			}
+		}
+		return name;
+	}
+
 	function store( key ) {
 		try {
 			return window.localStorage.getItem( key ) || '';
@@ -375,7 +388,7 @@
 		root.querySelector( '.qcw-vm-again' ).textContent = T.again;
 		root.querySelector( '.qcw-vm-send' ).textContent = T.send;
 		var fields = root.querySelector( '.qcw-vm-fields' );
-		var name = store( 'shopper' );
+		var name = realName( store( 'shopper' ) );
 		var email = store( 'shopperemail' );
 		var u = {
 			root: root,
@@ -546,6 +559,7 @@
 		window.qcwMenuExtras = window.qcwMenuExtras || [];
 		window.qcwMenuExtras.push( {
 			act: 'voice-message',
+			closes: true,
 			label: T.title,
 			icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
 			value: function () {

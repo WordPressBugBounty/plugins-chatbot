@@ -34,7 +34,7 @@ if ( ! function_exists( 'qcld_wpbot_free_help_center_deactivate' ) ) {
 	function qcld_wpbot_free_help_center_deactivate() {
 		delete_option( 'rewrite_rules' );
 	}
-	register_deactivation_hook( dirname( __DIR__ ) . '/qcld-wpwbot.php', 'qcld_wpbot_free_help_center_deactivate' );
+	register_deactivation_hook( QCLD_WPBOT_FREE_FILE, 'qcld_wpbot_free_help_center_deactivate' );
 }
 
 if ( ! function_exists( 'qcld_wpbot_free_help_center_register' ) ) {

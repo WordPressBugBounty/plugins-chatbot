@@ -928,6 +928,14 @@ html.qcld-wpbot-ball-left .qcw.qcw-side-left {
 	box-shadow: none !important;
 	scrollbar-width: thin;
 }
+/* The message box at the size of the chat's text where there is a mouse (owner, 9 December 2026: "the
+   Send a message text looks larger than the other texts"). Touch screens keep 16px: iOS zooms the page
+   into a smaller field when it is tapped. */
+@media (hover: hover) and (pointer: fine) {
+	.qcw #wp-chatbot-editor {
+		font-size: inherit !important;
+	}
+}
 .qcw #wp-chatbot-editor::placeholder {
 	color: color-mix(in srgb, var(--qcw-fg) 50%, var(--qcw-composer)) !important;
 	opacity: 1;
@@ -1104,10 +1112,14 @@ html.qcld-wpbot-ball-left .qcw.qcw-side-left {
 	color: color-mix(in srgb, var(--qcw-fg) 60%, var(--qcw-composer)) !important;
 }
 /* Owner, 2 December 2026: a long message wrapped in the left part of the box only, beside the buttons.
-   Try asking only helps on an empty box, so it hides while the visitor types. Once the text wraps
-   (window.js size() adds .qcw-multi), the text takes the full width and every button after it goes to a
-   row underneath, on the right. */
+   Try asking only helps on an empty box, so it hides while the visitor types. Since 0.86.2 the text is
+   always on its own row (see "Two rows in every window design" below); window.js still adds .qcw-multi
+   when the text wraps. */
 .qcw #wp-chatbot-editor-container.qcw-typing .qcw-try {
+	display: none !important;
+}
+/* Owner, 9 December 2026: off at the start of a chat; it shows once the visitor has sent a message. */
+.qcw.qcw-try-wait #wp-chatbot-editor-container .qcw-try {
 	display: none !important;
 }
 .qcw #wp-chatbot-board-container #wp-chatbot-editor-container.qcw-multi {
@@ -1189,6 +1201,99 @@ html.qcld-wpbot-ball-left .qcw.qcw-side-left {
 }
 .qcw #wp-chatbot-editor-container .qcw-try[aria-expanded="true"] {
 	color: var(--qcw-chip) !important;
+}
+/* Two rows in every window design (owner, 9 December 2026: "commit the new design. this should go to all
+   chatbot window themes"): the text on top at full width; under it Try asking, attach, the mic and voice
+   chat (WPBot Pro) on the left at 24px, and Send on the right. Send always sends. Each design keeps its
+   own colours, corners and Send; Still Water draws its own row in WPBot Pro. */
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container.qcw-multi {
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 4px;
+	row-gap: 4px;
+	padding: 8px 6px 6px 12px !important;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #wp-chatbot-editor,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container.qcw-multi #wp-chatbot-editor {
+	flex: 1 0 100%;
+	order: 0;
+	min-height: 26px;
+	padding: 3px 6px 0 0 !important;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container .qcw-try,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container .qcw-mic,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #qcw-vc-btn,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #wpbot-ai-file-upload.wpbot-ai-file-upload-btn,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #botstartvoice,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #botstartvoicemicro {
+	width: 24px !important;
+	min-width: 24px !important;
+	height: 24px !important;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container .qcw-try,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container .qcw-mic:not(.is-on),
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #wpbot-ai-file-upload.wpbot-ai-file-upload-btn,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #botstartvoice,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #botstartvoicemicro {
+	border-radius: min(7px, calc(var(--qcw-r) - 7px)) !important;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container .qcw-try {
+	order: 1;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #wpbot-ai-file-upload.wpbot-ai-file-upload-btn {
+	order: 2;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container .qcw-mic,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #botstartvoice,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #botstartvoicemicro {
+	order: 3;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #qcw-vc-btn {
+	order: 4;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #wp-chatbot-send-message {
+	order: 5;
+	margin: 0 0 0 auto !important;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container .qcw-count {
+	order: 6;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container .qcw-try svg,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container .qcw-mic svg {
+	width: 16px !important;
+	height: 16px !important;
+}
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #wpbot-ai-file-upload.wpbot-ai-file-upload-btn::before,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #botstartvoice::before,
+.qcw #wp-chatbot-board-container #wp-chatbot-editor-container #botstartvoicemicro::before {
+	width: 16px;
+	height: 16px;
+	-webkit-mask-size: 16px 16px;
+	mask-size: 16px 16px;
+}
+/* One row when the box has none of attach, the mic or voice chat (owner, 9 December 2026: "If none are
+   enabled the send button should be on the same line as the send message text area"): the text, Try
+   asking when it shows, and Send beside it at the bottom. window.js adds .qcw-onerow. The root's id
+   makes these win over each design's two-row rules (Still Water's in WPBot Pro too). */
+#wp-chatbot-ball-container.qcw #wp-chatbot-board-container #wp-chatbot-editor-container.qcw-onerow {
+	flex-wrap: nowrap;
+	align-items: flex-end;
+	padding-top: 4px !important;
+	padding-right: 4px !important;
+	padding-bottom: 4px !important;
+}
+#wp-chatbot-ball-container.qcw #wp-chatbot-board-container #wp-chatbot-editor-container.qcw-onerow #wp-chatbot-editor {
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: 5px 0 !important;
+}
+#wp-chatbot-ball-container.qcw #wp-chatbot-board-container #wp-chatbot-editor-container.qcw-onerow .qcw-try {
+	margin-bottom: 4px !important;
+}
+#wp-chatbot-ball-container.qcw #wp-chatbot-board-container #wp-chatbot-editor-container.qcw-onerow #wp-chatbot-send-message {
+	margin: 0 !important;
 }
 .qcw .qcw-ghost {
 	position: absolute;

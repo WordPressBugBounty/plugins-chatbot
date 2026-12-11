@@ -90,6 +90,16 @@ final class Window_Designs {
 				'brand'       => array(),
 				'own'         => true,
 			),
+			// Still Water: the owner asked on 8 December 2026 for a chat window like the Still Water
+			// dashboard, as a new WPBot Pro only design.
+			'still'    => array(
+				'name'        => __( 'Still Water', 'chatbot' ),
+				'description' => __( 'Soft raised surfaces on calm grey and one deep blue, like the WPBot dashboard.', 'chatbot' ),
+				'available'   => false,
+				'pro'         => true,
+				'brand'       => array(),
+				'own'         => true,
+			),
 		);
 	}
 

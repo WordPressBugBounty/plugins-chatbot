@@ -47,7 +47,7 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Pro_Catalogue' ) ) {
 		 * @return string[]
 		 */
 		public static function free_features() {
-			return array(
+			$features = array(
 				__( 'AI chatbot with 7 AI providers', 'chatbot' ),
 				__( 'Knowledge Base from your content', 'chatbot' ),
 				__( 'Simple Text Responses', 'chatbot' ),
@@ -59,10 +59,17 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Pro_Catalogue' ) ) {
 				__( 'SEO & AI Search', 'chatbot' ),
 				__( 'Social', 'chatbot' ),
 				__( 'Site Insight', 'chatbot' ),
-				__( 'AI Marketing', 'chatbot' ),
+				__( 'AI Outreach', 'chatbot' ),
 				__( 'Permissions', 'chatbot' ),
 				__( 'Spending limits and error log', 'chatbot' ),
 			);
+			/**
+			 * What this Free plugin includes, as the meter lists it (WoowBot Free leaves out the modules
+			 * it does not have).
+			 *
+			 * @param string[] $features Feature names.
+			 */
+			return (array) apply_filters( 'qcld_wpbot_free_features', $features );
 		}
 
 		/**
@@ -249,7 +256,7 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Pro_Catalogue' ) ) {
 			}
 			$html .= '</div></div>';
 			if ( $args['button'] ) {
-				$html .= '<p class="qcld-wpbot-pro__cta"><a class="qcld-wpbot-pro__btn" href="' . esc_url( self::upgrade_url( 'feature-' . $id ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Upgrade to Pro', 'chatbot' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'chatbot' ) . '</span></a></p>';
+				$html .= '<p class="qcld-wpbot-pro__cta"><a class="qcld-wpbot-pro__btn" data-qa-skip href="' . esc_url( self::upgrade_url( 'feature-' . $id ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Upgrade to Pro', 'chatbot' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'chatbot' ) . '</span></a></p>';
 			}
 			return $html . '</div>';
 		}
@@ -315,7 +322,7 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Pro_Catalogue' ) ) {
 					echo '<li><b>' . esc_html( $f['name'] ) . '</b>: ' . esc_html( implode( ', ', array_slice( $f['features'], 0, 3 ) ) ) . '</li>';
 				}
 			}
-			echo '</ul><p class="qcld-wpbot-pro__cta"><a class="qcld-wpbot-pro__btn" href="' . esc_url( self::upgrade_url( 'sidebar' ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Upgrade to Pro', 'chatbot' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'chatbot' ) . '</span></a></p></div>';
+			echo '</ul><p class="qcld-wpbot-pro__cta"><a class="qcld-wpbot-pro__btn" data-qa-skip href="' . esc_url( self::upgrade_url( 'sidebar' ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Upgrade to Pro', 'chatbot' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'chatbot' ) . '</span></a></p></div>';
 		}
 
 		/**

@@ -20,8 +20,8 @@
 .qcwp-card > h2, .qcwp-card-head h2 { font-size: 16px; font-weight: 700; color: var(--qcwp-ink); margin: 0 0 6px; padding: 0; }
 .qcwp-card-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
 .qcwp-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.qcwp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
-.qcwp-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.qcwp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 16px; }
+.qcwp-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px; }
 
 /* Pill tabs inside a page. */
 .qcwp-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; }

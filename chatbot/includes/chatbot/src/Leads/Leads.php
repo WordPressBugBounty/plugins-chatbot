@@ -64,14 +64,30 @@ final class Leads {
 		if ( '' === $name ) {
 			return '';
 		}
-		$demo = function_exists( 'get_option' ) ? maybe_unserialize( get_option( 'qlcd_wp_chatbot_shopper_demo_name', '' ) ) : '';
-		$demo = array_merge( array( 'Amigo' ), is_array( $demo ) ? array_values( $demo ) : array( $demo ) );
-		foreach ( $demo as $placeholder ) {
-			if ( is_scalar( $placeholder ) && '' !== trim( (string) $placeholder ) && 0 === strcasecmp( trim( (string) $placeholder ), $name ) ) {
+		foreach ( self::placeholder_names() as $placeholder ) {
+			if ( 0 === strcasecmp( $placeholder, $name ) ) {
 				return '';
 			}
 		}
 		return $name;
+	}
+
+	/**
+	 * The chat's placeholder names for visitors who gave none: "Amigo" and the owner's own
+	 * (qlcd_wp_chatbot_shopper_demo_name, one per language).
+	 *
+	 * @return string[]
+	 */
+	public static function placeholder_names() {
+		$demo  = function_exists( 'get_option' ) ? maybe_unserialize( get_option( 'qlcd_wp_chatbot_shopper_demo_name', '' ) ) : '';
+		$demo  = array_merge( array( 'Amigo' ), is_array( $demo ) ? array_values( $demo ) : array( $demo ) );
+		$names = array();
+		foreach ( $demo as $placeholder ) {
+			if ( is_scalar( $placeholder ) && '' !== trim( (string) $placeholder ) ) {
+				$names[] = trim( (string) $placeholder );
+			}
+		}
+		return array_values( array_unique( $names ) );
 	}
 
 	/**

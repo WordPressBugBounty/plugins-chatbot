@@ -187,14 +187,14 @@ if( is_admin() )
 	
 	//Uncommnent and Set these instance variables as per the requirements
 
-	$instance_bot2->upgrade_link = "https://www.wpbot.pro/";
+	$instance_bot2->upgrade_link = function_exists( 'qcld_wpbot_brand_info' ) ? qcld_wpbot_brand_info( 'site' ) : "https://www.wpbot.pro/";
 	//$instance_sldf2->link_color = "#FCB214";
 	//$instance_sldf2->link_text = "Upgrade To Pro";
 	//$instance_sldf2->link_class = "";
 	//$instance_sldf2->link_target = "_blank";
 
-	$instance_bot2->plugin_slug = 'chatbot'; //Plugin Slug. i.e. Folder Name
-	$instance_bot2->plugin_main_file = 'qcld-wpwbot.php'; //Primary file of the pluign
+	$instance_bot2->plugin_slug = defined( 'QCLD_WPBOT_FREE_FILE' ) ? dirname( plugin_basename( QCLD_WPBOT_FREE_FILE ) ) : 'chatbot'; //Plugin Slug. i.e. Folder Name (WoowBot Free: woowbot-woocommerce-chatbot)
+	$instance_bot2->plugin_main_file = defined( 'QCLD_WPBOT_FREE_FILE' ) ? basename( QCLD_WPBOT_FREE_FILE ) : 'qcld-wpwbot.php'; //Primary file of the pluign
 	$instance_bot2->plugin_menu_slug = ( isset( $GLOBALS['admin_page_hooks']['wpbot_openAi'] ) ? 'wpbot_openAi' : 'wpbot-panel' ); //Main Menu Slug
 
 	$instance_bot2->show_with_action_links = true; //show in plugin.php page

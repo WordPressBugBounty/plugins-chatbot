@@ -85,6 +85,100 @@ final class Actions {
 	}
 
 	/**
+	 * One question per message in an AI Action (WPBOT.PRO website session, 9 December 2026, session
+	 * 45518: after the first answer one bot message asked both the quiz's question 2 and question 3;
+	 * the visitor answered question 2, then question 3 was asked again). When the reply asks two or more
+	 * of the running action's own questions, it is cut just before the second one, so the first
+	 * question and its choices stay.
+	 *
+	 * @param string $reply   The AI's reply.
+	 * @param array  $actions The site's actions.
+	 * @param string $current The running action's name.
+	 * @return string The reply, cut when it asked more than one question.
+	 */
+	public static function first_question_only( $reply, array $actions, $current ) {
+		$reply = (string) $reply;
+		if ( '' === trim( (string) $current ) || substr_count( $reply, '?' ) < 2 ) {
+			return $reply;
+		}
+		$lines = array();
+		foreach ( $actions as $action ) {
+			if ( 0 !== strcasecmp( trim( (string) $action['name'] ), trim( (string) $current ) ) ) {
+				continue;
+			}
+			$prompt = isset( $action['form']['prompt'] ) ? (string) $action['form']['prompt'] : '';
+			foreach ( preg_split( '/\R/', $prompt ) as $line ) {
+				$line = (string) preg_replace( '/\[[^\]]*\]|\([^)]*\)/', '', $line );
+				if ( false === strpos( $line, '?' ) ) {
+					continue;
+				}
+				$need = self::question_words( substr( $line, 0, strpos( $line, '?' ) + 1 ) );
+				if ( count( $need ) >= 3 ) {
+					$lines[] = $need;
+				}
+			}
+		}
+		if ( count( $lines ) < 2 ) {
+			return $reply;
+		}
+		// Each "?" in the reply, with the action question it asks (if any).
+		$asked = array();
+		$from  = 0;
+		$plain = strtolower( $reply );
+		$at    = strpos( $plain, '?' );
+		while ( false !== $at ) {
+			$part = substr( $plain, max( $from, $at - 240 ), $at + 1 - max( $from, $at - 240 ) );
+			$got  = self::question_words( wp_strip_all_tags( $part ) );
+			foreach ( $lines as $i => $need ) {
+				if ( count( array_intersect( $need, $got ) ) / count( $need ) >= 0.75 ) {
+					$asked[] = array(
+						'line' => $i,
+						'from' => $from,
+						'at'   => $at,
+					);
+					break;
+				}
+			}
+			$from = $at + 1;
+			$at   = strpos( $plain, '?', $from );
+		}
+		$first = null;
+		foreach ( $asked as $q ) {
+			if ( null === $first ) {
+				$first = $q;
+				continue;
+			}
+			if ( $q['line'] !== $first['line'] ) {
+				// Cut where the second question's sentence starts: after the last line break or
+				// sentence end before it (its choices, if any, follow it and go with it).
+				$head = substr( $reply, 0, $q['at'] );
+				$cut  = $q['from'];
+				if ( preg_match_all( '/(\R|[.!?:](?=\s))/u', $head, $m, PREG_OFFSET_CAPTURE ) ) {
+					foreach ( $m[0] as $hit ) {
+						if ( $hit[1] >= $first['at'] && $hit[1] + strlen( $hit[0] ) > $cut ) {
+							$cut = $hit[1] + strlen( $hit[0] );
+						}
+					}
+				}
+				$out = rtrim( substr( $reply, 0, $cut ) );
+				return '' !== trim( wp_strip_all_tags( $out ) ) ? $out : $reply;
+			}
+		}//end foreach
+		return $reply;
+	}
+
+	/**
+	 * Words of four or more letters or digits, lower case, once each.
+	 *
+	 * @param string $text Text.
+	 * @return string[]
+	 */
+	private static function question_words( $text ) {
+		preg_match_all( '/[\p{L}\p{N}]{4,}/u', strtolower( (string) $text ), $m );
+		return array_values( array_unique( $m[0] ) );
+	}
+
+	/**
 	 * Tool name prefix.
 	 */
 	const PREFIX = 'action_';

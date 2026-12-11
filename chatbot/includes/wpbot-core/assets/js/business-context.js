@@ -761,7 +761,7 @@
 					[
 						__( 'AI Writer', 'chatbot' ),
 						__( 'SEO & AI Search', 'chatbot' ),
-						__( 'AI Marketing', 'chatbot' ),
+						__( 'AI Outreach', 'chatbot' ),
 						__( 'Social posts', 'chatbot' ),
 					].map( ( name ) =>
 						el(

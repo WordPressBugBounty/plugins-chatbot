@@ -657,7 +657,7 @@ class QCLD_WPBot_Free_AI_Writer_Adapter extends \QuantumCloud\AiWriter\Host\Abst
 					__( 'The article becomes a planned draft on the calendar, with the outline as notes.', 'chatbot' ),
 					__( 'Posts, email and ads spread over your campaign dates on the calendar.', 'chatbot' ),
 					__( 'Regenerate in one click or with changes; earlier drafts stay on screen.', 'chatbot' ),
-					__( 'Ready to copy, or to hand to WPBot Social and AI Marketing.', 'chatbot' ),
+					__( 'Ready to copy, or to hand to WPBot Social and AI Outreach.', 'chatbot' ),
 				),
 			),
 			'chat_ideas'         => array(
@@ -912,7 +912,7 @@ class QCLD_WPBot_Free_AI_Writer_Adapter extends \QuantumCloud\AiWriter\Host\Abst
 					__( 'Decisions based on real results, not guesses.', 'chatbot' ),
 				),
 				'features' => array(
-					__( 'Subject lines tested in AI Marketing draft campaigns.', 'chatbot' ),
+					__( 'Subject lines tested in AI Outreach draft campaigns.', 'chatbot' ),
 					__( 'Each recipient gets one subject; no extra data is stored about them.', 'chatbot' ),
 					__( 'Measured by opens and link clicks; the winner applied by your click or automatically.', 'chatbot' ),
 					__( 'Social versions compared by clicks, each with its own tracked link.', 'chatbot' ),

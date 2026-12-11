@@ -43,6 +43,11 @@ final class Kb_Sources {
 	const BATCH = 20;
 
 	/**
+	 * Option: items the syncs could not read (see skipped()).
+	 */
+	const SKIPPED_OPTION = 'qcld_wpbot_core_kb_skipped';
+
+	/**
 	 * Posts to sync again at the end of this request: post id => true.
 	 *
 	 * @var array<int,bool>
@@ -217,6 +222,11 @@ final class Kb_Sources {
 			 */
 			'access'   => (array) apply_filters( 'qcld_wpbot_core/kb_post_access', array(), $post ),
 		);
+		if ( '' === trim( $text ) ) {
+			// Nothing readable: the sync says why instead of leaving the item out without a word.
+			$why             = Kb_Render::reason( $post->ID );
+			$item['skipped'] = '' !== $why ? $why : 'no_text';
+		}
 		// Heading-aware chunks when the post has headings: the same text, with its HTML. Text a host
 		// added after the post's own text (product data, custom fields) follows as a last paragraph.
 		$html = '' !== $rendered ? $rendered : strip_shortcodes( (string) $post->post_content );
@@ -563,6 +573,8 @@ final class Kb_Sources {
 		}
 		$stored  = 0;
 		$removed = 0;
+		$skipped = array();
+		$cleared = array();
 		foreach ( (array) call_user_func( $source['items'], isset( $input['offset'] ) ? (int) $input['offset'] : 0, self::BATCH ) as $item ) {
 			if ( ! is_array( $item ) || ! isset( $item['id'] ) ) {
 				continue;
@@ -574,19 +586,75 @@ final class Kb_Sources {
 					self::removed( $id, $item_id );
 					++$removed;
 				}
+				if ( ! empty( $item['skipped'] ) ) {
+					$skipped[ $item_id ] = array(
+						'title'  => isset( $item['title'] ) ? (string) $item['title'] : '',
+						'reason' => (string) $item['skipped'],
+					);
+				} else {
+					$cleared[] = $item_id;
+				}
 				continue;
 			}
+			$cleared[] = $item_id;
 			if ( 'stored' === Kb_Store::upsert( $id, $item_id, $item ) ) {
 				++$stored;
 			}
 		}
+		self::note_skipped( $id, $skipped, $cleared );
 		if ( $stored > 0 ) {
 			Kb_Embedder::schedule();
 		}
-		return array(
+		$result = array(
 			'stored'  => $stored,
 			'removed' => $removed,
 		);
+		if ( array() !== $skipped ) {
+			$result['skipped'] = count( $skipped );
+		}
+		return $result;
+	}
+
+	/**
+	 * Items the last syncs could not read (no text), by source: source => item id => { title,
+	 * reason, time }. The reasons are Kb_Render::reason()'s. An item leaves the list once it is
+	 * stored, removed or left out.
+	 *
+	 * @return array
+	 */
+	public static function skipped() {
+		$all = get_option( self::SKIPPED_OPTION, array() );
+		return is_array( $all ) ? $all : array();
+	}
+
+	/**
+	 * Remember the items a step could not read and forget the ones it handled.
+	 *
+	 * @param string $source  Source id.
+	 * @param array  $skipped Item id => { title, reason }.
+	 * @param array  $cleared Item ids handled.
+	 * @return void
+	 */
+	private static function note_skipped( $source, array $skipped, array $cleared ) {
+		$all  = self::skipped();
+		$list = isset( $all[ $source ] ) && is_array( $all[ $source ] ) ? $all[ $source ] : array();
+		$was  = $list;
+		foreach ( $cleared as $item_id ) {
+			unset( $list[ (string) $item_id ] );
+		}
+		foreach ( $skipped as $item_id => $info ) {
+			$list[ (string) $item_id ] = $info + array( 'time' => time() );
+		}
+		if ( $list === $was ) {
+			return;
+		}
+		$list = array_slice( $list, -200, null, true );
+		if ( array() === $list ) {
+			unset( $all[ $source ] );
+		} else {
+			$all[ $source ] = $list;
+		}
+		update_option( self::SKIPPED_OPTION, $all, false );
 	}
 
 	/**

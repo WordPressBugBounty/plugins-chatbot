@@ -7,23 +7,25 @@
  * 2. The admin theme's tokens in the emerald palette, so pages the theme recolours follow
  *    the design in Light and Dark.
  * 3. Older WPBot headers that are still printed inside a page read as plain section titles.
+ *
+ * Not with the admin theme's glass skin (html.qa-glass, WoowBot): glass brings its own tokens and font.
  */
 
 /* 1. System font ------------------------------------------------------ */
 
-body.wpbot-design #wpbody-content *:not(i):not(.dashicons):not(.dashicons-before):not(.fa):not(.fas):not(.far):not(.fab):not([class^="fa-"]):not([class*=" fa-"]):not([class*="icon"]):not(code):not(pre):not(kbd):not(samp):not(#wp-chatbot-chat-container):not(#wp-chatbot-chat-container *) {
+html:not(.qa-glass) body.wpbot-design #wpbody-content *:not(i):not(.dashicons):not(.dashicons-before):not(.fa):not(.fas):not(.far):not(.fab):not([class^="fa-"]):not([class*=" fa-"]):not([class*="icon"]):not(code):not(pre):not(kbd):not(samp):not(#wp-chatbot-chat-container):not(#wp-chatbot-chat-container *) {
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif !important;
 }
 
 /* 2. Admin theme tokens on WPBot pages -------------------------------- */
 
-html.qa-theme body.wpbot-design {
+html.qa-theme:not(.qa-glass):not(.qa-still) body.wpbot-design {
 	--qa-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
 	--qa-font-head: var(--qa-font);
 	--qa-radius: 12px;
 }
 
-html.qa-theme[data-qa-theme="light"] body.wpbot-design {
+html.qa-theme:not(.qa-glass):not(.qa-still)[data-qa-theme="light"] body.wpbot-design {
 	--qa-bg: #fff;
 	--qa-side: #f6f6f4;
 	--qa-surface: #fff;
@@ -48,7 +50,7 @@ html.qa-theme[data-qa-theme="light"] body.wpbot-design {
 	--qa-shadow: none;
 }
 
-html.qa-theme[data-qa-theme="dark"] body.wpbot-design {
+html.qa-theme:not(.qa-glass):not(.qa-still)[data-qa-theme="dark"] body.wpbot-design {
 	--qa-bg: #0e0e0e;
 	--qa-side: #141414;
 	--qa-surface: #141413;

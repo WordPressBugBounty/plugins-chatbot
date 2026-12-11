@@ -1,0 +1,81 @@
+/* Glass Home, in Light and Dark (the admin theme's html[data-qa-theme]). Scoped to .qcld-glass,
+   which the colour mapping skips (data-qa-skip). */
+#wpcontent:has(.qcld-glass--home){padding-left:0}
+#wpbody-content:has(.qcld-glass--home){padding-bottom:0}
+.qcld-glass{--qg-accent:#a0408d;--qg-accent-ink:#8a2f7a;--qg-ink:#1d1530;--qg-muted:#5a5068;--qg-line:rgba(60,30,80,.09);--qg-glass:rgba(255,255,255,.5);--qg-edge:rgba(255,255,255,.72);--qg-soft:rgba(255,255,255,.58);--qg-field:rgba(255,255,255,.75);--qg-strong-bg:#fff;--qg-shine:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25);--qg-shadow:0 10px 40px rgba(80,20,90,.12);--qg-ok:#1f9d6b;--qg-ok-ink:#1b6e4c;
+	box-sizing:border-box;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--qg-ink);font-size:14px;line-height:1.45}
+html[data-qa-theme="dark"] .qcld-glass{--qg-accent:#b54ea0;--qg-accent-ink:#e7a3db;--qg-ink:#f5f1fb;--qg-muted:#b3a9c4;--qg-line:rgba(255,255,255,.09);--qg-glass:rgba(34,29,48,.55);--qg-edge:rgba(255,255,255,.12);--qg-soft:rgba(255,255,255,.07);--qg-field:rgba(255,255,255,.08);--qg-strong-bg:rgba(255,255,255,.16);--qg-shine:inset 0 1px 0 rgba(255,255,255,.08);--qg-shadow:0 12px 44px rgba(0,0,0,.45);--qg-ok:#35b886;--qg-ok-ink:#8fe0b8}
+/* Under the admin theme's glass skin (owner, 8 December 2026: "go with v5"), Home sits in the see-through window: clear cards with a bright rim, pink-tinted stat, chart and status cards, frosted rows, soft lavender buttons and a pink chart line. */
+html.qa-theme.qa-glass .qcld-glass{--qg-ink:var(--qa-text-1);--qg-muted:var(--qa-text-3);--qg-accent-ink:var(--qa-accent-text);--qg-glass:transparent;--qg-edge:var(--qa-glass-rim);--qg-soft:var(--qa-glass-pill);--qg-line:var(--qa-glass-line);--qg-shine:var(--qa-glass-shine);--qg-shadow:var(--qa-shadow)}
+html.qa-theme.qa-glass .qcld-glass .qg-card{background:var(--qa-glass-panel);border-color:var(--qa-glass-rim);border-radius:22px;-webkit-backdrop-filter:var(--qa-blur);backdrop-filter:var(--qa-blur)}
+html.qa-theme.qa-glass .qcld-glass :is(.qg-stat,.qg-span-2,.qg-setup,.qg-live){background:var(--qa-glass-tint)}
+html.qa-theme.qa-glass .qcld-glass--home{padding:6px 0 0;background:none;min-height:0}
+html.qa-theme.qa-glass .qcld-glass :is(h1,h2,.qg-title,.qg-num){font-weight:500;letter-spacing:0}
+html.qa-theme.qa-glass .qcld-glass .qg-bar h1{font-size:26px}
+html.qa-theme.qa-glass .qcld-glass .qg-pill-row{border:1px solid var(--qa-glass-rim)}
+html.qa-theme.qa-glass .qcld-glass :is(.qg-btn-accent,.qg-btn-dark){background:var(--qa-glass-accent);color:#fff!important;border:1px solid rgba(255,255,255,.55);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 18px -10px var(--qa-glass-accent-glow)}
+html.qa-theme.qa-glass .qcld-glass .qg-btn-ghost{background:var(--qa-glass-pill);color:var(--qa-text-1)!important;border:1px solid var(--qa-glass-rim);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+html.qa-theme.qa-glass .qcld-glass .qg-chart-line{stroke:#d37fb0}
+html.qa-theme.qa-glass .qcld-glass .qg-chart-fill{fill:rgba(230,150,200,.28)}
+.qcld-glass--home{min-height:calc(100vh - 32px);padding:24px}
+/* Without the admin theme's glass skin, Home brings its own colour field. */
+html:not(.qa-glass) .qcld-glass--home{background:radial-gradient(900px 600px at 8% 10%,#f3b6e0 0%,transparent 60%),radial-gradient(800px 700px at 92% 18%,#c9b8ff 0%,transparent 60%),radial-gradient(900px 700px at 70% 95%,#ffd3b8 0%,transparent 60%),radial-gradient(700px 600px at 15% 90%,#b9e6ff 0%,transparent 60%),#f6f0fb}
+.qcld-glass *{box-sizing:border-box}
+.qcld-glass h1{margin:0;font-size:22px;font-weight:700;line-height:1.25;color:var(--qg-ink);padding:0}
+.qcld-glass h2{margin:0 0 12px;font-size:16px;font-weight:600;color:var(--qg-ink)}
+.qcld-glass p{margin:0}
+.qcld-glass a{color:var(--qg-accent-ink);font-weight:600;text-decoration:none}
+.qcld-glass a:hover{text-decoration:underline}
+.qcld-glass a:focus-visible,.qcld-glass button:focus-visible,.qcld-glass input:focus-visible{outline:3px solid rgba(160,64,141,.45);outline-offset:2px;box-shadow:none}
+.qg-card{background:var(--qg-glass);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid var(--qg-edge);border-radius:28px;box-shadow:var(--qg-shine),var(--qg-shadow);padding:22px}
+.qg-main{min-width:0;display:flex;flex-direction:column;gap:20px;max-width:1500px}
+.qg-bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px;border-radius:999px;padding:12px 12px 12px 26px}
+.qg-grow{flex:1 1 auto;min-width:0}
+.qg-muted{color:var(--qg-muted)}
+.qg-small{font-size:12.5px}
+.qg-k{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--qg-muted)}
+.qg-title{font-size:21px;font-weight:700;margin:4px 0}
+.qg-strong{font-weight:600}
+.qg-grid{display:grid;gap:20px}
+.qg-grid-3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.qg-grid-4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.qg-span-2{grid-column:span 2}
+@media (max-width:900px){.qg-span-2{grid-column:auto}}
+.qg-live{display:flex;align-items:center;gap:18px}
+.qg-dot{width:14px;height:14px;border-radius:50%;background:#9a90a8;flex:none;margin:0 12px}
+.qg-dot.is-on{background:var(--qg-ok);box-shadow:0 0 0 7px rgba(31,157,107,.18)}
+.qg-setup{display:flex;align-items:center;gap:16px}
+.qg-stat .qg-num{font-size:32px;font-weight:700;margin:8px 0 2px;letter-spacing:-.01em}
+.qg-sub{font-size:13px;color:var(--qg-ok-ink);font-weight:600}
+.qg-chart{width:100%;height:200px;display:block}
+.qg-chart-line{fill:none;stroke:var(--qg-accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.qg-chart-fill{fill:rgba(160,64,141,.14)}
+.qg-empty{color:var(--qg-muted);padding:18px 0}
+.qg-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qg-row h2{margin:0}
+.qg-bars,.qg-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.qg-list{margin-top:12px;gap:8px}
+.qg-meter{height:8px;border-radius:999px;background:rgba(160,64,141,.14);margin-top:6px;overflow:hidden}
+.qg-meter>i{display:block;height:100%;border-radius:999px;background:var(--qg-accent)}
+.qg-pill-row{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:999px;background:var(--qg-soft);margin:0}
+/* A long question or address is cut with an ellipsis; the time stays on one line beside it. */
+.qg-pill-row>.qg-grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qg-pill-row>.qg-muted{flex:none;white-space:nowrap}
+.qg-stack{display:flex;flex-direction:column;gap:8px}
+.qg-stack .qg-btn{align-self:flex-start;margin-top:auto}
+.qg-tint{background:linear-gradient(135deg,var(--qg-glass),rgba(243,182,224,.32))}
+.qg-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;border:0;font:inherit;font-weight:600!important;font-size:14px;cursor:pointer;text-decoration:none!important}
+.qg-btn-accent{background:var(--qg-accent);color:#fff!important;box-shadow:0 6px 18px rgba(160,64,141,.35)}
+.qg-btn-ghost{background:var(--qg-soft);color:var(--qg-accent-ink)!important;border:1px solid rgba(160,64,141,.4)}
+.qg-btn-dark{background:var(--qg-ink);color:var(--qg-strong-bg)!important}
+html[data-qa-theme="dark"] .qg-btn-dark{color:#1a1526!important}
+.qg-switch{width:52px;height:31px;border-radius:999px;border:0;padding:0;position:relative;flex:none;cursor:pointer;background:rgba(120,100,140,.3);transition:background .2s}
+.qg-switch span{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.22);transition:transform .2s}
+.qg-switch[aria-checked="true"]{background:var(--qg-accent)}
+.qg-live .qg-switch[aria-checked="true"]{background:var(--qg-ok)}
+.qg-switch[aria-checked="true"] span{transform:translateX(21px)}
+
+.qg-toast{position:fixed;right:28px;bottom:28px;padding:12px 18px;border-radius:999px;background:rgba(29,21,48,.86);color:#fff;font-weight:600;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:9999}
+.qg-toast.is-on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.qg-switch,.qg-switch span,.qg-toast{transition:none}}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.qg-card{background:var(--qg-strong-bg)}}

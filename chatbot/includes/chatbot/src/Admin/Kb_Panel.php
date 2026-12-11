@@ -260,8 +260,13 @@ QCLD_JS;
 	 * @return array<string,string>
 	 */
 	public static function type_filters() {
-		$types = array( '' => __( 'All sources', 'chatbot' ) );
-		foreach ( array( 'page', 'post', 'product' ) as $post_type ) {
+		$types      = array( '' => __( 'All sources', 'chatbot' ) );
+		$post_types = array( 'page', 'post', 'product' );
+		if ( class_exists( '\\QuantumCloud\\Chatbot\\Knowledge\\Kb_Bridge' ) ) {
+			// The post types ticked under "Choose Data Sources to Embed" (Divi's project…): each one a filter.
+			$post_types = array_values( array_unique( array_merge( $post_types, \QuantumCloud\Chatbot\Knowledge\Kb_Bridge::chosen_post_types() ) ) );
+		}
+		foreach ( $post_types as $post_type ) {
 			$object = function_exists( 'get_post_type_object' ) ? get_post_type_object( $post_type ) : null;
 			if ( $object ) {
 				$types[ 'post:' . $post_type ] = (string) $object->labels->name;
@@ -368,6 +373,7 @@ QCLD_JS;
 		?>
 		<div class="qcld-wpbot-chat-kb-items qcld-wpbot-chat-kb-panel" style="margin-top:14px;">
 			<p class="qcld-wpbot-chat-kb-result" role="status" aria-live="polite"></p>
+			<?php self::render_skipped(); ?>
 			<h4 style="margin:0 0 6px;"><?php esc_html_e( 'Items in the knowledge base', 'chatbot' ); ?></h4>
 			<p class="description" style="margin:0 0 8px;"><?php esc_html_e( 'Pages and posts appear here when they are published or updated with Auto Sync on, or after Sync now. Answers come from this list.', 'chatbot' ); ?></p>
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="qcld-wpbot-chat-kb-filters" style="margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
@@ -593,9 +599,15 @@ QCLD_JS;
 		$items  = (int) $items;
 		if ( 'done' === $status ) {
 			$time = ! empty( $progress['last_completed_at'] ) ? strtotime( (string) $progress['last_completed_at'] . ' UTC' ) : time();
+			/* translators: %s: time, such as 15:42. */
+			$message = sprintf( __( 'Finished at %s.', 'chatbot' ), self::time( $time ? $time : time() ) );
+			$skipped = count( self::skipped() );
+			if ( $skipped > 0 ) {
+				/* translators: %d: number of pages or posts the sync could not read. */
+				$message .= ' ' . sprintf( _n( '%d item could not be read: see the list below.', '%d items could not be read: see the list below.', $skipped, 'chatbot' ), $skipped );
+			}
 			return array(
-				/* translators: %s: time, such as 15:42. */
-				'message'  => sprintf( __( 'Finished at %s.', 'chatbot' ), self::time( $time ? $time : time() ) ),
+				'message'  => $message,
 				'finished' => true,
 			);
 		}
@@ -626,6 +638,76 @@ QCLD_JS;
 			'message'  => $message,
 			'finished' => false,
 		);
+	}
+
+	/**
+	 * Items the syncs could not read (WPBot Core 0.16+): one row each with source, title and reason.
+	 *
+	 * @return array[] { source, id, title, reason }
+	 */
+	public static function skipped() {
+		if ( ! class_exists( '\\QuantumCloud\\WPBotCore\\Knowledge\\Kb_Sources' ) || ! method_exists( '\\QuantumCloud\\WPBotCore\\Knowledge\\Kb_Sources', 'skipped' ) ) {
+			return array();
+		}
+		$rows = array();
+		foreach ( (array) \QuantumCloud\WPBotCore\Knowledge\Kb_Sources::skipped() as $source => $items ) {
+			foreach ( (array) $items as $id => $info ) {
+				$rows[] = array(
+					'source' => (string) $source,
+					'id'     => (string) $id,
+					'title'  => isset( $info['title'] ) ? (string) $info['title'] : '',
+					'reason' => isset( $info['reason'] ) ? (string) $info['reason'] : '',
+				);
+			}
+		}
+		return $rows;
+	}
+
+	/**
+	 * Why an item could not be read, for the owner.
+	 *
+	 * @param string $reason Reason code from WPBot Core.
+	 * @return string
+	 */
+	public static function skipped_reason( $reason ) {
+		$reason = (string) $reason;
+		if ( in_array( $reason, array( 'not_fetched', 'busy' ), true ) ) {
+			return __( 'Not read yet: the next sync reads it.', 'chatbot' );
+		}
+		if ( 0 === strpos( $reason, 'http_' ) || 'fetch_error' === $reason ) {
+			$code = 0 === strpos( $reason, 'http_' ) ? ' (HTTP ' . (int) substr( $reason, 5 ) . ')' : '';
+			/* translators: %s: an HTTP status in brackets, such as " (HTTP 403)", or nothing. */
+			return sprintf( __( 'It is built with a page builder, and the site could not load its published page%s. Check that the site can open its own pages (a firewall or a "coming soon" mode can block it), then sync again.', 'chatbot' ), $code );
+		}
+		return __( 'No readable text: add some text to it, or leave it out.', 'chatbot' );
+	}
+
+	/**
+	 * The list of items the syncs could not read, above "Items in the knowledge base".
+	 *
+	 * @return void
+	 */
+	public static function render_skipped() {
+		$rows = self::skipped();
+		if ( array() === $rows ) {
+			return;
+		}
+		$count = count( $rows );
+		?>
+		<div class="wpb-strip notice notice-warning qcld-wpbot-chat-kb-skipped">
+			<p><strong>
+			<?php
+			/* translators: %d: number of pages or posts. */
+			echo esc_html( sprintf( _n( '%d item could not be read', '%d items could not be read', $count, 'chatbot' ), $count ) );
+			?>
+			</strong></p>
+			<ul style="margin:0 0 6px 18px;list-style:disc;">
+				<?php foreach ( array_slice( $rows, 0, 20 ) as $row ) : ?>
+					<li><?php echo esc_html( ( '' !== $row['title'] ? $row['title'] : '#' . $row['id'] ) . ' (' . self::source_label( $row['source'] ) . '): ' . self::skipped_reason( $row['reason'] ) ); ?></li>
+				<?php endforeach; ?>
+			</ul>
+		</div>
+		<?php
 	}
 
 	/**

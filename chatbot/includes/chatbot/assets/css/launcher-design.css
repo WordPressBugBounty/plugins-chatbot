@@ -556,6 +556,11 @@ html.qcld-wpbot-d2.qcld-wpbot-logo #wp-chatbot-ball .wp-chatbot-ball::before {
 	filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.3));
 }
 html.qcld-wpbot-d2.qcld-wpbot-logo #wp-chatbot-ball .wp-chatbot-ball img { opacity: 0 !important; }
+/* Until the page has loaded, the button shows the logo's first frame; the launcher then fetches the
+   animation and adds qcld-wpbot-logo-live (owner, 9 December 2026: "first frame then animate"). */
+html.qcld-wpbot-lazy.qcld-wpbot-d2.qcld-wpbot-logo:not(.qcld-wpbot-logo-live) #wp-chatbot-ball .wp-chatbot-ball::before {
+	background-image: var(--qcld-wpbot-logo-still, var(--qcld-wpbot-logo));
+}
 
 /* Page load: rise. */
 html.qcld-wpbot-d2.qcld-wpbot-m.qcld-wpbot-e-rise #wp-chatbot-ball {
@@ -832,8 +837,11 @@ html.qcld-wpbot-d2.qcld-wpbot-ball-left #wp-chatbot-ball .qcld-wpbot-fx-typing {
 html.qcld-wpbot-d2 #wp-chatbot-ball .qcld-wpbot-fx-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--qcld-wpbot-c, #3d8bd8); display: block; animation: qcld-wpbot-dot 0.9s ease-in-out infinite; }
 html.qcld-wpbot-d2 #wp-chatbot-ball .qcld-wpbot-fx-typing i:nth-child(2) { animation-delay: 0.15s; }
 html.qcld-wpbot-d2 #wp-chatbot-ball .qcld-wpbot-fx-typing i:nth-child(3) { animation-delay: 0.3s; }
-html.qcld-wpbot-d2 #wp-chatbot-ball .wp-chatbot-ball .qcld-wpbot-fx-shine { position: absolute; inset: 0; z-index: 3; transform: translateX(-130%); background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.6) 50%, transparent 65%); }
-html.qcld-wpbot-d2.qcld-wpbot-st-white #wp-chatbot-ball .wp-chatbot-ball .qcld-wpbot-fx-shine { background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--qcld-wpbot-c, #3d8bd8) 28%, transparent) 50%, transparent 65%); }
+/* The shine stays on the button (its own corners) and the light moves inside it: moved with a
+   transform it showed as a white streak beside the button, which does not clip its effects
+   (wpbot.pro redesign session, 10 December 2026). */
+html.qcld-wpbot-d2 #wp-chatbot-ball .wp-chatbot-ball .qcld-wpbot-fx-shine { position: absolute; inset: 0; z-index: 3; border-radius: inherit; overflow: hidden; transform: none !important; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.6) 50%, transparent 65%) no-repeat; background-size: 250% 100%; background-position: 100% 0; }
+html.qcld-wpbot-d2.qcld-wpbot-st-white #wp-chatbot-ball .wp-chatbot-ball .qcld-wpbot-fx-shine { background-image: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--qcld-wpbot-c, #3d8bd8) 28%, transparent) 50%, transparent 65%); }
 html.qcld-wpbot-d2 #wp-chatbot-ball .wp-chatbot-ball .qcld-wpbot-fx-hand { position: absolute; inset: 0; z-index: 2; margin: auto; width: 48%; height: 48%; background: currentColor; -webkit-mask: var(--qcld-wpbot-mask-hand) center / contain no-repeat; mask: var(--qcld-wpbot-mask-hand) center / contain no-repeat; opacity: 0; transform-origin: 70% 85%; }
 html.qcld-wpbot-d2 #wp-chatbot-ball .wp-chatbot-ball .qcld-wpbot-fx-hi { position: absolute; inset: 0; z-index: 2; place-items: center; font: 700 calc(var(--qcld-wpbot-s, 60px) * 0.3) / 1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; opacity: 0; transform: scaleX(0); }
 
@@ -901,7 +909,7 @@ html.qcld-wpbot-d2.qcld-wpbot-box-compact #wp-chatbot-notification-container .wp
 @keyframes qcld-wpbot-heartbeat { 0% { scale: 1; } 4% { scale: 1.13; } 8% { scale: 1; } 12% { scale: 1.09; } 20%, 100% { scale: 1; } }
 @keyframes qcld-wpbot-bounce { 0% { translate: 0 0; scale: 1; } 3% { translate: 0 0; scale: 1.1 0.9; } 7% { translate: 0 -16px; scale: 0.94 1.06; } 12% { translate: 0 0; scale: 1.08 0.92; } 16% { translate: 0 -6px; scale: 0.98 1.02; } 20% { translate: 0 0; scale: 1.02 0.98; } 25%, 100% { translate: 0 0; scale: 1; } }
 @keyframes qcld-wpbot-sweep { 0% { transform: rotate(0); opacity: 0; } 4% { opacity: 1; } 26% { opacity: 1; } 30%, 100% { transform: rotate(360deg); opacity: 0; } }
-@keyframes qcld-wpbot-shine { 0% { transform: translateX(-130%); } 22%, 100% { transform: translateX(130%); } }
+@keyframes qcld-wpbot-shine { 0% { background-position: 100% 0; } 22%, 100% { background-position: 0 0; } }
 @keyframes qcld-wpbot-label { 0% { opacity: 0; transform: scaleX(0.3); } 5% { opacity: 1; transform: scaleX(1); } 36% { opacity: 1; transform: scaleX(1); } 41%, 100% { opacity: 0; transform: scaleX(0.3); } }
 @keyframes qcld-wpbot-pop-hold { 0% { opacity: 0; transform: scale(0.4); } 5% { opacity: 1; transform: scale(1); } 38% { opacity: 1; transform: scale(1); } 43%, 100% { opacity: 0; transform: scale(0.4); } }
 @keyframes qcld-wpbot-out-hold { 0% { opacity: 1; transform: scale(1); } 4% { opacity: 0; transform: scale(0.5); } 30% { opacity: 0; transform: scale(0.5); } 34%, 100% { opacity: 1; transform: scale(1); } }

@@ -127,10 +127,39 @@ final class Window_Render {
 			'reset'       => self::text( 'qlcd_wp_chatbot_reset_lan', __( 'Start a new conversation', 'chatbot' ) ),
 			'transcript'  => self::transcript_on(),
 			'bottom_menu' => '1' === (string) get_option( 'qcld_enable_the_bottom_start_menu', '' ) && $theme['guide']['bottom'],
+			'start_menu'  => self::start_menu_place(),
 			'menu'        => $theme['menu'],
 			'guide'       => Window_Guidance::data( $theme ),
 			'links'       => self::links( $context ),
 		);
+	}
+
+	/**
+	 * Where the chat's start menu is when it opens: 'chat' (after the greeting or instead of it), 'bottom'
+	 * (only the menu under the chat) or '' (none). Try asking waits for the visitor's first message after
+	 * the start menu in the chat, and shows from the start without one (owner, 9 December 2026).
+	 *
+	 * @return string
+	 */
+	public static function start_menu_place() {
+		$in_chat = true;
+		if ( class_exists( '\\QuantumCloud\\Chatbot\\Menu\\Menu_Behaviour' ) ) {
+			$now     = \QuantumCloud\Chatbot\Menu\Menu_Behaviour::current();
+			$in_chat = in_array( $now['on_open'], array( 'name_menu', 'menu' ), true );
+		}
+		if ( $in_chat ) {
+			return 'chat';
+		}
+		return '1' === (string) get_option( 'qcld_enable_the_bottom_start_menu', '' ) ? 'bottom' : '';
+	}
+
+	/**
+	 * Whether the chat opens with a start menu (in the chat or under it).
+	 *
+	 * @return bool
+	 */
+	public static function start_menu_on_open() {
+		return '' !== self::start_menu_place();
 	}
 
 	/**
@@ -174,7 +203,10 @@ final class Window_Render {
 		$size  = '--qcw-w:' . (int) $theme['width'] . 'px;--qcw-h:' . (int) $theme['height'] . 'px;--qcw-sw:' . (int) $theme['sideWidth'] . 'px;--qcw-r:' . (int) $theme['radius'] . 'px;--qcw-blur:' . (int) $theme['material']['blur'] . 'px;--qcw-alpha:' . (int) $theme['material']['opacity'] . '%;';
 		$css   = '.qcw{' . $size . $light . '}';
 		$css  .= '.qcw[data-qcw-mode="dark"]{' . $dark . 'color-scheme:dark}';
-		$css  .= '@media (prefers-color-scheme:dark){.qcw[data-qcw-mode="auto"]{' . $dark . 'color-scheme:dark}}';
+		// Follow the visitor: the system's setting, or the site's own light/dark switch when the theme
+		// has one (html[data-theme] or html.dark / html.light; wpbot.pro redesign, 10 December 2026).
+		$css .= '@media (prefers-color-scheme:dark){html:not([data-theme="light"]):not(.light) .qcw[data-qcw-mode="auto"]{' . $dark . 'color-scheme:dark}}';
+		$css .= 'html[data-theme="dark"] .qcw[data-qcw-mode="auto"],html.dark .qcw[data-qcw-mode="auto"]{' . $dark . 'color-scheme:dark}';
 		// Hidden until the conversation script opens it, even before the stylesheet arrives.
 		$css .= '.qcw #wp-chatbot-board-container:not(.active-chat-board){display:none}';
 		return $css;

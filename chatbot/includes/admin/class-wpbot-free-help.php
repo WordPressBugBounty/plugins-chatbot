@@ -230,7 +230,7 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Help' ) ) {
 				'business'    => array(
 					'title' => __( 'Business Context', 'chatbot' ),
 					'icon'  => 'dashicons-store',
-					'intro' => __( 'Describe your business once: what you sell, who you sell to, how you sound and what makes you different. The chatbot, AI Writer, SEO, Social and AI Marketing all use it.', 'chatbot' ),
+					'intro' => __( 'Describe your business once: what you sell, who you sell to, how you sound and what makes you different. The chatbot, AI Writer, SEO, Social and AI Outreach all use it.', 'chatbot' ),
 					'steps' => array(
 						__( 'Fill in the basics: business name, what you offer and your customers.', 'chatbot' ),
 						__( 'Add your voice: a few words on tone and words to use or avoid.', 'chatbot' ),
@@ -307,18 +307,18 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Help' ) ) {
 					'open'  => array( __( 'Open Site Insight', 'chatbot' ), 'qcin-insights' ),
 				),
 				'marketing'   => array(
-					'title' => __( 'AI Marketing', 'chatbot' ),
+					'title' => __( 'AI Outreach', 'chatbot' ),
 					'icon'  => 'dashicons-megaphone',
 					'intro' => __( 'Ready-made AI tools for marketing copy: ads, emails, product descriptions, landing page text and more, written from your Business Context.', 'chatbot' ),
 					'steps' => array(
-						__( 'AI Marketing: pick a tool from the list.', 'chatbot' ),
+						__( 'AI Outreach: pick a tool from the list.', 'chatbot' ),
 						__( 'Fill in the few fields it asks for.', 'chatbot' ),
 						__( 'Generate, then copy the text or generate another version.', 'chatbot' ),
 					),
 					'tips'  => array(
 						__( 'Fill in Business Context first: every tool uses it.', 'chatbot' ),
 					),
-					'open'  => array( __( 'Open AI Marketing', 'chatbot' ), 'wpbot-marketing' ),
+					'open'  => array( __( 'Open AI Outreach', 'chatbot' ), 'wpbot-marketing' ),
 				),
 				'permissions' => array(
 					'title' => __( 'Permissions', 'chatbot' ),

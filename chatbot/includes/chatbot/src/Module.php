@@ -139,6 +139,7 @@ final class Module {
 		Voice\Voice::init();
 		Window\Window_Guidance::init();
 		add_action( 'init', array( Window\Window_Theme::class, 'ensure_stored' ), 5 );
+		add_action( 'init', array( Window\Window_Theme::class, 'upgrade_height' ), 6 );
 		Legacy\Shortcodes::init();
 		Menu\Menu_Items::init();
 		Menu\Menu_Behaviour::init();
@@ -149,6 +150,8 @@ final class Module {
 		Menu\Menu_Questions::init();
 		// Live chat engine (LC1): off unless WPBot Pro switches it on.
 		Live\Live::init();
+		// Chat shopping, Free part (WoowBot plan D3): the store layer and basic chat shopping.
+		Store\Store::init();
 		if ( wp_doing_ajax() ) {
 			Legacy\Ajax_Shims::init();
 			Legacy\Ai_Bridge::init();
@@ -176,6 +179,10 @@ final class Module {
 			Admin\Launcher_Settings::init();
 			Admin\Window_Settings::init();
 			Window\Window_Notice::init();
+			// ChatBot › Shopping (owner, 7 December 2026: WPBot Free and WoowBot Free alike).
+			Store\Store_Settings_Section::init();
+			// Glass Home (off unless the host turns it on: WoowBot).
+			Admin\Glass\Glass_Admin::init();
 		}//end if
 		/**
 		 * The host is known. Pro and add-ons register their features here.

@@ -111,6 +111,8 @@ final class Core {
 		Context\Business_Context_Page::hook();
 		require_once __DIR__ . '/Persuasion/functions.php';
 		require_once __DIR__ . '/Experiments/functions.php';
+		// Features a host may leave out (packaging PK2): qcld_wpbot_core_feature_enabled().
+		require_once __DIR__ . '/Host/functions.php';
 		Experiments\Experiments::hook();
 		add_action( 'init', array( Experiments\Front::class, 'hook' ), 20 );
 		add_filter( 'qcld_wpbot_core/job_handlers', array( Persuasion\Voice_Of_Customer::class, 'handlers' ) );

@@ -11,6 +11,7 @@
 namespace QuantumCloud\Chatbot\Voice;
 
 use QuantumCloud\Chatbot\Leads\Lead_Settings;
+use QuantumCloud\Chatbot\Leads\Leads;
 use QuantumCloud\Chatbot\Rest\Routes;
 use QuantumCloud\Chatbot\Settings\Ui_Texts;
 
@@ -127,15 +128,17 @@ final class Message_Assets {
 		$ask     = ! empty( $s['ask_email'] ) && ! $logged;
 		$consent = $ask && Lead_Settings::get( 'consent' ) ? Lead_Settings::consent_text_shown() : '';
 		$data    = array(
-			'tokenUrl'   => esc_url_raw( rest_url( Routes::NS . '/token' ) ),
-			'url'        => esc_url_raw( rest_url( Routes::NS . '/voice/message' ) ),
-			'lameUrl'    => esc_url_raw( add_query_arg( 'ver', $ver, plugins_url( 'assets/voice/lame/lame.min.js', $file ) ) ),
-			'maxSeconds' => (int) $s['max_seconds'],
-			'askEmail'   => $ask,
-			'loggedIn'   => $logged,
-			'consent'    => $consent,
-			'menu'       => ! empty( $s['menu'] ),
-			'texts'      => array(
+			'tokenUrl'     => esc_url_raw( rest_url( Routes::NS . '/token' ) ),
+			'url'          => esc_url_raw( rest_url( Routes::NS . '/voice/message' ) ),
+			'lameUrl'      => esc_url_raw( add_query_arg( 'ver', $ver, plugins_url( 'assets/voice/lame/lame.min.js', $file ) ) ),
+			'maxSeconds'   => (int) $s['max_seconds'],
+			'askEmail'     => $ask,
+			'loggedIn'     => $logged,
+			'consent'      => $consent,
+			'menu'         => ! empty( $s['menu'] ),
+			// Names the chat stores when the visitor gave none: never prefilled as "Your name".
+			'placeholders' => Leads::placeholder_names(),
+			'texts'        => array(
 				'title'       => Ui_Texts::get( 'vm_leave' ),
 				'intro'       => Ui_Texts::get( 'vm_intro' ),
 				'record'      => Ui_Texts::get( 'vm_record' ),

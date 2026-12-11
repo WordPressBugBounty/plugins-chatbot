@@ -39,6 +39,16 @@ if ( version_compare( PHP_VERSION, '7.4', '>=' ) && file_exists( __DIR__ . '/inc
 	require_once __DIR__ . '/includes/asset-optimizer/uninstall-helper.php';
 	qcld_wpbot_ao_uninstall_for_host( 'free' );
 }
+// WoowBot Free: AI Studio's own uninstaller (it removes AI Studio data only when the owner opted in).
+if ( file_exists( __DIR__ . '/woowbot/includes/ai-studio-host/lifecycle.php' ) ) {
+	if ( ! defined( 'QCLD_WOOCHATBOT_FILE_URL' ) ) {
+		define( 'QCLD_WOOCHATBOT_FILE_URL', __DIR__ . '/qcld-woowbot.php' );
+	}
+	require_once __DIR__ . '/woowbot/includes/ai-studio-host/lifecycle.php';
+	if ( function_exists( 'qcld_woowbot_studio_uninstall' ) ) {
+		qcld_woowbot_studio_uninstall();
+	}
+}
 // WPBot Social: its tables, options (accounts, encrypted tokens, Social's own Telegram bot)
 // and user meta are shared with WPBot Pro Master, so they are deleted only when no WPBot Pro
 // plugin is installed and the owner turned on "Delete Social data" (Social › Settings ›

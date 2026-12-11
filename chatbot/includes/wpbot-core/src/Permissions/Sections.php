@@ -40,7 +40,7 @@ final class Sections {
 			'context'   => self::section( __( 'Business Context', 'chatbot' ) ),
 			'writer'    => self::section( __( 'AI Writer', 'chatbot' ) ),
 			'studio'    => self::section( __( 'AI Studio', 'chatbot' ) ),
-			'marketing' => self::section( __( 'AI Marketing', 'chatbot' ) ),
+			'marketing' => self::section( __( 'AI Outreach', 'chatbot' ) ),
 			'social'    => self::section( __( 'Social', 'chatbot' ) ),
 			'insight'   => self::section( __( 'Site Insight', 'chatbot' ) ),
 			'seo'       => self::section( __( 'SEO & AI Search', 'chatbot' ) ),

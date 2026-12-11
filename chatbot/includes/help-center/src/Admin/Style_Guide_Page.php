@@ -86,7 +86,7 @@ final class Style_Guide_Page {
 		if ( isset( $texts[ $message ] ) ) {
 			echo '<div class="wpb-strip notice notice-success" role="status"><p>' . esc_html( $texts[ $message ] ) . '</p></div>';
 		}
-		echo '<p class="description" style="max-width:760px">' . esc_html__( 'How your help articles are written. Claude follows it when it writes over MCP, and AI Writer follows it for help articles.', 'chatbot' ) . '</p>';
+		echo '<p class="description" style="max-width:760px">' . ( Ai_Settings_Section::has_writer() ? esc_html__( 'How your help articles are written. Claude follows it when it writes over MCP, and AI Writer follows it for help articles.', 'chatbot' ) : esc_html__( 'How your help articles are written. Claude follows it when it writes over MCP.', 'chatbot' ) ) . '</p>';
 		if ( '' !== $guide['prefilled'] ) {
 			/* translators: %s: date. */
 			echo '<p class="description">' . esc_html( sprintf( __( 'Filled in from your Business Context on %s. Change anything you like.', 'chatbot' ), $guide['prefilled'] ) ) . '</p>';

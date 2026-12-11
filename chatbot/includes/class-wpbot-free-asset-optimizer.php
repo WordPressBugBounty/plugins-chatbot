@@ -21,7 +21,7 @@ if ( version_compare( PHP_VERSION, '7.4', '<' ) || ! file_exists( __DIR__ . '/as
 
 if ( ! defined( 'QCLD_WPBOT_FREE_ASSET_CACHE_FILE' ) ) {
 	// The main plugin file (deactivation hook, folder and URL).
-	define( 'QCLD_WPBOT_FREE_ASSET_CACHE_FILE', dirname( __DIR__ ) . '/qcld-wpwbot.php' );
+	define( 'QCLD_WPBOT_FREE_ASSET_CACHE_FILE', QCLD_WPBOT_FREE_FILE );
 }
 
 // Read before WPBot Free's activation routine stores its default options:

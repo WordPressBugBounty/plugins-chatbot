@@ -137,7 +137,7 @@ if ( ! class_exists( 'QCLD_WPBot_Marketing_Loader', false ) ) {
 			if ( ! current_user_can( 'manage_options' ) ) {
 				return;
 			}
-			echo '<div class="notice notice-error"><p>' . esc_html__( 'WPBot AI Marketing is off: the bundled WPBot Core is missing or too old. Update the plugin, or deactivate other plugins that bundle an older WPBot Core.', 'chatbot' ) . '</p></div>';
+			echo '<div class="notice notice-error"><p>' . esc_html__( 'WPBot AI Outreach is off: the bundled WPBot Core is missing or too old. Update the plugin, or deactivate other plugins that bundle an older WPBot Core.', 'chatbot' ) . '</p></div>';
 		}
 
 		/**

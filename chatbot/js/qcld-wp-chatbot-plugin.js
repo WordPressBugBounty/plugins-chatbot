@@ -527,6 +527,8 @@ function qcldPushAiContext(role, content) {
             wpwKits.wpwHistorySave();
         }
     };
+    // Chat shopping (js/qcld-wpbot-free-shopping.js) prints its answers with these.
+    window.qcldWpwMsg = wpwMsg;
     //Every tiny tools are implemented  in wpwKits as object literal.
     // Read-only conversation state for the chat window (the chatbot module's window.js): it holds
     // "Popular on this page" back while the bot is collecting a name, email, phone number or keyword.
@@ -628,6 +630,27 @@ function qcldPushAiContext(role, content) {
         // 7 December 2026: the last answer was missing from chats saved when the visitor left
         // early). The loading dots are left out. Same as WPBot Pro.
         historyTouched: false,
+        // The chat as it finally reads (WPBOT.PRO website session, 9 December 2026: a long answer that
+        // typed out was saved with only its start, because the save ran when its bubble was added).
+        // After every change to the messages, the chat is saved again once the list has been quiet for
+        // 1.5 s with nothing loading. A save identical to the last one sent is skipped (historyFlush).
+        historySettleTimer: null,
+        historySettle: function () {
+            if (!wpwKits.historyTouched) {
+                return;
+            }
+            clearTimeout(wpwKits.historySettleTimer);
+            wpwKits.historySettleTimer = setTimeout(function () {
+                if ($(globalwpw.settings.messageWrapper).find(".wp-chatbot-comment-loader").length) {
+                    wpwKits.historySettle();
+                    return;
+                }
+                var snapshot = wpwKits.historySnapshot();
+                if (snapshot) {
+                    wpwKits.historyQueue(snapshot);
+                }
+            }, 1500);
+        },
         historySnapshot: function () {
             if (!localStorage.getItem('botsessionid') || globalwpw.settings.obj.is_chat_session_active != 1) {
                 return null;
@@ -2720,15 +2743,12 @@ function qcldPushAiContext(role, content) {
                     //  //   wpwTree.product(msg);
                     // }
                     if(globalwpw.settings.obj.woocommerce){
+                        // Chat shopping (WoowBot plan D3): the catalogue keyword shows the categories; typed
+                        // words then search as usual. Order status is part of WPBot Pro.
                         if(msg.toLowerCase()==globalwpw.settings.obj.sys_key_catalog.toLowerCase()){
-                            globalwpw.wildCard=20;
+                            globalwpw.wildCard=0;
                             globalwpw.productStep='search';
                             wpwKits.sugestCat();
-                        }
-                        if(msg.toLowerCase()==globalwpw.settings.obj.sys_key_order.toLowerCase()){
-                            globalwpw.wildCard=21;
-                            globalwpw.orderStep='welcome';
-                            wpwTree.order(msg);
                         }
                     }
                     if( globalwpw.settings.obj.open_a_ticket && msg.toLowerCase()==globalwpw.settings.obj.open_a_ticket.toLowerCase() && globalwpw.settings.obj.ticket_url!=''){
@@ -3054,15 +3074,11 @@ function qcldPushAiContext(role, content) {
                         } //
                     }
                     if(globalwpw.settings.obj.woocommerce){
-                        //Product
-                        if(globalwpw.wildCard==20){
+                        // WPBot Free has no product or order tree (chat shopping: js/qcld-wpbot-free-shopping.js).
+                        if(globalwpw.wildCard==20 && typeof wpwTree.product === 'function'){
                             wpwTree.product(msg);
                         }
-                        /*
-                        *   order status part
-                        *   bot action
-                        */
-                        if(globalwpw.wildCard==21){
+                        if(globalwpw.wildCard==21 && typeof wpwTree.order === 'function'){
                             wpwTree.order(msg);
                         }
                     }
@@ -4836,8 +4852,12 @@ function qcldWatchChatMessages() {
             if (list) {
                 qcldTagChatMessages(list);
             }
+            // Save the chat again once the answer has finished typing out.
+            if (typeof wpwKits !== 'undefined' && wpwKits && typeof wpwKits.historySettle === 'function') {
+                wpwKits.historySettle();
+            }
         });
-    }).observe(root, { childList: true, subtree: true });
+    }).observe(root, { childList: true, subtree: true, characterData: true });
     qcldTagChatMessages(container);
     return true;
 }

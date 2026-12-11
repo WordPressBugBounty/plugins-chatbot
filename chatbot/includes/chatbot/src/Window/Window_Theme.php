@@ -34,6 +34,12 @@ final class Window_Theme {
 	const VERSION = 1;
 
 	/**
+	 * Option: set once the saved window height has been moved from the old default (680px) to the new
+	 * one (720px) for the two-row message box (owner, 9 December 2026).
+	 */
+	const HEIGHT_FLAG = 'qcld_wpbot_chat_window_height_720';
+
+	/**
 	 * Allowed values per key (dotted keys are nested).
 	 */
 	const CHOICES = array(
@@ -294,6 +300,27 @@ final class Window_Theme {
 			update_option( Window_Migration::FLAG, gmdate( 'c' ), false );
 		}
 		self::reset();
+	}
+
+	/**
+	 * Move a window still on the old default height (680px) to the new one (720px), once (init). The
+	 * two-row message box of wpbot-chatbot 0.86.2 is about 40px taller; 720px gives the conversation
+	 * that room back (owner, 9 December 2026: "yes 720"). Any other height was chosen by the site and
+	 * stays.
+	 *
+	 * @return void
+	 */
+	public static function upgrade_height() {
+		if ( get_option( self::HEIGHT_FLAG ) ) {
+			return;
+		}
+		$stored = Launcher_Theme::get()['window'];
+		if ( ! empty( $stored ) && isset( $stored['height'] ) && 680 === (int) $stored['height'] ) {
+			$stored['height'] = 720;
+			Launcher_Theme::save( array( 'window' => $stored ) );
+			self::reset();
+		}
+		update_option( self::HEIGHT_FLAG, '1' );
 	}
 
 	/**

@@ -268,11 +268,14 @@ final class Start_Page {
 			echo '<p class="description">' . esc_html__( 'No FAQ, shipping, returns or similar pages were found.', 'chatbot' ) . '</p>';
 		}
 
-		echo '<h2>' . esc_html__( '4. Write with AI', 'chatbot' ) . '</h2><p class="description">';
-		echo function_exists( 'qcld_wpbot_writer_open_brief_url' )
-			? esc_html__( 'Each draft opens with a link to AI Writer. Writing all drafts at once comes with the next AI Writer update.', 'chatbot' )
-			: esc_html__( 'With AI Writer switched on, each draft opens with a link to write it with AI.', 'chatbot' );
-		echo '</p>';
+		// AI Writer is a separate module that some products leave out: the step shows only when it is installed.
+		if ( Ai_Settings_Section::has_writer() ) {
+			echo '<h2>' . esc_html__( '4. Write with AI', 'chatbot' ) . '</h2><p class="description">';
+			echo function_exists( 'qcld_wpbot_writer_open_brief_url' )
+				? esc_html__( 'Each draft opens with a link to AI Writer. Writing all drafts at once comes with the next AI Writer update.', 'chatbot' )
+				: esc_html__( 'With AI Writer switched on, each draft opens with a link to write it with AI.', 'chatbot' );
+			echo '</p>';
+		}
 		submit_button( __( 'Create the drafts', 'chatbot' ) );
 		echo '</form></div>';
 	}

@@ -58,14 +58,13 @@ if ( 'embedded' === $data['context'] ) {
 	<div class="wpbot-saas-live-chat"></div>
 	<div class="wp-chatbot-container">
 		<?php
-		if ( function_exists( 'qcpd_wpwc_addon_lang_init' ) ) {
-			do_action( 'qcld_wpwc_product_details_woocommerce' );
-		}
+		// The product details panel (chat shopping: Store\Store_Front, when a store is active).
+		do_action( 'qcld_wpwc_product_details_woocommerce' ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- existing hook name.
 		?>
 		<div id="wp-chatbot-board-container" class="wp-chatbot-board-container qcw-board<?php echo $data['floating'] ? '' : ' active-chat-board'; ?>" role="dialog" aria-label="<?php echo esc_attr( $data['name'] ); ?>">
 			<div class="qcw-amb" aria-hidden="true"><i></i><i></i><i></i></div>
 			<div class="wp-chatbot-header qcw-head">
-				<span class="qcw-av" aria-hidden="true"><img src="<?php echo esc_url( $data['agent'] ); ?>" alt=""></span>
+				<span class="qcw-av" aria-hidden="true"><img src="<?php echo esc_url( $data['agent'] ); ?>" alt="" loading="lazy" decoding="async"></span>
 				<span class="qcw-id"><span class="qcw-name"><?php echo esc_html( $data['name'] ); ?></span></span>
 				<?php do_action( 'render_back_to_menu_button' ); ?>
 				<span class="qcw-btns">
@@ -151,7 +150,7 @@ if ( 'embedded' === $data['context'] ) {
 						<div class="qcw-ghost" aria-hidden="true"></div>
 					<?php endif; ?>
 					<?php if ( $qcw_guide['tryask'] ) : ?>
-						<button type="button" class="qcw-ib qcw-try" aria-label="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'try_asking' ) ); ?>" title="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'try_asking' ) ); ?>" aria-haspopup="listbox" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+						<button type="button" class="qcw-ib qcw-try"<?php echo empty( $data['start_menu'] ) ? ' data-qcw-try-now="1"' : ( 'chat' === $data['start_menu'] ? ' data-qcw-try-menu="1"' : '' ); ?> aria-label="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'try_asking' ) ); ?>" title="<?php echo esc_attr( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'try_asking' ) ); ?>" aria-haspopup="listbox" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
 					<?php endif; ?>
 					<?php do_action( 'wpbot_voice_icon' ); ?>
 					<button type="button" id="wp-chatbot-send-message" class="wp-chatbot-button qcw-send" aria-label="<?php echo esc_attr__( 'Send', 'chatbot' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>

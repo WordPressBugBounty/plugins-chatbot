@@ -1,0 +1,232 @@
+/*
+ * Glass skin for WPBot's own admin parts (WoowBot; owner, 7 and 8 December 2026: every page in glass,
+ * Light and Dark; "go with v5", the see-through window). Applies only under the admin theme's glass
+ * skin (html.qa-theme.qa-glass): WPBot Core's --wpb-* tokens follow the theme's glass tokens; the page
+ * sits in one big see-through window whose title bar is the header band; section tabs and the current
+ * item are frosted pills; menus stay nearly solid.
+ */
+
+html.qa-theme.qa-glass body.wpbot-design {
+	--wpb-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--wpb-bg: var(--qa-glass-popover);
+	--wpb-soft: rgba(60, 40, 120, 0.05);
+	--wpb-soft-2: rgba(60, 40, 120, 0.08);
+	--wpb-line: var(--qa-glass-line);
+	--wpb-line-strong: rgba(60, 40, 120, 0.2);
+	--wpb-text: var(--qa-text-1);
+	--wpb-text-soft: var(--qa-text-2);
+	--wpb-muted: var(--qa-text-3);
+	--wpb-band: transparent;
+	--wpb-band-2: transparent;
+	--wpb-band-text: var(--qa-text-1);
+	--wpb-band-muted: var(--qa-text-3);
+	--wpb-band-soft: rgba(60, 40, 120, 0.06);
+	--wpb-band-line: var(--qa-glass-line);
+	--wpb-accent: #8c7bea;
+	--wpb-accent-hover: #7a68dc;
+	--wpb-accent-soft: rgba(140, 123, 234, 0.14);
+	--wpb-accent-text: var(--qa-accent-text);
+	--wpb-on-accent: #fff;
+	--wpb-ok-bg: rgba(31, 157, 107, 0.13);
+	--wpb-ok-text: #1b6e4c;
+	--wpb-warn-bg: rgba(234, 170, 30, 0.16);
+	--wpb-warn-text: #74500a;
+	--wpb-err: #c0392b;
+	--wpb-err-bg: rgba(220, 70, 60, 0.12);
+	--wpb-err-text: #9f2a20;
+	--wpb-radius: 22px;
+	--wpb-shadow-pop: var(--qa-shadow-pop);
+	background: transparent;
+}
+
+html.qa-theme.qa-glass[data-qa-theme="dark"] body.wpbot-design {
+	--wpb-soft: rgba(255, 255, 255, 0.06);
+	--wpb-soft-2: rgba(255, 255, 255, 0.1);
+	--wpb-line-strong: rgba(255, 255, 255, 0.2);
+	--wpb-band-soft: rgba(255, 255, 255, 0.07);
+	--wpb-accent: #8f7cf0;
+	--wpb-accent-hover: #a492f5;
+	--wpb-accent-soft: rgba(150, 130, 255, 0.18);
+	--wpb-ok-bg: rgba(70, 200, 140, 0.15);
+	--wpb-ok-text: #8fe0b8;
+	--wpb-warn-bg: rgba(240, 190, 80, 0.15);
+	--wpb-warn-text: #f0cf80;
+	--wpb-err: #e0604f;
+	--wpb-err-bg: rgba(240, 113, 103, 0.16);
+	--wpb-err-text: #ffaaa1;
+}
+
+/* One big see-through window: the header band is its title bar, the page is its body. The window is a
+   layer behind the page (#wpbody::before), so fixed dialogs inside keep working. */
+html.qa-theme.qa-glass body.wpbot-design #wpbody {
+	position: relative;
+	margin: 0 18px 18px 0;
+	padding: 4px 18px 22px;
+	min-height: calc(100vh - 32px - 110px);
+	box-sizing: border-box;
+}
+
+html.qa-theme.qa-glass body.wpbot-design.qcld-glass-screen #wpbody {
+	margin-left: 18px;
+}
+
+html.qa-theme.qa-glass body.wpbot-design #wpbody-content {
+	float: none;
+	width: auto;
+	padding-bottom: 0;
+}
+
+html.qa-theme.qa-glass body.wpbot-design #wpbody::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border: 1px solid var(--qa-glass-window-rim);
+	border-radius: 30px;
+	background: var(--qa-glass-window);
+	box-shadow: 0 30px 60px -30px rgba(90, 60, 160, 0.45);
+	pointer-events: none;
+}
+
+/* With a title bar above it, the window's top edge is the title bar's. */
+html.qa-theme.qa-glass body.wpbot-design:has(.wpb-band) #wpbody::before {
+	border-top: 0;
+	border-radius: 0 0 30px 30px;
+}
+
+/* Header band: the window's title bar, with a hairline under it. */
+html.qa-theme.qa-glass body.wpbot-design .wpb-band {
+	margin: 14px 18px 0 0;
+	padding: 16px 26px;
+	border: 1px solid var(--qa-glass-window-rim);
+	border-bottom-color: var(--qa-glass-line);
+	border-radius: 30px 30px 0 0;
+	background: var(--qa-glass-window);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Home has no WordPress gutter (its dashboard sets its own), so the window keeps the same gap from the
+   WordPress menu as on the other pages. */
+html.qa-theme.qa-glass body.wpbot-design.qcld-glass-screen .wpb-band {
+	margin-left: 18px;
+}
+
+html.qa-theme.qa-glass body.wpbot-design .wpb-band__mark {
+	border-radius: 12px;
+}
+
+html.qa-theme.qa-glass body.wpbot-design .wpb-band__search {
+	min-width: 240px;
+	border: 1px solid var(--qa-field-rim);
+	border-radius: 999px;
+	background: var(--qa-input);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* Menus from the band (notices, More): nearly solid frosted glass, so they read over the page. */
+html.qa-theme.qa-glass body.wpbot-design :is(.wpb-notices__panel, .wpb-more__menu, .qcwpbot-shell__menu) {
+	border: 1px solid var(--qa-glass-rim);
+	background: var(--qa-glass-popover);
+	-webkit-backdrop-filter: blur(20px) saturate(140%);
+	backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* Section tabs: a row of pills on glass; the current one is a frosted white pill. */
+html.qa-theme.qa-glass body.wpbot-design .wpb-subnav__list {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	padding: 4px;
+	border: 1px solid var(--qa-glass-rim);
+	border-radius: 24px;
+	background: var(--qa-glass-panel);
+	-webkit-backdrop-filter: var(--qa-blur);
+	backdrop-filter: var(--qa-blur);
+	box-shadow: var(--qa-glass-shine), var(--qa-shadow);
+}
+
+html.qa-theme.qa-glass body.wpbot-design .wpb-subnav__item,
+html.qa-theme.qa-glass body.wpbot-design .wpb-subnav__list .wpb-more > button {
+	padding: 8px 15px;
+	border-radius: 999px;
+	min-height: 38px;
+}
+
+html.qa-theme.qa-glass body.wpbot-design .wpb-subnav__item:hover {
+	background: var(--qa-hover);
+}
+
+html.qa-theme.qa-glass body.wpbot-design .wpb-subnav__item.is-current,
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content li.tab-current > a {
+	border: 1px solid var(--qa-glass-rim);
+	background: var(--qa-glass-pill) !important;
+	color: var(--qa-text-1) !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 12px -6px rgba(100, 70, 170, 0.35) !important;
+}
+
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content li.tab-current > a * {
+	color: var(--qa-text-1) !important;
+}
+
+html.qa-theme.qa-glass body.wpbot-design .wpb-subnav__item.is-current::after,
+html.qa-theme.qa-glass body.wpbot-design .wpb-subnav__trace {
+	display: none;
+}
+
+/* Page title: Inter, no serif, in the text colour (WPBot's old page styles make headings purple). */
+html.qa-theme.qa-glass body.wpbot-design .wpb-pagehead h1,
+html.qa-theme.qa-glass body.wpbot-design .qcld-wpbot-page-title {
+	font-family: var(--wpb-font);
+	font-size: 28px;
+	font-weight: 500;
+	letter-spacing: 0;
+}
+
+html.qa-theme.qa-glass body.wpbot-design:not(#qa) .wpb-pagehead h1,
+html.qa-theme.qa-glass body.wpbot-design:not(#qa) .qcld-main-wrapper :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
+	color: var(--wpb-text) !important;
+}
+
+/* WordPress notices on Home: glass cards above the dashboard. */
+html.qa-theme.qa-glass .qcld-glass-screen #wpbody-content > .notice,
+html.qa-theme.qa-glass .qcld-glass-screen #wpbody-content > .updated,
+html.qa-theme.qa-glass .qcld-glass-screen #wpbody-content > .error {
+	margin: 16px 24px 0 !important;
+	border-radius: 20px;
+}
+
+/* Leads & visitor details: its fields have no border of their own; on glass they get the field edge. */
+html.qa-theme.qa-glass body.wpbot-design .qcld-leads-fields :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+	border: 1px solid var(--qa-field-rim);
+}
+
+/* Business Context: a tag field is a box with a plain input inside; only the box shows. */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content .qcwc-bc__tags .qcwc-bc__tag-input {
+	border-color: transparent !important;
+	background-color: transparent !important;
+}
+
+/* Collapsed options (Simple Text Responses): on a solid card a fading curtain over the last options
+   hid them; glass shows through it, so the button sits below the options instead. */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) .wpbot-str-page .wpbot-str-expand {
+	height: auto !important;
+	margin: 12px auto 0 !important;
+	padding: 10px 14px !important;
+	background-image: none !important;
+}
+
+/* AI Store Analyst: the recommendation card is dark in both looks, so its tag stays light. */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) .qcld-wia-tip-card :is(.qcld-wia-tip-tag, .qcld-wia-tip-icon) {
+	color: #f5d28a !important;
+}
+
+/* User Data: a table made of rows of boxes; its header is light like the other tables. */
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content .sld_payment_row.header {
+	border-bottom: 1px solid var(--qa-glass-line) !important;
+	background: transparent !important;
+}
+
+html.qa-theme.qa-glass body:not(#qa):not(#qb) #wpbody-content .sld_payment_row.header * {
+	color: var(--qa-text-3) !important;
+	font-weight: 500 !important;
+}

@@ -1,13 +1,15 @@
 /* Chat window designer (owner, 20 November 2026). Uses the WPBot admin design's tokens (--wpb-*). */
 .qcw-designer {
 	container-type: inline-size;
-	--qcwd-line: var(--wpb-border, #dfe3e8);
+	/* WPBot Core's tokens, which every look of the admin theme sets (Classic, Still Water, the GRID); the
+	   designer no longer relies on the admin theme's painters to recolour it. */
+	--qcwd-line: var(--wpb-line, #dfe3e8);
 	--qcwd-ink: var(--wpb-text, #1d2327);
-	--qcwd-muted: var(--wpb-text-muted, #646970);
-	--qcwd-bg: var(--wpb-surface, #fff);
-	--qcwd-soft: var(--wpb-surface-2, #f6f7f7);
+	--qcwd-muted: var(--wpb-muted, #646970);
+	--qcwd-bg: var(--wpb-bg, #fff);
+	--qcwd-soft: var(--wpb-soft, #f6f7f7);
 	--qcwd-accent: var(--wpb-accent, #0f7a5c);
-	--qcwd-accent-ink: var(--wpb-accent-contrast, #fff);
+	--qcwd-accent-ink: var(--wpb-on-accent, #fff);
 	margin: 8px 0 24px;
 	color: var(--qcwd-ink);
 	font-family: inherit;
@@ -283,11 +285,10 @@
 	gap: 8px;
 	margin-bottom: 14px;
 }
+/* The text flows around the picture (owner, 9 December 2026: "the theme chooser is too long. wrap text
+   around the icons"): the name beside it, the description under it once it has passed the picture. */
 .qcwd-design {
-	display: grid;
-	grid-template-columns: 44px 1fr;
-	grid-template-rows: auto auto;
-	column-gap: 10px;
+	display: flow-root;
 	text-align: left;
 	border: 1px solid var(--qcwd-line);
 	border-radius: 10px;
@@ -302,21 +303,31 @@
 	box-shadow: 0 0 0 1px var(--qcwd-accent);
 }
 .qcwd-thumb {
-	grid-row: span 2;
-	width: 44px;
-	height: 32px;
+	float: left;
+	width: 36px;
+	height: 26px;
+	margin: 1px 9px 2px 0;
 	border-radius: 5px;
 	border: 1px solid var(--qcwd-line);
-	align-self: center;
 }
 .qcwd-dname {
+	display: block;
 	font-size: 13px;
 	font-weight: 600;
+	line-height: 1.3;
 }
 .qcwd-ddesc {
+	display: block;
+	margin-top: 2px;
 	font-size: 11.5px;
 	color: var(--qcwd-muted);
 	line-height: 1.35;
+}
+/* A narrow column (phones): one tile per row. */
+@container (max-width: 420px) {
+	.qcwd-designs {
+		grid-template-columns: 1fr;
+	}
 }
 .qcwd-th-classic .qcwd-thumb { background: linear-gradient(#d9531e 0 34%, #f4f5f7 34%); }
 .qcwd-th-desk .qcwd-thumb { background: linear-gradient(90deg, transparent 9px, #d9531e 9px 11px, transparent 11px), linear-gradient(#fbfbfa 0 0); }
@@ -326,6 +337,7 @@
 .qcwd-th-console .qcwd-thumb { background: linear-gradient(90deg, #f2b443 0 30%, transparent 30%) 6px 8px / 30px 2px no-repeat, linear-gradient(90deg, #7fd48a 0 60%, transparent 60%) 6px 15px / 30px 2px no-repeat, #0f1310; }
 .qcwd-th-notebook .qcwd-thumb { background: linear-gradient(90deg, transparent 9px, #f3a3a3 9px 10px, transparent 10px), repeating-linear-gradient(#fdfdfb 0 6px, #d7e3f4 6px 7px); }
 .qcwd-th-holo .qcwd-thumb { background: linear-gradient(135deg, rgba(57, 208, 255, 0.65), transparent 45%, rgba(139, 92, 246, 0.7)), #0a0f1f; border: 1px solid #39d0ff; box-shadow: 0 0 8px rgba(57, 208, 255, 0.55); }
+.qcwd-th-still .qcwd-thumb { background: linear-gradient(90deg, transparent 8px, #eceef1 8px 60%, transparent 60%) 0 9px / 100% 7px no-repeat, linear-gradient(90deg, transparent 45%, #2346a8 45% calc(100% - 8px), transparent calc(100% - 8px)) 0 21px / 100% 7px no-repeat, #e7e9ec; border-radius: 10px; box-shadow: -2px -2px 4px rgba(255, 255, 255, 0.7), 2px 2px 5px rgba(150, 160, 175, 0.45); }
 .qcwd-preview {
 	position: sticky;
 	top: 40px;
@@ -368,4 +380,220 @@
 		background: #e8eaee;
 		color: #111;
 	}
+}
+
+/* Loading the preview (owner, 9 December 2026: "it takes a while to reload the preview ... User has no
+   idea what is happening. Add a preloader animation"): from the change until the page has loaded, the
+   old preview dims under a spinner and "Loading the preview…". */
+.qcwd-loading {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	background: color-mix(in srgb, var(--qcwd-bg) 62%, transparent);
+	-webkit-backdrop-filter: blur(2px);
+	backdrop-filter: blur(2px);
+	color: var(--qcwd-ink);
+	font-size: 13px;
+	font-weight: 600;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+}
+.qcwd-busy .qcwd-loading {
+	opacity: 1;
+	visibility: visible;
+	transition: opacity 0.15s ease;
+}
+.qcwd-spin {
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	border: 3px solid color-mix(in srgb, var(--qcwd-accent) 22%, transparent);
+	border-top-color: var(--qcwd-accent);
+	animation: qcwd-spin 0.8s linear infinite;
+}
+@keyframes qcwd-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.qcwd-spin {
+		animation: qcwd-pulse 1.6s ease-in-out infinite;
+	}
+	@keyframes qcwd-pulse {
+		50% {
+			opacity: 0.4;
+		}
+	}
+}
+
+/* Still Water (the admin theme's default look; owner, 9 December 2026: "When I click on a template ...
+   all the items turn to white. It is not possible to understand which theme is selected"). The
+   designer opts out of the admin theme's painters (data-qa-skip, data-wpb-sw-skip), which restyled the
+   tiles whenever one was picked, and draws itself here with Still Water's tokens: raised controls with a
+   visible edge, the picked design and options pressed in with the blue accent, 44px targets. */
+html.qa-still .qcw-designer {
+	--qcwd-line: var(--wpb-line);
+	--qcwd-edge: var(--wpb-line-strong);
+	--qcwd-ink: var(--wpb-text);
+	--qcwd-muted: var(--wpb-muted);
+	--qcwd-bg: var(--wpb-bg);
+	--qcwd-soft: var(--wpb-soft);
+	--qcwd-raised: var(--wpb-sw-raised);
+	--qcwd-accent: var(--wpb-accent);
+	--qcwd-accent-ink: var(--wpb-on-accent);
+	--qcwd-mark: var(--wpb-accent-text);
+	font-family: var(--wpb-font);
+}
+html.qa-still .qcw-designer .qcwd-panel {
+	border: 1px solid var(--qcwd-line);
+	border-radius: var(--wpb-radius);
+	background: var(--qcwd-bg);
+	box-shadow: var(--wpb-sw-up);
+}
+/* All six tabs fit the bar where the panel allows (owner, 10 December 2026: "Guidance" was cut off); a
+   narrow column scrolls the bar sideways and the open tab is always scrolled into view (designer.js). */
+html.qa-still .qcw-designer .qcwd-tabs {
+	position: relative;
+	flex-wrap: nowrap;
+	overflow-x: auto;
+	scrollbar-width: none;
+	gap: 0;
+	margin: 10px 8px 0;
+	padding: 3px;
+	border: 1px solid var(--qcwd-line);
+	border-radius: 999px;
+	background: var(--qcwd-bg);
+	box-shadow: var(--wpb-sw-up-sm);
+}
+html.qa-still .qcw-designer .qcwd-tabs button {
+	flex: 1 0 auto;
+	white-space: nowrap;
+	min-height: 36px;
+	padding: 6px 8px;
+	font-size: 13px;
+	border: 0;
+	border-radius: 999px;
+	color: var(--qcwd-muted);
+	font-weight: 500;
+	transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+html.qa-still .qcw-designer .qcwd-tabs button:hover {
+	color: var(--qcwd-ink);
+	background: color-mix(in srgb, var(--qcwd-raised) 70%, transparent);
+}
+html.qa-still .qcw-designer .qcwd-tabs button[aria-selected="true"] {
+	color: var(--qcwd-ink);
+	font-weight: 700;
+	background: color-mix(in srgb, #fff 55%, transparent);
+	box-shadow: var(--wpb-sw-up-sm);
+}
+html.qa-still[data-qa-theme="dark"] .qcw-designer .qcwd-tabs button[aria-selected="true"] {
+	background: color-mix(in srgb, #fff 9%, transparent);
+}
+html.qa-still .qcw-designer .qcwd-seg button,
+html.qa-still .qcw-designer .button {
+	min-height: 44px;
+	padding: 8px 16px;
+	border: 1px solid var(--qcwd-edge);
+	border-radius: 999px;
+	background: var(--qcwd-raised);
+	color: var(--qcwd-ink);
+	box-shadow: var(--wpb-sw-up-sm);
+	font-weight: 500;
+	transition: box-shadow 0.2s ease, background-color 0.2s ease;
+}
+html.qa-still .qcw-designer .qcwd-seg button:hover,
+html.qa-still .qcw-designer .button:hover {
+	box-shadow: var(--wpb-sw-up);
+}
+html.qa-still .qcw-designer .qcwd-seg button[aria-pressed="true"] {
+	border-color: var(--qcwd-accent);
+	background: var(--qcwd-accent);
+	color: var(--qcwd-accent-ink);
+	box-shadow: var(--wpb-sw-in);
+}
+html.qa-still .qcw-designer .qcwd-designs {
+	gap: 10px;
+}
+html.qa-still .qcw-designer .qcwd-design {
+	position: relative;
+	min-height: 44px;
+	padding: 10px 12px;
+	border: 1px solid var(--qcwd-line);
+	border-radius: 18px;
+	background: var(--qcwd-raised);
+	box-shadow: var(--wpb-sw-up-sm);
+	transition: box-shadow 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+html.qa-still .qcw-designer .qcwd-design:not(:disabled):not([aria-pressed="true"]):hover {
+	box-shadow: var(--wpb-sw-up);
+}
+/* The picked design: pressed into the panel, a blue edge and a tick. */
+html.qa-still .qcw-designer .qcwd-design[aria-pressed="true"] {
+	border-color: var(--qcwd-mark);
+	background: var(--qcwd-soft);
+	box-shadow: var(--wpb-sw-in), 0 0 0 1px var(--qcwd-mark);
+}
+html.qa-still .qcw-designer .qcwd-design[aria-pressed="true"]::after {
+	content: "";
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: var(--qcwd-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
+}
+html.qa-still .qcw-designer .qcwd-design[aria-pressed="true"] .qcwd-dname {
+	color: var(--qcwd-mark);
+	padding-right: 22px;
+}
+html.qa-still .qcw-designer .qcwd-thumb {
+	border-color: var(--qcwd-line);
+	border-radius: 8px;
+}
+html.qa-still .qcw-designer .qcwd-tabs button:focus-visible,
+html.qa-still .qcw-designer .qcwd-seg button:focus-visible,
+html.qa-still .qcw-designer .qcwd-design:focus-visible,
+html.qa-still .qcw-designer .button:focus-visible,
+html.qa-still .qcw-designer input:focus-visible {
+	outline: 2px solid var(--qcwd-mark);
+	outline-offset: 2px;
+}
+html.qa-still .qcw-designer input[type="range"],
+html.qa-still .qcw-designer input[type="checkbox"] {
+	accent-color: var(--qcwd-accent);
+}
+html.qa-still .qcw-designer input[type="checkbox"] {
+	width: 18px;
+	height: 18px;
+	border: 1px solid var(--qcwd-edge);
+	border-radius: 6px;
+	background: var(--qcwd-soft);
+	box-shadow: var(--wpb-sw-in);
+}
+html.qa-still .qcw-designer input[type="color"] {
+	border: 1px solid var(--qcwd-edge);
+	border-radius: 12px;
+	background: var(--qcwd-soft);
+	box-shadow: var(--wpb-sw-in);
+}
+html.qa-still .qcw-designer .qcwd-group {
+	border-color: var(--qcwd-line);
+	border-radius: 18px;
+}
+html.qa-still .qcw-designer .qcwd-frame-wrap {
+	border-color: var(--qcwd-line);
+	border-radius: var(--wpb-radius);
+	box-shadow: var(--wpb-sw-in);
+}
+html.qa-still .qcw-designer .qcwd-loading {
+	background: color-mix(in srgb, var(--qcwd-bg) 70%, transparent);
 }

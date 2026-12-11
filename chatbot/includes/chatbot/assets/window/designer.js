@@ -156,11 +156,27 @@
 		var url = C.preview + '&' + encodeURIComponent( C.arg ) + '=' + encodeURIComponent( JSON.stringify( state ) );
 		return url;
 	}
+	// The preview takes a moment to load the site again: a loader shows from the change until the page
+	// has loaded, so the user sees that something is happening (owner, 9 December 2026).
+	var busyTimer = null;
+	function busy( on ) {
+		clearTimeout( busyTimer );
+		root.classList.toggle( 'qcwd-busy', on );
+		if ( on ) {
+			// Never stuck: a page that does not answer still lets the user work after 20 seconds.
+			busyTimer = setTimeout( function () {
+				root.classList.remove( 'qcwd-busy' );
+			}, 20000 );
+		}
+	}
+	function load() {
+		busy( true );
+		frame.src = frameUrl();
+	}
 	function reload() {
 		clearTimeout( reloadTimer );
-		reloadTimer = setTimeout( function () {
-			frame.src = frameUrl();
-		}, 450 );
+		busy( true );
+		reloadTimer = setTimeout( load, 450 );
 	}
 	function tokens() {
 		var mode = previewMode || state.mode;
@@ -287,6 +303,14 @@
 		bodyEl.setAttribute( 'role', 'tabpanel' );
 		bodyEl.setAttribute( 'aria-labelledby', 'qcwd-tab-' + tab );
 		bodyEl.innerHTML = TABS[ tab ]();
+		// A bar too narrow for every tab scrolls sideways: keep the open tab in view (owner, 10 December 2026).
+		// Measured in the next frame, so drawing the tab never waits for the page's layout.
+		window.requestAnimationFrame( function () {
+			var current = tabsEl.querySelector( '[aria-selected="true"]' );
+			if ( current && tabsEl.scrollWidth > tabsEl.clientWidth ) {
+				tabsEl.scrollLeft = Math.max( 0, current.offsetLeft - ( tabsEl.clientWidth - current.offsetWidth ) / 2 );
+			}
+		} );
 	}
 
 	tabsEl.addEventListener( 'click', function ( e ) {
@@ -456,10 +480,13 @@
 	} );
 	tools.addEventListener( 'click', function ( e ) {
 		if ( e.target.closest( '.qcwd-reload' ) ) {
-			frame.src = frameUrl();
+			load();
 		}
 	} );
 	frame.addEventListener( 'load', function () {
+		if ( frame.getAttribute( 'src' ) ) {
+			busy( false );
+		}
 		if ( previewMode ) {
 			setTimeout( instant, 600 );
 		}
@@ -489,5 +516,5 @@
 	render();
 	sync();
 	fit();
-	frame.src = frameUrl();
+	load();
 }() );

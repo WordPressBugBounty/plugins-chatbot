@@ -7,7 +7,8 @@
  * pass it to Launcher_Theme::save(), and every value is checked and given its default.
  *
  *     design  modern | classic   Classic keeps the chat button WPBot always had.
- *     finish  smoked | flat | clear | sphere | marble | bubble | frosted | liquid | ring | aurora
+ *     finish  smoked | flat | clear | sphere | marble | bubble | frosted | liquid | ring | aurora, and
+ *             any an add-on registers (qcld_wpbot_chat/launcher_finishes; WPBot Pro: still)
  *     style   solid | white | bare   Button in the finish, a white button with the icon in the theme
  *                                color, or no button (the icon floats on the page).
  *     icon    site | logo | molecule   "site" (the default): the icon chosen in the host's Icons list,
@@ -279,7 +280,7 @@ final class Launcher_Theme {
 	 */
 	public static function css_vars() {
 		$t    = self::get();
-		$logo = 'logo' === self::icon_shown() ? ';--qcld-wpbot-logo:url("' . esc_url_raw( self::logo_url() ) . '")' : '';
+		$logo = 'logo' === self::icon_shown() ? ';--qcld-wpbot-logo:url("' . esc_url_raw( self::logo_url() ) . '");--qcld-wpbot-logo-still:url("' . esc_url_raw( self::logo_still_url() ) . '")' : '';
 		return ':root{--qcld-wpbot-c:' . $t['color'] . ';--qcld-wpbot-s:' . (int) $t['size'] . 'px' . $logo . '}';
 	}
 
@@ -382,13 +383,27 @@ final class Launcher_Theme {
 	}
 
 	/**
-	 * The animated WPBot logo (transparent, for the button).
+	 * The animated WPBot logo (transparent, for the button): the new WPBot mark, light version, as an
+	 * animated SVG (owner, 10 December 2026: "replace the logo with the new SVG logo light version ...
+	 * for the chatbot icon"). The site's mark with its pictures scaled to 96px for the button: 41 KB
+	 * compressed instead of the old animated WebP's 194 KB.
 	 *
 	 * @return string
 	 */
 	public static function logo_url() {
 		$file = defined( 'QCLD_WPBOT_CHAT_FILE' ) ? QCLD_WPBOT_CHAT_FILE : dirname( __DIR__, 2 ) . '/chatbot.php';
-		return plugins_url( 'assets/img/wpbot-logo.webp', $file );
+		return plugins_url( 'assets/img/wpbot-mark.svg', $file );
+	}
+
+	/**
+	 * The animated logo's first frame (4 KB): the button shows it until the page has loaded, then
+	 * the animation starts (owner, 9 December 2026: "first frame then animate").
+	 *
+	 * @return string
+	 */
+	public static function logo_still_url() {
+		$file = defined( 'QCLD_WPBOT_CHAT_FILE' ) ? QCLD_WPBOT_CHAT_FILE : dirname( __DIR__, 2 ) . '/chatbot.php';
+		return plugins_url( 'assets/img/wpbot-mark-still.webp', $file );
 	}
 
 	/**
@@ -436,11 +451,37 @@ final class Launcher_Theme {
 	 * @return string
 	 */
 	private static function choice( array $from, $key, $choices, $fallback = '' ) {
-		$value = isset( $from[ $key ] ) ? strtolower( trim( (string) $from[ $key ] ) ) : '';
-		if ( in_array( $value, self::CHOICES[ $choices ], true ) ) {
+		$value   = isset( $from[ $key ] ) ? strtolower( trim( (string) $from[ $key ] ) ) : '';
+		$allowed = 'finish' === $choices ? self::finishes() : self::CHOICES[ $choices ];
+		if ( in_array( $value, $allowed, true ) ) {
 			return $value;
 		}
 		return '' !== $fallback ? $fallback : self::DEFAULTS[ $key ];
+	}
+
+	/**
+	 * The button finishes: the module's own and any an add-on registers (WPBot Pro adds "still").
+	 * A saved finish whose add-on is gone falls back to the default.
+	 *
+	 * @return string[]
+	 */
+	public static function finishes() {
+		/**
+		 * Button finishes a site can choose. Add ids (lowercase letters); the module's own always stay.
+		 * The add-on prints the finish's CSS (qcld_wpbot_chat/launcher_head) and lists it in the
+		 * designer (qcld_wpbot_chat/launcher_choices).
+		 *
+		 * @param string[] $finishes Finish ids.
+		 */
+		$extra = (array) apply_filters( 'qcld_wpbot_chat/launcher_finishes', self::CHOICES['finish'] );
+		$out   = self::CHOICES['finish'];
+		foreach ( $extra as $id ) {
+			$id = is_string( $id ) ? strtolower( $id ) : '';
+			if ( preg_match( '/^[a-z]{2,20}$/', $id ) && ! in_array( $id, $out, true ) ) {
+				$out[] = $id;
+			}
+		}
+		return $out;
 	}
 
 	/**

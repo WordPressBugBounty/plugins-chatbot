@@ -461,7 +461,7 @@ if ( ! class_exists( 'QCLD_WPBot_Notification_Catalog' ) ) {
 					),
 				),
 				'marketing' => array(
-					'label' => __( 'AI Marketing', 'chatbot' ),
+					'label' => __( 'AI Outreach', 'chatbot' ),
 					'about' => __( 'Lead Finder, journeys and reports. Campaign emails to your contacts are not changed here.', 'chatbot' ),
 					'items' => array(
 						'marketing_hot_lead' => array(
@@ -489,7 +489,7 @@ if ( ! class_exists( 'QCLD_WPBot_Notification_Catalog' ) ) {
 							'digest' => true,
 						),
 						'marketing_report'   => array(
-							'label'   => __( 'Weekly AI Marketing and Lead Finder reports', 'chatbot' ),
+							'label'   => __( 'Weekly AI Outreach and Lead Finder reports', 'chatbot' ),
 							'to'      => $staff,
 							'files'   => array( 'includes/ai-marketing-pro/src/Insight/Report.php', 'includes/ai-marketing-pro/src/Leads/Report.php' ),
 							'instant' => $schedule,
@@ -498,7 +498,7 @@ if ( ! class_exists( 'QCLD_WPBot_Notification_Catalog' ) ) {
 							'label'  => __( 'Campaigns, journeys, confirmations and outreach', 'chatbot' ),
 							'to'     => __( 'Your contacts and prospects', 'chatbot' ),
 							'files'  => array( 'includes/ai-marketing/src/Sending/Mailer.php' ),
-							'locked' => __( 'Goes to your contacts: sent as scheduled in AI Marketing.', 'chatbot' ),
+							'locked' => __( 'Goes to your contacts: sent as scheduled in AI Outreach.', 'chatbot' ),
 						),
 					),
 				),

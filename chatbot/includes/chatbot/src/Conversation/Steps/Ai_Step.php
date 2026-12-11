@@ -153,6 +153,15 @@ final class Ai_Step implements Step {
 				call_user_func( $pass, $piece );
 			};
 		}
+		// While an AI Action runs, one question per message (website session, 9 December 2026, session
+		// 45518): a tool reply that asks two of the action's questions keeps only the first.
+		$running = trim( $message->extra( 'ai_action' ) );
+		if ( $tool_mode && $actions && '' !== $running && null !== $on_text ) {
+			$one     = $on_text;
+			$on_text = static function ( $piece ) use ( $one, $actions, $running ) {
+				call_user_func( $one, Actions::first_question_only( (string) $piece, $actions, $running ) );
+			};
+		}
 		$reply = Ai_Client::reply( $message->text, $args, $on_text );
 		if ( null !== $flush ) {
 			$flush();
@@ -196,6 +205,9 @@ final class Ai_Step implements Step {
 		};
 		list( $form, $next, $safe ) = $parse( (string) $reply['text'] );
 		$in_action                  = '' !== trim( $message->extra( 'ai_action' ) );
+		if ( $in_action && $actions ) {
+			$form['text'] = Actions::first_question_only( (string) $form['text'], $actions, $running );
+		}
 		if ( ! $in_action && $actions && ! $outcomes && null === $form['form'] && ( '' !== $leaked || ( null === $on_text && '' !== Actions::leaked_question( (string) $form['text'], $actions ) ) ) ) {
 			$again_args             = $args;
 			$again_args['context'] .= "\n\n" . Actions::NOT_STARTED . ' Answer the user\'s last message itself now.';
@@ -239,7 +251,11 @@ final class Ai_Step implements Step {
 				}
 			}
 		}//end if
-		if ( ! $safe['not_sure'] && null === $form['form'] && ! $outcomes && '' === trim( $message->extra( 'ai_action' ) ) && Safe_Answer::sounds_unsure( $safe['text'] ) ) {
+		if ( $safe['not_sure'] && null === $form['form'] && ! $outcomes && ! Safe_Answer::non_answer( $safe['text'], (string) $message->language ) ) {
+			// The marker came after a real answer, as a hedge: an answer, not a knowledge gap. No
+			// handoff buttons and no Questions Not Answered entry (website session, 10 December 2026).
+			$safe['not_sure'] = false;
+		} elseif ( ! $safe['not_sure'] && null === $form['form'] && ! $outcomes && '' === trim( $message->extra( 'ai_action' ) ) && Safe_Answer::sounds_unsure( $safe['text'] ) ) {
 			// The model said it does not know without the marker: treat it the same way.
 			$safe['not_sure'] = true;
 		}

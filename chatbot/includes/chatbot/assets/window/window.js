@@ -310,6 +310,24 @@
 			editor.style.height = Math.min( 110, h ) + 'px';
 			editor.style.overflowY = h > 110 ? 'auto' : 'hidden';
 		}
+		// One row when the message box has no tool buttons (owner, 9 December 2026: "If Voice chat, Mic,
+		// File upload none are enabled the send button should be on the same line as the send message
+		// text area"). The hosts, the Voice add-on and WPBot Pro add their buttons later, so this is
+		// checked again whenever the box's buttons change.
+		var composer = editor ? editor.parentNode : null;
+		var TOOLS = '#wpbot-ai-file-upload, .qcw-mic, #botstartvoice, #botstartvoicemicro, #qcw-vc-btn';
+		function rows() {
+			var any = Array.prototype.some.call( composer.querySelectorAll( TOOLS ), function ( el ) {
+				return ! el.hidden && 'none' !== window.getComputedStyle( el ).display;
+			} );
+			composer.classList.toggle( 'qcw-onerow', ! any );
+		}
+		if ( composer ) {
+			rows();
+			if ( 'MutationObserver' in window ) {
+				new MutationObserver( rows ).observe( composer, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'hidden', 'style' ] } );
+			}
+		}
 		if ( editor ) {
 			// Enter sends (the conversation script listens for it); Shift+Enter is a new line.
 			editor.addEventListener(
@@ -654,7 +672,8 @@
 				}
 			} );
 			// Items other scripts add (Voice: "Read replies aloud"): window.qcwMenuExtras =
-			// [ { act, label, icon, value() } ]; a click fires "qcw:menu" with { act }.
+			// [ { act, label, icon, value(), closes } ]; a click fires "qcw:menu" with { act }, then the
+			// menu closes when the item opens its own panel (closes: true) or shows its new value.
 			extras().forEach( function ( x, i ) {
 				var b = el( 'button', { type: 'button', class: 'qcw-mi', role: 'menuitem', 'data-act': 'x:' + i } );
 				b.innerHTML = String( x.icon || '' ) + '<span></span>' + ( x.value ? '<span class="qcw-val"></span>' : '' );
@@ -855,6 +874,11 @@
 					var x = extras()[ parseInt( a.slice( 2 ), 10 ) ];
 					if ( x ) {
 						document.dispatchEvent( new CustomEvent( 'qcw:menu', { detail: { act: x.act, root: root } } ) );
+						if ( x.closes ) {
+							// The item opens its own panel (voice message): the menu must not stay open behind it.
+							closeMenu();
+							return;
+						}
 						mainMenu();
 						var again = menu.querySelector( '[data-act="' + a + '"]' );
 						if ( again ) {
@@ -1386,6 +1410,36 @@
 			} );
 		}
 		// Try asking: only on tap, only this page's strict suggestions.
+		// Try asking stays off at the start of a chat (owner, 9 December 2026: "The suggestion button
+		// should show only when it has something to suggest. off in the beginning of chat"). The server
+		// prints it only when the page has suggestions; it shows once the visitor has sent a message.
+		// A chat that opens without a start menu has nothing else to suggest, so there it shows from the
+		// start (owner, 9 December 2026: "Yes"; the server marks the button with data-qcw-try-now).
+		if ( tryBtn && ! tryBtn.hasAttribute( 'data-qcw-try-now' ) ) {
+			var tryList = root.querySelector( '#wp-chatbot-messages-container' );
+			// With the start menu in the chat, only a message sent after it counts: with "Ask the name,
+			// then the menu" the name is not a question (owner, 9 December 2026: "wait after the 1st msg").
+			var tryAfterMenu = tryBtn.hasAttribute( 'data-qcw-try-menu' );
+			var tryState = function () {
+				var asked = false;
+				if ( tryList ) {
+					var seenMenu = ! tryAfterMenu;
+					Array.prototype.some.call( tryList.children, function ( li ) {
+						if ( ! seenMenu ) {
+							seenMenu = !! li.querySelector( '[data-qcld-menu]' );
+							return false;
+						}
+						asked = li.classList.contains( 'wp-chat-user-msg' );
+						return asked;
+					} );
+				}
+				root.classList.toggle( 'qcw-try-wait', ! asked );
+			};
+			tryState();
+			if ( tryList && 'MutationObserver' in window ) {
+				new MutationObserver( tryState ).observe( tryList, { childList: true } );
+			}
+		}
 		if ( tryBtn ) {
 			tryBtn.addEventListener( 'click', function () {
 				if ( pop && ! pop.hidden && 'try' === pop.getAttribute( 'data-place' ) ) {

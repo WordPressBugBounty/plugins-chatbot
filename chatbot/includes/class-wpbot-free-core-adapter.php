@@ -130,7 +130,7 @@ class QCLD_WPBot_Free_Core_Adapter extends \QuantumCloud\WPBotCore\Host\Abstract
 			__( 'Social', 'chatbot' )                 => __( 'Posts for your social accounts, written and scheduled for you.', 'chatbot' ),
 			__( 'Permissions', 'chatbot' )            => __( 'Who can see, use and change each WPBot feature.', 'chatbot' ),
 			__( 'Business Context', 'chatbot' )       => __( 'What every AI feature knows about your business.', 'chatbot' ),
-			__( 'AI Marketing', 'chatbot' )           => __( 'Subscribers, emails and follow-ups from your chatbot.', 'chatbot' ),
+			__( 'AI Outreach', 'chatbot' )           => __( 'Subscribers, emails and follow-ups from your chatbot.', 'chatbot' ),
 		);
 		$head  = __( 'SEO & AI Search Growth', 'chatbot' ) === $title ? __( 'SEO & AI Search', 'chatbot' ) : (string) $title;
 		if ( QCLD_WPBot_Free_Design::head( '' !== $head ? $head : __( 'WPBot', 'chatbot' ), isset( $descs[ $title ] ) ? $descs[ $title ] : '' ) ) {

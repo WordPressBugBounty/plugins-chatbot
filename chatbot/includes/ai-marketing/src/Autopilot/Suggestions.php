@@ -177,7 +177,7 @@ final class Suggestions {
 					),
 					array( 'id' => (int) $id )
 				);
-				return is_wp_error( $result ) ? $result : new WP_Error( 'qcld_mk_unhandled', __( 'This suggestion can only be approved while WPBot AI Marketing Pro is active.', 'chatbot' ), array( 'status' => 400 ) );
+				return is_wp_error( $result ) ? $result : new WP_Error( 'qcld_mk_unhandled', __( 'This suggestion can only be approved while WPBot AI Outreach Pro is active.', 'chatbot' ), array( 'status' => 400 ) );
 			}
 		}
 		/**

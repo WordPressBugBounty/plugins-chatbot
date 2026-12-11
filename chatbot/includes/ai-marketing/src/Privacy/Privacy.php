@@ -37,7 +37,7 @@ final class Privacy {
 	 */
 	public static function exporters( $exporters ) {
 		$exporters['qcld-wpbot-marketing'] = array(
-			'exporter_friendly_name' => __( 'WPBot AI Marketing', 'chatbot' ),
+			'exporter_friendly_name' => __( 'WPBot AI Outreach', 'chatbot' ),
 			'callback'               => array( __CLASS__, 'export' ),
 		);
 		return $exporters;
@@ -51,7 +51,7 @@ final class Privacy {
 	 */
 	public static function erasers( $erasers ) {
 		$erasers['qcld-wpbot-marketing'] = array(
-			'eraser_friendly_name' => __( 'WPBot AI Marketing', 'chatbot' ),
+			'eraser_friendly_name' => __( 'WPBot AI Outreach', 'chatbot' ),
 			'callback'             => array( __CLASS__, 'erase' ),
 		);
 		return $erasers;
@@ -87,7 +87,7 @@ final class Privacy {
 		$items    = array(
 			array(
 				'group_id'    => 'qcld-wpbot-marketing',
-				'group_label' => __( 'Email marketing', 'chatbot' ),
+				'group_label' => __( 'Email outreach', 'chatbot' ),
 				'item_id'     => 'contact-' . (int) $contact['id'],
 				'data'        => $data,
 			),
@@ -96,7 +96,7 @@ final class Privacy {
 		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$consents}` WHERE contact_id = %d", (int) $contact['id'] ), ARRAY_A ) as $consent ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- Own table.
 			$items[] = array(
 				'group_id'    => 'qcld-wpbot-marketing-consent',
-				'group_label' => __( 'Email marketing consent', 'chatbot' ),
+				'group_label' => __( 'Email outreach consent', 'chatbot' ),
 				'item_id'     => 'consent-' . (int) $consent['id'],
 				'data'        => array(
 					array(

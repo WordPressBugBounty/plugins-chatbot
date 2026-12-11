@@ -104,16 +104,16 @@ final class QCLD_WPBot_Free_Design {
 			return;
 		}
 		$file = dirname( __DIR__ ) . '/css/wpbot-design.css';
-		wp_enqueue_style( 'qcld-wpbot-design', plugins_url( 'css/wpbot-design.css', dirname( __DIR__ ) . '/qcld-wpwbot.php' ), array(), (string) filemtime( $file ) );
+		wp_enqueue_style( 'qcld-wpbot-design', plugins_url( 'css/wpbot-design.css', QCLD_WPBOT_FREE_FILE ), array(), (string) filemtime( $file ) );
 		// GRID look (owner, 21 November 2026): the hosts' own page markup; applies only under html.qa-scifi.
 		$scifi = dirname( __DIR__ ) . '/css/wpbot-scifi.css';
-		wp_enqueue_style( 'qcld-wpbot-scifi', plugins_url( 'css/wpbot-scifi.css', dirname( __DIR__ ) . '/qcld-wpwbot.php' ), array( 'qcld-wpbot-design' ), (string) filemtime( $scifi ) );
+		wp_enqueue_style( 'qcld-wpbot-scifi', plugins_url( 'css/wpbot-scifi.css', QCLD_WPBOT_FREE_FILE ), array( 'qcld-wpbot-design' ), (string) filemtime( $scifi ) );
 		// Still Water theme (owner, 7 December 2026): the hosts' own page markup; applies only under html.qa-still.
 		$still = dirname( __DIR__ ) . '/css/wpbot-still.css';
-		wp_enqueue_style( 'qcld-wpbot-still', plugins_url( 'css/wpbot-still.css', dirname( __DIR__ ) . '/qcld-wpwbot.php' ), array( 'qcld-wpbot-design' ), (string) filemtime( $still ) );
+		wp_enqueue_style( 'qcld-wpbot-still', plugins_url( 'css/wpbot-still.css', QCLD_WPBOT_FREE_FILE ), array( 'qcld-wpbot-design' ), (string) filemtime( $still ) );
 		// Browsers never fill in or offer to save API keys and secrets on WPBot pages (same as WPBot Pro).
 		$autofill = dirname( __DIR__ ) . '/js/wpbot-no-autofill.js';
-		wp_enqueue_script( 'qcld-wpbot-no-autofill', plugins_url( 'js/wpbot-no-autofill.js', dirname( __DIR__ ) . '/qcld-wpwbot.php' ), array(), (string) filemtime( $autofill ), true );
+		wp_enqueue_script( 'qcld-wpbot-no-autofill', plugins_url( 'js/wpbot-no-autofill.js', QCLD_WPBOT_FREE_FILE ), array(), (string) filemtime( $autofill ), true );
 	}
 
 	/**

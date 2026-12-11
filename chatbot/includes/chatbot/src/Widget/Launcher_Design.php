@@ -38,6 +38,74 @@ final class Launcher_Design {
 		}
 		add_action( 'wp_head', array( __CLASS__, 'print_head' ), 2 );
 		add_action( 'wp_footer', array( __CLASS__, 'print_footer' ), 99 );
+		add_filter( 'qcld_wpbot_chat/ball_icon_src', array( __CLASS__, 'ball_icon_src' ) );
+		add_filter( 'qcld_wpbot_chat/notification_avatar_src', array( __CLASS__, 'notification_avatar_src' ) );
+	}
+
+	/**
+	 * The agent picture in the hosts' notification box (filter qcld_wpbot_chat/notification_avatar_src).
+	 * The hosts' default is the animated WPBot logo GIF (209 KB) for a 40 px picture: while the design
+	 * is on, the box shows the logo's first frame and the launcher swaps in the animation after the
+	 * page has loaded, as on the button.
+	 *
+	 * @param string $src Picture the host chose.
+	 * @return string
+	 */
+	public static function notification_avatar_src( $src ) {
+		if ( self::active() && self::default_avatar( (string) $src ) ) {
+			return Launcher_Theme::logo_still_url();
+		}
+		return (string) $src;
+	}
+
+	/**
+	 * Whether a picture is the hosts' animated WPBot logo GIF.
+	 *
+	 * @param string $src Picture address.
+	 * @return bool
+	 */
+	public static function default_avatar( $src ) {
+		$path = (string) wp_parse_url( (string) $src, PHP_URL_PATH );
+		return '/' . Launcher_Theme::LOGO_ICON === substr( $path, -1 - strlen( Launcher_Theme::LOGO_ICON ) );
+	}
+
+	/**
+	 * The animation the launcher swaps in after the page has loaded ('' = none): when the button or
+	 * the notification box shows the logo's first frame.
+	 *
+	 * @return string
+	 */
+	public static function live_logo() {
+		if ( ! self::active() ) {
+			return '';
+		}
+		$agent = (string) Options::get( 'wp_chatbot_agent_image', '' );
+		$url   = 'logo' === Launcher_Theme::icon_shown() || Launcher_Theme::LOGO_ICON === $agent ? Launcher_Theme::logo_url() : '';
+		/**
+		 * The animated logo the launcher fetches after the page has loaded ('' = none). A finish that
+		 * draws its own logo (WPBot Pro's Still Water molecule) returns '' so the file is not
+		 * downloaded for nothing (wpbot.pro redesign session, 10 December 2026: 193 KB).
+		 *
+		 * @param string $url   Logo URL or ''.
+		 * @param string $agent The agent picture option.
+		 */
+		return (string) apply_filters( 'qcld_wpbot_chat/live_logo', $url, $agent );
+	}
+
+	/**
+	 * The picture in the hosts' chat button markup (filter qcld_wpbot_chat/ball_icon_src). While the
+	 * design draws the animated logo itself, that picture is hidden but was still downloaded (the
+	 * hosts' wpbot-logo.gif, 209 KB): it becomes the logo's first frame (4 KB) instead (owner,
+	 * 9 December 2026: only the launcher and the icon before a touch).
+	 *
+	 * @param string $src Picture the host chose.
+	 * @return string
+	 */
+	public static function ball_icon_src( $src ) {
+		if ( self::active() && 'logo' === Launcher_Theme::icon_shown() ) {
+			return Launcher_Theme::logo_still_url();
+		}
+		return (string) $src;
 	}
 
 	/**
@@ -66,6 +134,12 @@ final class Launcher_Design {
 		}
 		echo '<style id="qcld-wpbot-design-css">' . self::css() . '</style>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- theme values are checked; the rest is the module's file.
 		echo '<script>document.documentElement.classList.add(' . implode( ',', array_map( 'wp_json_encode', Launcher_Theme::classes() ) ) . ');</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON strings of fixed class names.
+		/**
+		 * After the design's CSS in the head: an add-on prints the CSS of a finish it registers.
+		 *
+		 * @param array $theme The chat button theme.
+		 */
+		do_action( 'qcld_wpbot_chat/launcher_head', Launcher_Theme::get() );
 	}
 
 	/**
@@ -89,6 +163,12 @@ final class Launcher_Design {
 		);
 		echo '<script type="application/json" id="qcld-wpbot-design-config">' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON with < and & escaped.
 		echo '<script id="qcld-wpbot-design-js">' . self::asset( 'assets/js/launcher-design.js' ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the module's own file.
+		/**
+		 * After the design's script in the footer: an add-on prints the script of a finish it registers.
+		 *
+		 * @param array $theme The chat button theme.
+		 */
+		do_action( 'qcld_wpbot_chat/launcher_footer', $theme );
 	}
 
 	/**
