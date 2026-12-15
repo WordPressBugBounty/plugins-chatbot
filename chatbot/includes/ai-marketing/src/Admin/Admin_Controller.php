@@ -236,7 +236,7 @@ final class Admin_Controller {
 		Shell::render(
 			array(
 				'module'  => Module::ID,
-				'label'   => __( 'AI Outreach', 'chatbot' ),
+				'label'   => __( 'Email and Outreach', 'chatbot' ),
 				'items'   => self::items(),
 				'current' => self::view(),
 				'brand'   => $host ? (array) $host->get_brand() : array(),

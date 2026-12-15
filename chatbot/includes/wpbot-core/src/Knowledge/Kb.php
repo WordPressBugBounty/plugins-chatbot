@@ -29,6 +29,19 @@ final class Kb {
 		add_filter( 'qcld_wpbot_core/job_handlers', array( Kb_Embedder::class, 'handlers' ) );
 		add_filter( 'qcld_wpbot_core/job_handlers', array( Kb_Sources::class, 'handlers' ) );
 		add_filter( 'qcld_wpbot_core/job_handlers', array( Kb_Migration::class, 'handlers' ) );
+		add_action( 'qcld_wpbot_core/offgrid_changed', array( __CLASS__, 'offgrid_changed' ) );
+	}
+
+	/**
+	 * Off-grid mode turned off: embed the pieces the keyword index gathered meanwhile.
+	 *
+	 * @param bool $on New state.
+	 * @return void
+	 */
+	public static function offgrid_changed( $on ) {
+		if ( ! $on ) {
+			Kb_Embedder::schedule();
+		}
 	}
 
 	/**

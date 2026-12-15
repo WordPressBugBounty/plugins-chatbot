@@ -39,3 +39,55 @@
 	background: #2d2a3a;
 	color: #fff;
 }
+
+/* Off-grid mode: the owner's choice, not a fault. A quiet line on the soft fill. */
+.qcld-ai-readiness--offgrid {
+	border: 0;
+	background: var(--wpb-soft, #f6f6f4);
+	color: var(--wpb-text, #161616);
+}
+
+.qcld-ai-readiness--offgrid .qcld-ai-readiness__message {
+	font-weight: 400;
+}
+
+.qcld-ai-readiness--offgrid .qcld-ai-readiness__button {
+	padding: 0;
+	background: none;
+	color: var(--wpb-accent-text, #137a3a);
+}
+
+.qcld-ai-readiness--offgrid .qcld-ai-readiness__button:hover,
+.qcld-ai-readiness--offgrid .qcld-ai-readiness__button:focus {
+	background: none;
+	color: var(--wpb-accent-hover, #116b33);
+	text-decoration: underline;
+}
+
+/* The "Needs AI · Connect AI →" mark (Offgrid::needs_ai_html()). */
+.wpb-needs-ai {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+}
+
+.wpb-needs-ai__label {
+	padding: 1px 8px;
+	border-radius: 10px;
+	background: var(--wpb-soft, #f6f6f4);
+	color: var(--wpb-muted, #6d6d68);
+	font-weight: 600;
+}
+
+.wpb-needs-ai__link {
+	color: var(--wpb-accent-text, #137a3a);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.wpb-needs-ai__link:hover,
+.wpb-needs-ai__link:focus {
+	text-decoration: underline;
+}

@@ -561,10 +561,123 @@ html.qa-scifi .qcwz .qcwz-in {
 	outline-offset: 2px;
 }
 
+/* Setup wizard, step 1: how the chatbot answers (owner, 13 December 2026). */
+.qcwz .qcwz-modes {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+	margin: 0 0 16px;
+}
+.qcwz .qcwz-mode {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+	padding: 16px 18px;
+	border: 2px solid var(--z-line);
+	border-radius: 10px;
+	background: var(--z-bg);
+	color: var(--z-text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.qcwz .qcwz-mode:hover {
+	border-color: var(--z-accent);
+}
+.qcwz .qcwz-mode.is-on {
+	border-color: var(--z-accent);
+	background: var(--z-accent-soft);
+}
+html.qa-scifi .qcwz .qcwz-mode {
+	background: var(--wpb-sf-field, rgba(2, 8, 30, 0.78));
+}
+.qcwz .qcwz-mode-h {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+.qcwz .qcwz-mode-h b {
+	font-size: 17px;
+	font-weight: 650;
+}
+.qcwz .qcwz-mode strong {
+	font-size: 14px;
+	font-weight: 600;
+}
+.qcwz .qcwz-mode ul {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	margin: 0;
+	padding: 0 0 0 18px;
+	color: var(--z-muted);
+	font-size: 13px;
+}
+.qcwz .qcwz-mode ul li {
+	margin: 0;
+	list-style: disc;
+}
+.qcwz .qcwz-mode .qcwz-tag,
+.qcwz .qcwz-tool .qcwz-tag {
+	position: static;
+	white-space: nowrap;
+}
+.qcwz .qcwz-tag.is-ok {
+	background: var(--z-bg);
+	color: var(--z-ok-text);
+}
+.qcwz .qcwz-tag.is-warn {
+	background: var(--wpb-warn-bg, #fdf6e7);
+	color: var(--wpb-warn-text, #7a4a06);
+}
+.qcwz .qcwz-counts {
+	margin: 0;
+}
+/* Tools step. */
+.qcwz .qcwz-tool {
+	display: grid;
+	grid-template-columns: 150px minmax(0, 1fr) auto auto;
+	min-height: 44px;
+}
+.qcwz .qcwz-tool .qcwz-n {
+	margin-left: 0;
+}
+.qcwz .qcwz-tool .qcwz-on {
+	grid-column: 4;
+	color: var(--z-ok-text);
+	font-size: 12px;
+	font-weight: 600;
+}
+.qcwz .qcwz-tool .qcwz-sw {
+	grid-column: 4;
+}
+/* Ready step: show to visitors. */
+.qcwz .qcwz-show {
+	justify-content: space-between;
+	padding: 0;
+	border-top: 0;
+}
+
 @media (max-width: 600px) {
 	.qcwz {
 		width: calc(100vw - 16px);
 		max-height: calc(100vh - 16px);
+	}
+	.qcwz .qcwz-modes {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.qcwz .qcwz-tool {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+	.qcwz .qcwz-tool .qcwz-n {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+	.qcwz .qcwz-tool .qcwz-sw,
+	.qcwz .qcwz-tool .qcwz-on {
+		grid-column: 3;
 	}
 	.qcwz .qcwz-cards {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -593,31 +706,45 @@ html.qa-scifi .qcwz .qcwz-in {
 	}
 }
 
-/* WordPress and the admin design style every input and textarea: inside the wizard its own look wins. */
+/*
+ * WordPress and the admin designs style every input and textarea; the Still Water design does it
+ * with four IDs and !important. Inside the wizard its own look wins: the :not(#…) chain outranks
+ * those rules, so a key field is one box with its status pill inside it, in every design.
+ */
 .qcwz input.qcwz-bare,
-.qcwz input.qcwz-bare:focus {
+.qcwz input.qcwz-bare:focus,
+body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe) .qcwz input.qcwz-bare,
+body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe) .qcwz input.qcwz-bare:focus {
 	min-height: 0 !important;
 	padding: 0 !important;
 	border: 0 !important;
 	border-radius: 0 !important;
 	background: transparent !important;
+	background-image: none !important;
 	box-shadow: none !important;
 	color: var(--z-text) !important;
 }
 .qcwz input.qcwz-in,
-.qcwz textarea.qcwz-in {
+.qcwz textarea.qcwz-in,
+body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe) .qcwz input.qcwz-in,
+body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe) .qcwz textarea.qcwz-in {
 	border: 1px solid var(--z-line2) !important;
 	border-radius: 9px !important;
 	background: var(--z-bg) !important;
+	background-image: none !important;
 	box-shadow: none !important;
 	color: var(--z-text) !important;
 }
 html.qa-scifi .qcwz input.qcwz-in,
-html.qa-scifi .qcwz textarea.qcwz-in {
+html.qa-scifi .qcwz textarea.qcwz-in,
+html.qa-scifi body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe) .qcwz input.qcwz-in,
+html.qa-scifi body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe) .qcwz textarea.qcwz-in {
 	background: var(--wpb-sf-field, rgba(2, 8, 30, 0.78)) !important;
 }
 .qcwz input.qcwz-in:focus,
-.qcwz textarea.qcwz-in:focus {
+.qcwz textarea.qcwz-in:focus,
+body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe) .qcwz input.qcwz-in:focus,
+body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe) .qcwz textarea.qcwz-in:focus {
 	border-color: var(--z-accent) !important;
 	box-shadow: 0 0 0 1px var(--z-accent) !important;
 	outline: 0 !important;

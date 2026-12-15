@@ -32,6 +32,7 @@ defined( 'ABSPATH' ) || exit;
 				<button type="button" class="wpbot-pp-more" aria-expanded="false" aria-controls="wp-chatbot-product-description" hidden><?php echo esc_html( $labels['more'] ); ?></button>
 				<div id="wp-chatbot-product-variable" class="wp-chatbot-product-variable"></div>
 				<div id="wp-chatbot-product-quantity" class="wp-chatbot-product-quantity"></div>
+				<div class="wpbot-pp-extras" aria-live="polite" hidden></div>
 			</div>
 		</div>
 		<div class="wpbot-pp-foot">

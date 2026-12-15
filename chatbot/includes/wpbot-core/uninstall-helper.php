@@ -65,10 +65,13 @@ if ( ! function_exists( 'qcld_wpbot_core_uninstall_for_host' ) ) {
 			wp_delete_post( (int) $item_id, true );
 		}
 
-		foreach ( array( 'qcld_wpbot_core_settings', 'qcld_wpbot_core_keys', 'qcld_wpbot_core_key_health', 'qcld_wpbot_core_permissions', 'qcld_wpbot_core_profile', 'qcld_wpbot_core_connections', 'qcld_wpbot_core_db_version', 'qcld_wpbot_core_hosts', 'qcld_wpbot_core_seo_db_version', 'qcld_wpbot_core_kb_db_version', 'qcld_wpbot_core_kb_state', 'qcld_wpbot_core_quota', 'qcld_wpbot_core_keyword_keys', 'qcld_wpbot_core_ai_setup_repaired', 'qcld_wpbot_core_competitors', 'qcld_wpbot_core_voc_state', 'qcld_wpbot_core_experiments_front', 'qcld_wpbot_core_context', 'qcld_wpbot_core_context_docs', 'qcld_wpbot_core_social_apps', 'qcld_wpbot_core_connection_status', 'qcld_wpbot_core_instagram_logins', 'qcld_wpbot_core_spend', 'qcld_wpbot_core_spend_state', 'qcld_wpbot_core_spend_db_version', 'qcld_wpbot_core_errors_db_version', 'qcld_wpbot_core_inbox_db_version', 'qcld_wpbot_core_errors_settings' ) as $option ) {
+		foreach ( array( 'qcld_wpbot_core_settings', 'qcld_wpbot_core_keys', 'qcld_wpbot_core_key_health', 'qcld_wpbot_core_permissions', 'qcld_wpbot_core_profile', 'qcld_wpbot_core_connections', 'qcld_wpbot_core_db_version', 'qcld_wpbot_core_hosts', 'qcld_wpbot_core_seo_db_version', 'qcld_wpbot_core_kb_db_version', 'qcld_wpbot_core_kb_state', 'qcld_wpbot_core_quota', 'qcld_wpbot_core_keyword_keys', 'qcld_wpbot_core_ai_setup_repaired', 'qcld_wpbot_core_competitors', 'qcld_wpbot_core_voc_state', 'qcld_wpbot_core_experiments_front', 'qcld_wpbot_core_context', 'qcld_wpbot_core_context_docs', 'qcld_wpbot_core_social_apps', 'qcld_wpbot_core_connection_status', 'qcld_wpbot_core_instagram_logins', 'qcld_wpbot_core_spend', 'qcld_wpbot_core_spend_state', 'qcld_wpbot_core_spend_db_version', 'qcld_wpbot_core_errors_db_version', 'qcld_wpbot_core_inbox_db_version', 'qcld_wpbot_core_errors_settings', 'qcld_wpbot_core_key_alerts' ) as $option ) {
 			delete_option( $option );
 		}
 		delete_transient( 'qcld_wpbot_core_daily_sweep' );
+		if ( function_exists( 'wp_unschedule_hook' ) ) {
+			wp_unschedule_hook( 'qcld_wpbot_core_key_alert' );
+		}
 		if ( function_exists( 'delete_metadata' ) ) {
 			delete_metadata( 'user', 0, 'qcld_wpbot_core_context_notice_hidden', '', true );
 			// Per-post "Leave out of the chatbot's knowledge base" boxes (Knowledge\Kb_Exclude).

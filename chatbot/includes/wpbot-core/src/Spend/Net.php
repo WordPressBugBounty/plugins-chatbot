@@ -17,6 +17,7 @@
 
 namespace QuantumCloud\WPBotCore\Spend;
 
+use QuantumCloud\WPBotCore\AI\Offgrid;
 use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
@@ -37,6 +38,7 @@ final class Net {
 	 * @return void
 	 */
 	public static function hook() {
+		add_filter( 'pre_http_request', array( __CLASS__, 'offgrid' ), 5, 3 );
 		add_filter( 'pre_http_request', array( __CLASS__, 'before' ), 10, 3 );
 		add_action( 'http_api_debug', array( __CLASS__, 'after' ), 10, 5 );
 	}
@@ -107,6 +109,27 @@ final class Net {
 			return $pre;
 		}
 		return self::check( $file );
+	}
+
+	/**
+	 * Off-grid mode: refuse every request to an AI host from WPBot's own files, metered or not
+	 * (Provider_Client refuses first; this catches code that calls a provider by itself).
+	 * Other plugins are never refused.
+	 *
+	 * @param false|array|WP_Error $pre  Earlier short-circuit.
+	 * @param array                $args Request args.
+	 * @param string               $url  URL.
+	 * @return false|array|WP_Error
+	 */
+	public static function offgrid( $pre, $args, $url ) {
+		if ( false !== $pre || '' === self::provider_of( (string) $url ) || ! Offgrid::blocks() ) {
+			return $pre;
+		}
+		$file = self::origin();
+		if ( '' === $file || ! self::is_own( $file ) ) {
+			return $pre;
+		}
+		return Offgrid::error();
 	}
 
 	/**

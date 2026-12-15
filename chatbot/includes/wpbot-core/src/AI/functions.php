@@ -12,7 +12,7 @@ if ( ! function_exists( 'qcld_wpbot_core_ai_readiness' ) ) {
 	 * Whether AI is ready for a module, and how to fix it when it is not.
 	 *
 	 * @param string $module Module id (for example seo or writer).
-	 * @return array status (ready, no_key, not_enabled, no_model, failing, budget_reached), ready, cause, message, action, action_label, provider, provider_label, url, warning.
+	 * @return array status (offgrid, ready, no_key, not_enabled, no_model, failing, budget_reached), ready, cause, message, action, action_label, provider, provider_label, url, warning.
 	 */
 	function qcld_wpbot_core_ai_readiness( $module ) {
 		return \QuantumCloud\WPBotCore\AI\AI_Readiness::check( $module );
@@ -213,5 +213,64 @@ if ( ! function_exists( 'qcld_wpbot_core_kb_items' ) ) {
 	 */
 	function qcld_wpbot_core_kb_items( array $args = array() ) {
 		return \QuantumCloud\WPBotCore\Knowledge\Kb_Store::items( $args, \QuantumCloud\WPBotCore\Knowledge\Kb_Embedder::model_id() );
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_core_offgrid' ) ) {
+	/**
+	 * Whether Off-grid mode is on (no AI calls; answers from the site's own content).
+	 *
+	 * @return bool
+	 */
+	function qcld_wpbot_core_offgrid() {
+		return \QuantumCloud\WPBotCore\AI\Offgrid::is_on();
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_core_set_offgrid' ) ) {
+	/**
+	 * Turn Off-grid mode on or off. Keys and AI settings are kept.
+	 *
+	 * @param bool $on On.
+	 * @return bool Whether the stored value changed.
+	 */
+	function qcld_wpbot_core_set_offgrid( $on ) {
+		return \QuantumCloud\WPBotCore\AI\Offgrid::set( $on );
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_core_connect_ai_url' ) ) {
+	/**
+	 * Where "Connect AI →" goes (the AI Wizard when the chatbot module is loaded).
+	 *
+	 * @return string
+	 */
+	function qcld_wpbot_core_connect_ai_url() {
+		return \QuantumCloud\WPBotCore\AI\Offgrid::connect_ai_url();
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_core_needs_ai_html' ) ) {
+	/**
+	 * The "Needs AI · Connect AI →" mark (style: the shared AI readiness stylesheet).
+	 *
+	 * @param string $extra Optional escaped HTML after the link.
+	 * @return string
+	 */
+	function qcld_wpbot_core_needs_ai_html( $extra = '' ) {
+		return \QuantumCloud\WPBotCore\AI\Offgrid::needs_ai_html( $extra );
+	}
+}
+
+if ( ! function_exists( 'qcld_wpbot_off_grid' ) ) {
+	/**
+	 * Whether Off-grid mode is on: the stable check for add-ons in WPBot Free and Pro (for example
+	 * Conversational Forms stops its own AI calls). Same as qcld_wpbot_core_offgrid(); filter
+	 * qcld_wpbot/off_grid. Callers check function_exists() first.
+	 *
+	 * @return bool
+	 */
+	function qcld_wpbot_off_grid() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Suite-wide name shared with add-ons.
+		return \QuantumCloud\WPBotCore\AI\Offgrid::is_on();
 	}
 }

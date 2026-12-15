@@ -43,8 +43,15 @@ final class Legacy_Renderer {
 			if ( apply_filters( 'qcld_wpbot_chat/store_tile_buttons', false ) ) {
 				$html .= self::tile_button( $p );
 			}
+			/**
+			 * More HTML at the end of a product tile (the Compare button). Escaped by its source.
+			 *
+			 * @param string $html HTML.
+			 * @param array  $p    Product (shape).
+			 */
+			$html .= (string) apply_filters( 'qcld_wpbot_chat/store_tile_extras', '', $p );
 			$html .= '</li>';
-		}
+		}//end foreach
 		return $html;
 	}
 

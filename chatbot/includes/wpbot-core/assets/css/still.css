@@ -343,18 +343,19 @@ html.qa-still body.wpbot-design .wpb-strip-slot > * {
 /* Page head and section tabs                                          */
 /* ------------------------------------------------------------------ */
 
-/* No rule between the band and the page title (owner, 7 December 2026: "remove the extra line"). */
+/* No rule between the band and the page title (owner, 7 December 2026: "remove the extra line").
+   Tight (owner, 10 December 2026: "the titles are too big and have empty space above"). */
 html.qa-still body.wpbot-design .wpb-pagehead {
-	padding-top: 12px;
+	padding-top: 0;
 	border-top: 0;
-	margin-top: 28px;
+	margin-top: 20px;
 }
 
 html.qa-still body.wpbot-design .wpb-pagehead .wpb-pagehead__title {
-	font-size: 44px;
-	line-height: 1.1;
-	font-weight: 400;
-	letter-spacing: -0.03em;
+	font-size: 28px;
+	line-height: 1.2;
+	font-weight: 500;
+	letter-spacing: -0.02em;
 }
 
 html.qa-still body.wpbot-design .wpb-pagehead__desc {
@@ -760,9 +761,36 @@ html.qa-still body.wpbot-design .wpbot-switch input[type=checkbox]:checked::befo
 /* ------------------------------------------------------------------ */
 
 @media (max-width: 782px) {
+	/* The band floats below WordPress's 46px toolbar: #wpcontent's padding makes the room (a top
+	   margin on the band would collapse upwards and move the toolbar too). */
+	html.qa-still body.wpbot-design #wpcontent {
+		padding-top: 56px;
+	}
+
 	html.qa-still body.wpbot-design .wpb-band {
-		margin: 10px 10px 0 0;
+		margin: 0 10px 0 0;
 		border-radius: 24px;
+	}
+
+	html.qa-still body.wpbot-design .wpb-pagehead {
+		margin-top: 16px;
+	}
+
+	html.qa-still body.wpbot-design .wpb-pagehead .wpb-pagehead__title {
+		font-size: 24px;
+	}
+}
+
+@media (max-width: 480px) {
+	/* One row on a phone: the logo, then a narrower Theme menu and the switches. */
+	html.qa-still body.wpbot-design .wpb-band__top {
+		flex-wrap: nowrap;
+		column-gap: 8px;
+	}
+
+	html.qa-still body.wpbot-design .wpb-band .qa-pick__btn {
+		min-width: 0;
+		padding: 0 12px 0 14px;
 	}
 
 	html.qa-still body.wpbot-design .wpb-subnav__list {

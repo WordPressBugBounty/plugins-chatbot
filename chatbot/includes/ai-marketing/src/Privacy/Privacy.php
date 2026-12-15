@@ -37,7 +37,7 @@ final class Privacy {
 	 */
 	public static function exporters( $exporters ) {
 		$exporters['qcld-wpbot-marketing'] = array(
-			'exporter_friendly_name' => __( 'WPBot AI Outreach', 'chatbot' ),
+			'exporter_friendly_name' => __( 'WPBot Email and Outreach', 'chatbot' ),
 			'callback'               => array( __CLASS__, 'export' ),
 		);
 		return $exporters;
@@ -51,7 +51,7 @@ final class Privacy {
 	 */
 	public static function erasers( $erasers ) {
 		$erasers['qcld-wpbot-marketing'] = array(
-			'eraser_friendly_name' => __( 'WPBot AI Outreach', 'chatbot' ),
+			'eraser_friendly_name' => __( 'WPBot Email and Outreach', 'chatbot' ),
 			'callback'             => array( __CLASS__, 'erase' ),
 		);
 		return $erasers;

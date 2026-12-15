@@ -868,12 +868,21 @@ final class Window_Defaults {
 	);
 
 	/**
+	 * Still Water's options, the same for every design (only Still Water reads them): the glass is off,
+	 * so the window stays the solid Still Water it was.
+	 */
+	const STILL = array(
+		'glass' => 'off',
+	);
+
+	/**
 	 * The defaults for one design (Classic when the id is unknown).
 	 *
 	 * @param string $design Design id.
 	 * @return array
 	 */
 	public static function for_design( $design ) {
-		return isset( self::DESIGNS[ $design ] ) ? self::DESIGNS[ $design ] : self::DESIGNS['classic'];
+		$defaults = isset( self::DESIGNS[ $design ] ) ? self::DESIGNS[ $design ] : self::DESIGNS['classic'];
+		return $defaults + array( 'still' => self::STILL );
 	}
 }

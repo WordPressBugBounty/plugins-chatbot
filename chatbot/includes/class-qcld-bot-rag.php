@@ -180,6 +180,9 @@ if ( ! class_exists( 'Qcld_Bot_Rag' ) ) {
          * @return array|WP_Error
          */
         public function generate_embedding($text) {
+            if ( function_exists( 'qcld_wpbot_offgrid_blocks' ) && qcld_wpbot_offgrid_blocks() ) {
+                return new WP_Error( 'qcld_wpbot_core_offgrid', qcld_wpbot_offgrid_message() ); // Off-grid mode: no embeddings.
+            }
             $provider = $this->embedding_provider();
             if ( is_wp_error( $provider ) ) {
                 return $provider;

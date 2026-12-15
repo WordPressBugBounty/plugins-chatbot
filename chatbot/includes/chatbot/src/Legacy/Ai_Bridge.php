@@ -144,14 +144,19 @@ final class Ai_Bridge {
 	public static function should_bridge( $action, array $post, $answers ) {
 		$provider = self::provider_for( $action );
 		$bridge   = '' !== $provider && $provider === $answers;
-		if ( ! $bridge && '' !== $provider && '' !== $answers && ! Provider_Settings::is_set_up( $provider ) && Provider_Settings::is_set_up( $answers ) ) {
+		if ( ! $bridge && '' !== $provider && '' !== $answers && ( ! Provider_Settings::is_set_up( $provider ) || ! Provider_Settings::is_on( $provider ) ) && Provider_Settings::is_set_up( $answers ) ) {
 			// The widget asked a provider that isn't set up (for example Ollama with no server address,
-			// whose old handler then called an empty URL): the provider that answers replies instead.
+			// whose old handler then called an empty URL), or one that is switched off: a page cached
+			// before the owner changed the primary provider still asks the old one (WPBOT.PRO website
+			// session, 12 December 2026: Claude with a failing key kept answering from Cloudflare-cached
+			// pages after OpenAI was chosen again). The provider that answers now replies instead.
 			$bridge = true;
 		}
-		if ( $bridge && ! empty( $post['ai_file_url'] ) ) {
+		if ( $bridge && ! empty( $post['ai_file_url'] ) && ! has_filter( 'qcld_wpbot_chat/ai_attachment' ) ) {
 			$bridge = false;
-			// Attached files and images: the old handlers send them to the provider.
+			// Attached files and images: the old handlers send them to the provider, unless the host
+			// hands the engine the attachment (qcld_wpbot_chat/ai_attachment). Then the engine answers,
+			// with the backup provider when the primary fails (owner, 12 December 2026).
 		}
 		// OpenAI Assistants are no longer handed to the old handler: OpenAI shut the Assistants API
 		// down, so those sites now get the engine's answer (round R2; Admin\Removed_Settings_Notice).
@@ -188,6 +193,42 @@ final class Ai_Bridge {
 	}
 
 	/**
+	 * The visitor's attachment, from the host: text to add to the question (a document's contents, or
+	 * a line naming the file) and pictures or PDFs for models that read them.
+	 *
+	 * @param array $post Request fields.
+	 * @return array{text:string,images:array}
+	 */
+	public static function attachment( array $post ) {
+		/**
+		 * The attachment of a widget AI request (the widget's ai_file_url, ai_file_name, ai_file_type).
+		 * The host reads its own uploads: return array( 'text' => string, 'images' => array of
+		 * array( 'mime' => …, 'data' => base64 ) ), or null. With this filter, requests with an
+		 * attachment are answered by the engine (and its backup provider), not the old handlers.
+		 *
+		 * @param array|null $attachment Null.
+		 * @param array      $post       Request fields.
+		 */
+		$found  = apply_filters( 'qcld_wpbot_chat/ai_attachment', null, $post );
+		$text   = is_array( $found ) && isset( $found['text'] ) && is_string( $found['text'] ) ? trim( $found['text'] ) : '';
+		$images = array();
+		if ( is_array( $found ) && isset( $found['images'] ) && is_array( $found['images'] ) ) {
+			foreach ( $found['images'] as $image ) {
+				if ( is_array( $image ) && ! empty( $image['mime'] ) && ! empty( $image['data'] ) ) {
+					$images[] = array(
+						'mime' => (string) $image['mime'],
+						'data' => (string) $image['data'],
+					);
+				}
+			}
+		}
+		return array(
+			'text'   => $text,
+			'images' => array_slice( $images, 0, 4 ),
+		);
+	}
+
+	/**
 	 * The engine message for a legacy request. Nothing is stored here: the widget saves its own
 	 * transcript (Session_Store::sync_legacy()), which then picks up this reply's details.
 	 *
@@ -214,7 +255,7 @@ final class Ai_Bridge {
 			array_pop( $history );
 		}
 		$referer = isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '';
-		return Message::from_array(
+		$message = Message::from_array(
 			array(
 				'text'       => $text,
 				'name'       => isset( $post['name'] ) && is_string( $post['name'] ) ? $post['name'] : '',
@@ -231,6 +272,23 @@ final class Ai_Bridge {
 				),
 			)
 		);
+		if ( ! empty( $post['ai_file_url'] ) ) {
+			// The attachment goes with the question: a document's text (after the question's own
+			// length limit, up to 15,000 characters, as the old handlers sent it) and pictures or PDFs.
+			$attachment = self::attachment( $post );
+			if ( '' !== $attachment['text'] ) {
+				$extra         = sanitize_textarea_field( $attachment['text'] );
+				$message->text = trim( $message->text . "\n\n" . ( function_exists( 'mb_substr' ) ? mb_substr( $extra, 0, 15000 ) : substr( $extra, 0, 15000 ) ) );
+			}
+			$message->images = $attachment['images'];
+		}
+		// The widget can still name an AI Action that has finished (a cached page, or a widget that
+		// clears the conversation but keeps the name): then this is a normal chat message (wpbot.pro
+		// website session, 14 December 2026).
+		$running                     = \QuantumCloud\Chatbot\Actions\Action_State::running( $message );
+		$message->extra['ai_action'] = $running;
+		self::$request['ai_action']  = $running;
+		return $message;
 	}
 
 	/**
@@ -245,7 +303,7 @@ final class Ai_Bridge {
 		 *
 		 * @param \QuantumCloud\Chatbot\Conversation\Step[] $steps Steps.
 		 */
-		$steps = (array) apply_filters( 'qcld_wpbot_chat/ai_bridge_steps', array( new Knowledge_Step(), new Ai_Step() ) );
+		$steps = (array) apply_filters( 'qcld_wpbot_chat/ai_bridge_steps', array( new Knowledge_Step(), new Ai_Step(), new \QuantumCloud\Chatbot\Conversation\Steps\Offgrid_Step() ) );
 		$steps = array_values(
 			array_filter(
 				$steps,
@@ -328,6 +386,13 @@ final class Ai_Bridge {
 		// An AI Action reply can be only the saved form (no text): it shows the "sent" card, not the
 		// AI error (session review, 30 November 2026).
 		$form_only = 'ai' === $reply->source && ! empty( $reply->data['form_entry'] );
+		if ( 'offgrid' === $reply->source ) {
+			// Off-grid mode, or the AI failed: the answer from the site (never an error).
+			return array(
+				'status'  => 'success',
+				'message' => wp_kses_post( (string) $reply->html ),
+			);
+		}
 		if ( ! $form_only && ( 'ai' !== $reply->source || '' === trim( $reply->text ) ) ) {
 			// No AI could answer: the same contact buttons as a "not sure" answer, so the visitor
 			// is not left at a dead end (QA 9.1). Also on its own key, for hosts that replace the
@@ -373,6 +438,8 @@ final class Ai_Bridge {
 		if ( 'ai' !== $reply->source && \QuantumCloud\Chatbot\Spend\Fallback::limited() ) {
 			// AI paused by a spending limit: answer without AI, never an error.
 			Sse::json( self::chunk( wp_kses_post( \QuantumCloud\Chatbot\Spend\Fallback::answer( $message ) ) ) );
+		} elseif ( 'offgrid' === $reply->source ) {
+			Sse::json( self::chunk( wp_kses_post( (string) $reply->html ) ) );
 		} elseif ( 'ai' !== $reply->source ) {
 			Sse::json( self::chunk( self::error_html() . self::handoff_html() ) );
 		} elseif ( ! $sent && '' !== $reply->text ) {

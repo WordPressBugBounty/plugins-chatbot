@@ -718,12 +718,32 @@ final class Qcld_Admin_Theme {
 	 * @return bool
 	 */
 	private function shows_controls() {
+		$show = $this->user_can_use() && ! $this->is_excluded_screen();
+		if ( $show && ! $this->is_plugin_screen() && ! $this->is_profile_screen() ) {
+			// Outside the plugins' pages the theme's files and toolbar menu load only while the theme is
+			// used on the whole admin panel; Off or "plugin pages only" leaves WordPress's own screens
+			// without them (owner, 14 December 2026: "If theme is not enabled for whole admin dashboard
+			// load minimally"). The plugins' pages and the profile's theme settings always have them.
+			$pref = self::get_preference();
+			$show = 'all' === $pref['scope'] && 'classic' !== $pref['mode'];
+		}
 		/**
 		 * Whether the toolbar toggle and the theme assets load on this admin page.
 		 *
-		 * @param bool $show Default: every admin page the theme can style.
+		 * @param bool $show Default: the plugins' pages and the profile; every admin page the theme can
+		 *                   style while it is used on the whole admin panel.
 		 */
-		return (bool) apply_filters( 'qcld_admin_theme_show_controls', $this->user_can_use() && ! $this->is_excluded_screen() );
+		return (bool) apply_filters( 'qcld_admin_theme_show_controls', $show );
+	}
+
+	/**
+	 * The profile screens, where the theme's own settings are.
+	 *
+	 * @return bool
+	 */
+	private function is_profile_screen() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		return $screen && in_array( $screen->id, array( 'profile', 'user-edit' ), true );
 	}
 
 	/**
@@ -775,6 +795,7 @@ final class Qcld_Admin_Theme {
 			'scifiMode'    => __( 'the GRID', 'chatbot' ),
 			'theme'        => __( 'Admin theme', 'chatbot' ),
 			'themeGroup'   => __( 'Theme', 'chatbot' ),
+			'whereGroup'   => __( 'Use it on', 'chatbot' ),
 			'modeGroup'    => __( 'Light or dark', 'chatbot' ),
 			'gridDarkOnly' => __( 'The GRID is dark only', 'chatbot' ),
 			'darkOnly'     => __( '(dark only)', 'chatbot' ),
@@ -1131,7 +1152,9 @@ final class Qcld_Admin_Theme {
 	 * The switch hosts print in their page headers: do_action( 'qcld_admin_theme_switch' ).
 	 * Two controls (owner, 7 December 2026): a Theme menu (Default, Still Water, the GRID; a listbox
 	 * styled by each theme, as a native <select> list cannot be) and one Light / Dark switch, greyed
-	 * out in the GRID (dark only).
+	 * out in the GRID (dark only). Below the themes, the menu also says where the theme applies
+	 * (the plugin's dashboard or the whole admin panel) or turns it Off, as the admin bar's menu does
+	 * (owner, 10 December 2026).
 	 *
 	 * @return void
 	 */
@@ -1157,14 +1180,36 @@ final class Qcld_Admin_Theme {
 					<span class="qa-pick__chev" aria-hidden="true"></span>
 				</button>
 				<ul class="qa-pick__list" id="qa-pick-list-<?php echo (int) $n; ?>" role="listbox" tabindex="-1" aria-labelledby="qa-pick-label-<?php echo (int) $n; ?>" hidden>
-					<?php foreach ( array( 'still', 'default', 'grid' ) as $id ) : ?>
-						<li class="qa-pick__option" role="option" id="qa-pick-<?php echo (int) $n . '-' . esc_attr( $id ); ?>" data-value="<?php echo esc_attr( $id ); ?>" aria-selected="<?php echo $id === $theme ? 'true' : 'false'; ?>">
-							<span class="qa-pick__name"><?php echo esc_html( $names[ $id ] ); ?></span>
-							<?php if ( 'grid' === $id ) : ?>
-								<span class="qa-pick__note"><?php echo esc_html( $strings['darkOnly'] ); ?></span>
-							<?php endif; ?>
-						</li>
-					<?php endforeach; ?>
+					<li role="none">
+						<ul class="qa-pick__group" role="group" aria-label="<?php echo esc_attr( $strings['themeGroup'] ); ?>">
+							<?php foreach ( array( 'still', 'default', 'grid' ) as $id ) : ?>
+								<li class="qa-pick__option" role="option" id="qa-pick-<?php echo (int) $n . '-' . esc_attr( $id ); ?>" data-value="<?php echo esc_attr( $id ); ?>" aria-selected="<?php echo $id === $theme ? 'true' : 'false'; ?>">
+									<span class="qa-pick__name"><?php echo esc_html( $names[ $id ] ); ?></span>
+									<?php if ( 'grid' === $id ) : ?>
+										<span class="qa-pick__note"><?php echo esc_html( $strings['darkOnly'] ); ?></span>
+									<?php endif; ?>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					</li>
+					<?php
+					// Where it applies, or Off, as in the admin bar's menu (owner, 10 December 2026).
+					$where_on = 'classic' === $pref['mode'] ? 'off' : $pref['scope'];
+					$where    = array(
+						'plugin' => $strings['scopePlugin'],
+						'all'    => $strings['scopeAll'] . '…',
+						'off'    => $strings['offLabel'],
+					);
+					?>
+					<li role="none">
+						<ul class="qa-pick__group qa-pick__group--where" role="group" aria-label="<?php echo esc_attr( $strings['whereGroup'] ); ?>">
+							<?php foreach ( $where as $id => $label ) : ?>
+								<li class="qa-pick__option" role="option" id="qa-pick-<?php echo (int) $n . '-where-' . esc_attr( $id ); ?>" data-where="<?php echo esc_attr( $id ); ?>" aria-selected="<?php echo $id === $where_on ? 'true' : 'false'; ?>"<?php echo 'all' === $id ? ' title="' . esc_attr( $strings['scopeAllHint'] ) . '"' : ''; ?>>
+									<span class="qa-pick__name"><?php echo esc_html( $label ); ?></span>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					</li>
 				</ul>
 			</div>
 			<?php endif; ?>

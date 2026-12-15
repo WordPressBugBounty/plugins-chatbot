@@ -8,6 +8,7 @@
  * page at the right provider. That way AI never fails silently.
  *
  * Statuses, in the order they are checked:
+ * - offgrid:         Off-grid mode is on: no AI calls ("Needs AI", button "Connect AI →").
  * - no_key:          no provider has a key (or an address, for keyless ones).
  * - not_enabled:     keys are saved but no provider is turned on.
  * - no_model:        the main provider has no model and no default.
@@ -41,8 +42,11 @@ final class AI_Readiness {
 	 */
 	public static function check( $module ) {
 		$module = sanitize_key( $module );
-		$view   = Keys::public_view( $module );
-		$order  = Keys::call_order( $module );
+		if ( Offgrid::is_on() ) {
+			return self::result( $module, 'offgrid', Offgrid::CAUSE, 'connect_ai', '' );
+		}
+		$view  = Keys::public_view( $module );
+		$order = Keys::call_order( $module );
 
 		$usable = array();
 		foreach ( $view['providers'] as $id => $entry ) {
@@ -151,6 +155,17 @@ final class AI_Readiness {
 				esc_html( $state['action_label'] )
 			);
 		}
+		if ( 'offgrid' === $state['status'] ) {
+			// A choice the owner made, not a fault: a quiet note with a link, never an error.
+			$button = '' !== $state['url']
+				? sprintf( ' <a class="qcld-ai-readiness__button" href="%1$s">%2$s</a>', esc_url( $state['url'] ), esc_html( $state['action_label'] ) )
+				: '';
+			return sprintf(
+				'<div class="notice notice-info qcld-ai-readiness qcld-ai-readiness--offgrid"><p>%1$s%2$s</p></div>',
+				esc_html( $state['message'] ),
+				$button
+			);
+		}
 		return sprintf(
 			'<div class="notice notice-error qcld-ai-readiness" role="alert"><p><strong>%1$s</strong>%2$s</p></div>',
 			esc_html( $state['message'] ),
@@ -203,7 +218,7 @@ final class AI_Readiness {
 			'action_label'   => self::action_label( $action ),
 			'provider'       => $provider,
 			'provider_label' => $label,
-			'url'            => 'raise_budget' === $action ? \QuantumCloud\WPBotCore\Spend\Spend_Urls::settings( \QuantumCloud\WPBotCore\Spend\Features::group_of_module( $module ) ) : ( Keys::follows_settings( $module ) ? self::host_url( $provider ) : self::settings_url( $module, $provider ) ),
+			'url'            => 'connect_ai' === $action ? Offgrid::connect_ai_url() : ( 'raise_budget' === $action ? \QuantumCloud\WPBotCore\Spend\Spend_Urls::settings( \QuantumCloud\WPBotCore\Spend\Features::group_of_module( $module ) ) : ( Keys::follows_settings( $module ) ? self::host_url( $provider ) : self::settings_url( $module, $provider ) ) ),
 			'warning'        => '',
 		);
 	}
@@ -237,6 +252,7 @@ final class AI_Readiness {
 	 */
 	private static function action_label( $action ) {
 		$labels = array(
+			'connect_ai'   => __( 'Connect AI →', 'chatbot' ),
 			'set_up'       => __( 'Set up AI', 'chatbot' ),
 			'turn_on'      => __( 'Turn on', 'chatbot' ),
 			'pick_model'   => __( 'Pick a model', 'chatbot' ),
@@ -260,6 +276,8 @@ final class AI_Readiness {
 		switch ( $status ) {
 			case 'ready':
 				return '';
+			case 'offgrid':
+				return __( 'Needs AI. Off-grid mode is on, so WPBot answers from your own site and makes no AI calls.', 'chatbot' );
 			case 'no_key':
 				return __( 'AI is not set up: no AI provider key is saved. Add a key to use the AI features.', 'chatbot' );
 			case 'not_enabled':

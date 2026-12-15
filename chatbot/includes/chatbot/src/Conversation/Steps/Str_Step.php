@@ -106,6 +106,12 @@ final class Str_Step implements Step {
 				return $this->result( $table, $rows, false );
 			}
 		}
+		// An answer whose question is exactly the visitor's text wins over a category of the same name
+		// (ticket 6549: "Catering?" listed the "Catering" category instead of the "Catering" answer).
+		$rows = $this->exact( $table, $keyword, $where, $limit );
+		if ( $rows ) {
+			return $this->result( $table, $rows, false );
+		}
 		/**
 		 * Answer before the built-in matching (Pro: Simple Text Response categories).
 		 *
@@ -123,13 +129,14 @@ final class Str_Step implements Step {
 		 * @param string $keyword  Visitor text.
 		 * @param string $language Locale.
 		 */
+		$typed   = $keyword;
 		$keyword = trim( (string) apply_filters( 'qcld_wpbot_chat/str_keyword', $keyword, $language ) );
 		if ( '' === $keyword ) {
 			return $fail;
 		}
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is built from prepared fragments.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE `query` = %s {$where} LIMIT %d", $table, $keyword, $limit ) );
+		$rows = $typed !== $keyword ? $this->exact( $table, $keyword, $where, $limit ) : array();
 		if ( $rows ) {
 			return $this->result( $table, $rows, false );
 		}
@@ -167,13 +174,57 @@ final class Str_Step implements Step {
 	}
 
 	/**
-	 * Visitor text as the legacy code compared it: no trailing "?", trimmed, unslashed quotes.
+	 * Answers whose question is exactly the text (any letter case, as the column's collation compares).
+	 *
+	 * @param string $table   Table.
+	 * @param string $keyword Normalized visitor text.
+	 * @param string $where   Language and hidden filters.
+	 * @param int    $limit   Most rows.
+	 * @return object[]
+	 */
+	private function exact( $table, $keyword, $where, $limit ) {
+		global $wpdb;
+		if ( '' === $keyword ) {
+			return array();
+		}
+		$variants = self::variants( $keyword );
+		$match    = implode( ' OR ', array_fill( 0, count( $variants ), '`query` = %s' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $match holds only placeholders; $where is built from prepared fragments.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE ({$match}) {$where} LIMIT %d", array_merge( array( $table ), $variants, array( $limit ) ) ) );
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * The ways a question with "&" or an apostrophe may be stored: as typed, with a straight or a
+	 * curly apostrophe (phones type the curly one), and HTML-encoded (rows saved by older forms).
+	 *
+	 * @param string $keyword Normalized visitor text.
+	 * @return string[]
+	 */
+	public static function variants( $keyword ) {
+		$keyword  = (string) $keyword;
+		$straight = str_replace( array( "\u{2019}", "\u{2018}" ), "'", $keyword );
+		$curly    = str_replace( "'", "\u{2019}", $straight );
+		$list     = array( $keyword, $straight, $curly );
+		foreach ( array( $straight, $curly ) as $text ) {
+			$list[] = htmlspecialchars( $text, ENT_QUOTES, 'UTF-8', false );
+			$list[] = str_replace( '&#039;', '&#39;', htmlspecialchars( $text, ENT_QUOTES, 'UTF-8', false ) );
+		}
+		return array_values( array_unique( $list ) );
+	}
+
+	/**
+	 * Visitor text as the legacy code compared it: no trailing "?", trimmed, unslashed quotes, and
+	 * HTML entities decoded ("&amp;" is "&").
 	 *
 	 * @param string $keyword Text.
 	 * @return string
 	 */
 	public static function normalize( $keyword ) {
-		$keyword = trim( str_replace( "\\'", "'", (string) $keyword ) );
+		// The chat window sends the text as it shows it, with "&" as "&amp;" (ticket 6549: "Why choose
+		// Ben & Irv's" never matched). Decode once, so "&", quotes and apostrophes compare as typed.
+		$keyword = html_entity_decode( (string) $keyword, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$keyword = trim( str_replace( "\\'", "'", $keyword ) );
 		$keyword = preg_replace( '/\s*\?+$/', '', $keyword );
 		return trim( (string) $keyword );
 	}

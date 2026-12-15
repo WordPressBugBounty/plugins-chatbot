@@ -382,16 +382,49 @@
 		return { color: cs.color, classes: classes };
 	}
 
+	// Tags with nothing to paint: never read or classed.
+	var NO_PAINT = /^(SCRIPT|STYLE|LINK|META|NOSCRIPT|TEMPLATE|TITLE|BR|WBR|PARAM|SOURCE|TRACK)$/;
+
 	function mapTree( start ) {
-		if ( ! start || skip( start ) ) {
+		mapTrees( [ start ] );
+	}
+
+	// Maps several trees in one pass: one style read for all of them instead of one per tree. Pages
+	// whose scripts change hundreds of elements as they start (the ChatBot settings: editors, color
+	// pickers, the designers) re-mapped each one on its own, which took 8 seconds on a slow
+	// computer (owner, 14 December 2026).
+	function mapTrees( starts ) {
+		var roots = [];
+		var k;
+		for ( k = 0; k < starts.length; k++ ) {
+			var s = starts[ k ];
+			if ( s && s.isConnected && ! NO_PAINT.test( s.tagName ) && ! skip( s ) && roots.indexOf( s ) === -1 ) {
+				roots.push( s );
+			}
+		}
+		// A tree inside another one is mapped with it.
+		roots = roots.filter( function ( r ) {
+			for ( var i = 0; i < roots.length; i++ ) {
+				if ( roots[ i ] !== r && roots[ i ].contains( r ) ) {
+					return false;
+				}
+			}
+			return true;
+		} );
+		if ( ! roots.length ) {
 			return;
 		}
 		// No transitions while mapping: a color read mid-transition would be the old (mapped) one.
 		root.classList.add( 'qa-mapping' );
-		var list = [ start ];
-		var all = start.getElementsByTagName( '*' );
-		for ( var k = 0; k < all.length; k++ ) {
-			list.push( all[ k ] );
+		var list = [];
+		for ( k = 0; k < roots.length; k++ ) {
+			list.push( roots[ k ] );
+			var all = roots[ k ].getElementsByTagName( '*' );
+			for ( var a = 0; a < all.length; a++ ) {
+				if ( ! NO_PAINT.test( all[ a ].tagName ) ) {
+					list.push( all[ a ] );
+				}
+			}
 		}
 		// Strip old classes so the reads see the plugin's own colors.
 		for ( k = 0; k < list.length; k++ ) {
@@ -419,7 +452,7 @@
 			}
 		}
 		guard( list );
-		void window.getComputedStyle( start ).backgroundColor; // Settle styles before transitions come back.
+		void window.getComputedStyle( roots[ 0 ] ).backgroundColor; // Settle styles before transitions come back.
 		root.classList.remove( 'qa-mapping' );
 	}
 
@@ -704,11 +737,7 @@
 		if ( observer ) {
 			observer.disconnect();
 		}
-		for ( var k = 0; k < items.length; k++ ) {
-			if ( items[ k ].isConnected ) {
-				mapTree( items[ k ] );
-			}
-		}
+		mapTrees( items );
 		observe();
 	}
 
@@ -749,16 +778,14 @@
 
 	function mapPage() {
 		var parts = [ document.getElementById( 'wpbody-content' ), document.getElementById( 'wpfooter' ) ];
-		for ( var k = 0; k < parts.length; k++ ) {
-			mapTree( parts[ k ] );
-		}
 		// Dialogs and dropdowns that plugins append to <body>.
 		var kids = document.body.children;
-		for ( k = 0; k < kids.length; k++ ) {
-			if ( kids[ k ].id !== 'wpwrap' && ! /^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test( kids[ k ].tagName ) ) {
-				mapTree( kids[ k ] );
+		for ( var k = 0; k < kids.length; k++ ) {
+			if ( kids[ k ].id !== 'wpwrap' ) {
+				parts.push( kids[ k ] );
 			}
 		}
+		mapTrees( parts );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -792,6 +819,11 @@
 			return 'off';
 		}
 		return s.style === 'still' ? 'still' : 'default';
+	}
+
+	// Where the theme applies, as the band's menu shows it: plugin, all or off.
+	function whereOf( s ) {
+		return s.mode === 'classic' ? 'off' : ( s.scope === 'all' ? 'all' : 'plugin' );
 	}
 
 	function applies( s ) {
@@ -854,7 +886,8 @@
 			}
 			var opts = picks[ k ].querySelectorAll( '[role="option"]' );
 			for ( var o = 0; o < opts.length; o++ ) {
-				opts[ o ].setAttribute( 'aria-selected', opts[ o ].getAttribute( 'data-value' ) === theme ? 'true' : 'false' );
+				var where = opts[ o ].getAttribute( 'data-where' );
+				opts[ o ].setAttribute( 'aria-selected', ( where ? where === whereOf( state ) : opts[ o ].getAttribute( 'data-value' ) === theme ) ? 'true' : 'false' );
 			}
 		}
 		var modes = document.querySelectorAll( '.qa-switch__mode' );
@@ -1216,6 +1249,26 @@
 		}
 	}
 
+	// The menu's lower group: the plugin's dashboard only, the whole admin panel (asks first), or Off.
+	function chooseWhere( v ) {
+		if ( v === whereOf( state ) ) {
+			return;
+		}
+		if ( v === 'off' ) {
+			save( { mode: 'classic', style: state.style, scope: state.scope } );
+			return;
+		}
+		save( { mode: state.mode === 'classic' ? lastLook : state.mode, style: state.style, scope: v } );
+	}
+
+	function chooseOption( opt ) {
+		if ( opt.hasAttribute( 'data-where' ) ) {
+			chooseWhere( opt.getAttribute( 'data-where' ) );
+		} else {
+			chooseTheme( opt.getAttribute( 'data-value' ) );
+		}
+	}
+
 	function pickParts( pick ) {
 		return { btn: pick.querySelector( '.qa-pick__btn' ), list: pick.querySelector( '.qa-pick__list' ), opts: Array.prototype.slice.call( pick.querySelectorAll( '[role="option"]' ) ) };
 	}
@@ -1236,7 +1289,7 @@
 		p.list.hidden = false;
 		p.btn.setAttribute( 'aria-expanded', 'true' );
 		pick.classList.add( 'is-open' );
-		pickActive( pick, p.list.querySelector( '[aria-selected="true"]' ) || p.opts[ 0 ] );
+		pickActive( pick, p.list.querySelector( '[data-value][aria-selected="true"]' ) || p.list.querySelector( '[aria-selected="true"]' ) || p.opts[ 0 ] );
 		p.list.focus();
 	}
 
@@ -1285,7 +1338,7 @@
 		if ( opt ) {
 			e.preventDefault();
 			pickClose( pick, true );
-			chooseTheme( opt.getAttribute( 'data-value' ) );
+			chooseOption( opt );
 		}
 	} );
 
@@ -1319,7 +1372,7 @@
 		} else if ( e.key === 'Enter' || e.key === ' ' ) {
 			e.preventDefault();
 			pickClose( pick, true );
-			chooseTheme( cur.getAttribute( 'data-value' ) );
+			chooseOption( cur );
 		} else if ( e.key === 'Escape' ) {
 			e.preventDefault();
 			pickClose( pick, true );

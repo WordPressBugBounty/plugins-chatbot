@@ -103,6 +103,7 @@
 		p.find( '#wp-chatbot-product-description' ).removeClass( 'wpbot-pp-open' );
 		p.find( '.wpbot-pp-msg' ).empty();
 		p.find( '.wpbot-pp-foot' ).removeClass( 'wpbot-pp-done' );
+		p.find( '.wpbot-pp-extras' ).empty().prop( 'hidden', true );
 	}
 
 	function loading( on ) {
@@ -119,7 +120,7 @@
 	}
 
 	/* ---------- fill ---------- */
-	function fill( r ) {
+	function fill( r, pid ) {
 		var p = panel();
 		state.money = r.money || null;
 		state.cartUrl = r.cart_url || '';
@@ -140,6 +141,12 @@
 		p.find( '#wp-chatbot-product-variable' ).html( safe( r.variation || '' ) );
 		p.find( '#wp-chatbot-product-quantity' ).html( safe( r.quantity || '' ) );
 		p.find( '#wp-chatbot-product-cart-button' ).html( safe( r.buttton || '' ) );
+		// Back-in-stock offer and "Goes well with it" (assets/store/growth.js runs their buttons). A
+		// host's own product details answer has no extras: growth.js then asks for them.
+		p.find( '.wpbot-pp-extras' ).html( safe( r.extras || '' ) ).prop( 'hidden', ! r.extras );
+		if ( undefined === r.extras && pid && 'fail' !== r.status ) {
+			$( document.body ).trigger( 'qcld_store_panel_extras', [ parseInt( pid, 10 ) || 0 ] );
+		}
 		state.addLabel = r.add_label || p.find( '.wpbot-pp-add' ).text();
 		readMore();
 		refresh();
@@ -310,7 +317,7 @@
 		ajax( data )
 			.done( function ( response ) {
 				if ( 'simple' === response || 'variable' === response ) {
-					added( q );
+					added( q, pid );
 				} else {
 					failed( response && response.message ? response.message : t( 'error', '' ) );
 				}
@@ -321,7 +328,7 @@
 			} );
 	}
 
-	function added( q ) {
+	function added( q, pid ) {
 		var p = panel();
 		var what = state.name + ( state.choiceText ? ', ' + state.choiceText : '' ) + ' × ' + q;
 		var foot = p.find( '.wpbot-pp-foot' ).addClass( 'wpbot-pp-done' );
@@ -339,6 +346,8 @@
 		cartCount();
 		// Themes and WooCommerce widgets listen for these.
 		$( document.body ).trigger( 'wc_fragment_refresh' ).trigger( 'added_to_cart' );
+		// The chat's own event (suggestions after an add to cart, assets/store/growth.js).
+		$( document.body ).trigger( 'qcld_store_added', [ parseInt( pid, 10 ) || 0, 'woocommerce' ] );
 	}
 
 	function failed( text ) {
@@ -376,12 +385,17 @@
 			if ( ! pid ) {
 				return;
 			}
+			show( pid );
+		} );
+
+		/** Opens a product in the panel (also for other scripts: window.qcldStoreProduct.open). */
+		function show( pid ) {
 			reset();
 			loading( true );
 			open();
 			ajax( { action: 'qcld_wb_chatbot_product_details', wp_chatbot_pid: pid } ).done( function ( r ) {
 				loading( false );
-				fill( r || {} );
+				fill( r || {}, pid );
 				// For shortcode pages: their "recently viewed" list.
 				if ( $( '#wp-chatbot-shortcode-template-container' ).length && $( '.wp-chatbot-product-shortcode-container' ).length ) {
 					ajax( { action: 'qcld_wb_chatbot_recently_viewed_products' } ).done( function ( html ) {
@@ -392,14 +406,31 @@
 				loading( false );
 				panel().find( '#wp-chatbot-product-title' ).text( t( 'unavailable', '' ) );
 			} );
-		} );
+		}
+		window.qcldStoreProduct = {
+			open: function ( pid ) {
+				if ( detailsInChat() && parseInt( pid, 10 ) > 0 ) {
+					show( String( parseInt( pid, 10 ) ) );
+					return true;
+				}
+				return false;
+			}
+		};
 
 		$( document ).on( 'click', '.wpbot-pp-pill', function () {
 			var pill = $( this );
 			if ( 'true' === pill.attr( 'aria-disabled' ) || panel().find( '.wpbot-pp-foot' ).hasClass( 'wpbot-pp-done' ) ) {
 				return;
 			}
-			pill.closest( '.wpbot-pp-field' ).find( 'select.each_attribute' ).val( pill.attr( 'data-value' ) ).trigger( 'change' );
+			var select = pill.closest( '.wpbot-pp-field' ).find( 'select.each_attribute' ).val( pill.attr( 'data-value' ) );
+			// The panel updates first: another script's change handler that throws (older widget
+			// scripts) must not leave the button disabled.
+			refresh();
+			try {
+				select.trigger( 'change' );
+			} catch ( err ) {
+				refresh();
+			}
 		} );
 		// Arrow keys move between the option buttons (a radio group).
 		$( document ).on( 'keydown', '.wpbot-pp-pill', function ( e ) {

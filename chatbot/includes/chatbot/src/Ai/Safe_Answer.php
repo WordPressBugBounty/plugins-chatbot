@@ -107,7 +107,7 @@ final class Safe_Answer {
 	 * @return string
 	 */
 	public static function action_rule() {
-		return 'You are running an AI Action (a form or quiz) with this visitor. The rule about ' . self::MARKER . ' does not apply while it runs: never write ' . self::MARKER . '. Take the visitor\'s reply as their answer, then ask the next question, or, when everything is collected, give the result exactly as the action\'s instructions say.';
+		return 'You are running an AI Action (a form or quiz) with this visitor. The rule about ' . self::MARKER . ' does not apply while it runs: never write ' . self::MARKER . '. When the visitor\'s reply answers your last question, take it as their answer, then ask the next question, or, when everything is collected, give the result exactly as the action\'s instructions say. When the visitor asks something of their own instead, answer that fully first.';
 	}
 
 	/**

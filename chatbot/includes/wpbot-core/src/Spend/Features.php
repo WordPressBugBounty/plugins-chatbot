@@ -39,7 +39,7 @@ final class Features {
 			'writer'         => __( 'AI Writer', 'chatbot' ),
 			'seo'            => __( 'SEO & AI Search', 'chatbot' ),
 			'social'         => __( 'Social', 'chatbot' ),
-			'insights'       => __( 'Site Insight and AI Outreach', 'chatbot' ),
+			'insights'       => __( 'Site Insight, Email and Outreach', 'chatbot' ),
 		);
 
 		/**

@@ -101,47 +101,11 @@ final class Actions {
 		if ( '' === trim( (string) $current ) || substr_count( $reply, '?' ) < 2 ) {
 			return $reply;
 		}
-		$lines = array();
-		foreach ( $actions as $action ) {
-			if ( 0 !== strcasecmp( trim( (string) $action['name'] ), trim( (string) $current ) ) ) {
-				continue;
-			}
-			$prompt = isset( $action['form']['prompt'] ) ? (string) $action['form']['prompt'] : '';
-			foreach ( preg_split( '/\R/', $prompt ) as $line ) {
-				$line = (string) preg_replace( '/\[[^\]]*\]|\([^)]*\)/', '', $line );
-				if ( false === strpos( $line, '?' ) ) {
-					continue;
-				}
-				$need = self::question_words( substr( $line, 0, strpos( $line, '?' ) + 1 ) );
-				if ( count( $need ) >= 3 ) {
-					$lines[] = $need;
-				}
-			}
-		}
+		$lines = self::question_lines( $actions, $current );
 		if ( count( $lines ) < 2 ) {
 			return $reply;
 		}
-		// Each "?" in the reply, with the action question it asks (if any).
-		$asked = array();
-		$from  = 0;
-		$plain = strtolower( $reply );
-		$at    = strpos( $plain, '?' );
-		while ( false !== $at ) {
-			$part = substr( $plain, max( $from, $at - 240 ), $at + 1 - max( $from, $at - 240 ) );
-			$got  = self::question_words( wp_strip_all_tags( $part ) );
-			foreach ( $lines as $i => $need ) {
-				if ( count( array_intersect( $need, $got ) ) / count( $need ) >= 0.75 ) {
-					$asked[] = array(
-						'line' => $i,
-						'from' => $from,
-						'at'   => $at,
-					);
-					break;
-				}
-			}
-			$from = $at + 1;
-			$at   = strpos( $plain, '?', $from );
-		}
+		$asked = self::asked( $reply, $lines );
 		$first = null;
 		foreach ( $asked as $q ) {
 			if ( null === $first ) {
@@ -149,11 +113,11 @@ final class Actions {
 				continue;
 			}
 			if ( $q['line'] !== $first['line'] ) {
-				// Cut where the second question's sentence starts: after the last line break or
-				// sentence end before it (its choices, if any, follow it and go with it).
+				// Cut where the second question's sentence starts: after the last line break, sentence
+				// end or closing bracket before it. The first question's choices in brackets stay with it.
 				$head = substr( $reply, 0, $q['at'] );
 				$cut  = $q['from'];
-				if ( preg_match_all( '/(\R|[.!?:](?=\s))/u', $head, $m, PREG_OFFSET_CAPTURE ) ) {
+				if ( preg_match_all( '/(\R|[.!?:\])](?=\s))/u', $head, $m, PREG_OFFSET_CAPTURE ) ) {
 					foreach ( $m[0] as $hit ) {
 						if ( $hit[1] >= $first['at'] && $hit[1] + strlen( $hit[0] ) > $cut ) {
 							$cut = $hit[1] + strlen( $hit[0] );
@@ -165,6 +129,417 @@ final class Actions {
 			}
 		}//end foreach
 		return $reply;
+	}
+
+	/**
+	 * Most times one question of a running AI Action is asked while the visitor does not answer it:
+	 * the first time and once more (wpbot.pro chat review, 13 December 2026).
+	 */
+	const MAX_ASKS = 2;
+
+	/**
+	 * The question lines of the running action's instructions: words (four letters or more, when
+	 * there are three or more) or the whole wording of a short question, and the question as written.
+	 *
+	 * @param array  $actions The site's actions.
+	 * @param string $current The running action's name.
+	 * @return array[] { words: string[], phrase: string, text: string, choices: string[] }
+	 */
+	private static function question_lines( array $actions, $current ) {
+		$lines = array();
+		if ( '' === trim( (string) $current ) ) {
+			return $lines;
+		}
+		foreach ( $actions as $action ) {
+			if ( ! isset( $action['name'] ) || 0 !== strcasecmp( trim( (string) $action['name'] ), trim( (string) $current ) ) ) {
+				continue;
+			}
+			$prompt = isset( $action['form']['prompt'] ) ? (string) $action['form']['prompt'] : '';
+			foreach ( preg_split( '/\R/', $prompt ) as $raw ) {
+				$line = (string) preg_replace( '/\[[^\]]*\]|\([^)]*\)/', '', $raw );
+				if ( false === strpos( $line, '?' ) ) {
+					continue;
+				}
+				$choices = array();
+				if ( preg_match_all( '/\[([^\]]*)\]|\(([^)]*)\)/', $raw, $lists, PREG_SET_ORDER ) ) {
+					foreach ( $lists as $list ) {
+						$choices = array_merge( $choices, self::choices( isset( $list[2] ) && '' !== $list[2] ? $list[2] : $list[1] ) );
+					}
+				}
+				$question = substr( $line, 0, strpos( $line, '?' ) + 1 );
+				$need     = self::question_words( $question );
+				$phrase   = self::question_phrase( $question );
+				// A short question ("Do you need any of these?", WPBOT.PRO website session, 12 December
+				// 2026) has too few long words to be matched by them: it is matched by its whole wording.
+				if ( count( $need ) >= 3 || substr_count( $phrase, ' ' ) >= 2 ) {
+					$lines[] = array(
+						'words'   => count( $need ) >= 3 ? $need : array(),
+						'phrase'  => $phrase,
+						'text'    => trim( (string) preg_replace( '/^\s*\d+[.)]\s*/', '', trim( $question ) ) ),
+						'choices' => array_values( array_unique( $choices ) ),
+					);
+				}
+			}//end foreach
+		}//end foreach
+		return $lines;
+	}
+
+	/**
+	 * Each "?" in a reply that asks one of the action's questions: the question's line, where the
+	 * text before it starts (after the previous "?") and where its "?" is.
+	 *
+	 * @param string  $reply The AI's reply.
+	 * @param array[] $lines From question_lines().
+	 * @return array[] { line: int, from: int, at: int }
+	 */
+	private static function asked( $reply, array $lines ) {
+		$asked = array();
+		$from  = 0;
+		$plain = strtolower( (string) $reply );
+		$at    = strpos( $plain, '?' );
+		while ( false !== $at ) {
+			$part = substr( $plain, max( $from, $at - 240 ), $at + 1 - max( $from, $at - 240 ) );
+			$got  = self::question_words( wp_strip_all_tags( $part ) );
+			$said = ' ' . self::question_phrase( wp_strip_all_tags( $part ) ) . ' ';
+			foreach ( $lines as $i => $need ) {
+				$matched = $need['words']
+					? count( array_intersect( $need['words'], $got ) ) / count( $need['words'] ) >= 0.75
+					: false !== strpos( $said, ' ' . $need['phrase'] . ' ' );
+				if ( $matched ) {
+					$asked[] = array(
+						'line' => $i,
+						'from' => $from,
+						'at'   => $at,
+					);
+					break;
+				}
+			}
+			$from = $at + 1;
+			$at   = strpos( $plain, '?', $from );
+		}
+		return $asked;
+	}
+
+	/**
+	 * First words (one or two) that make the visitor's message a question or request of their own,
+	 * in the languages WPBot sites chat in most. Lower case.
+	 */
+	const OWN_STARTS = array( 'what', 'whats', "what's", 'how', 'why', 'when', 'where', 'who', 'which', 'can', 'could', 'do', 'does', 'did', 'is', 'are', 'will', 'would', 'should', 'tell', 'explain', 'give', 'show', 'any', 'apa', 'apakah', 'di mana', 'dimana', 'bagaimana', 'gimana', 'bisakah', 'bisa', 'berapa', 'kenapa', 'mengapa', 'kapan', 'siapa', 'beri', 'berikan', 'tunjukkan', 'jelaskan', 'tolong', 'qué', 'que', 'dónde', 'donde', 'cómo', 'cuál', 'cuánto', 'cuándo', 'quién', 'puedo', 'puedes', 'hay', 'was', 'wo', 'wie', 'warum', 'wann', 'wer', 'welche', 'kann', 'können', 'gibt', 'quoi', 'où', 'comment', 'pourquoi', 'quand', 'qui', 'quel', 'quelle', 'combien', 'est-ce', 'peux', 'pouvez' );
+
+	/**
+	 * Words of a visitor who wants to go on with the action (the count of asks starts again).
+	 */
+	const GO_ON = '/\b(continue|go on|go back|back to|resume|carry on|next question|let\'?s (do|go|continue|start)|lanjut|lanjutkan|kembali|weiter|zurück|continuar|seguir|volver|continuer|reprendre)\b/iu';
+
+	/**
+	 * The question of the running action the visitor keeps passing over, and how many times the bot
+	 * asked it while they did (wpbot.pro chat review, 13 December 2026: the quiz's "What kind of
+	 * website do you run?" ended all three answers to the visitor's own questions, asked in
+	 * Indonesian).
+	 *
+	 * Conservative: a form or quiz must always be able to finish, so an ask counts only when the
+	 * visitor's next message was a question or request of their own (Actions::own_question()), not an
+	 * answer. The count ends at an answer (even an invalid one the bot asks again), at "let's
+	 * continue", and at another question of the action. A bot message that asks nothing while the
+	 * visitor keeps asking their own questions does not end it (the question taken out of an answer
+	 * would come back in the next one). Two questions of the action's instructions are never the
+	 * same question, however alike their wording ("What is your name?", "What is your email?").
+	 * Null when the current message is not a question of the visitor's own, or nothing was asked.
+	 *
+	 * @param array[] $history The conversation (role, content), oldest first.
+	 * @param array   $actions The site's actions.
+	 * @param string  $current The running action's name.
+	 * @param string  $said    The visitor's message now.
+	 * @return array|null { line: int (-1: not found in the instructions), words: string[], choices: string[], times: int, question: string }
+	 */
+	public static function times_asked( array $history, array $actions, $current, $said ) {
+		if ( '' === trim( (string) $current ) ) {
+			return null;
+		}
+		$lines = self::question_lines( $actions, $current );
+		$last  = end( $history );
+		if ( is_array( $last ) && isset( $last['role'], $last['content'] ) && 'user' === $last['role'] && trim( (string) $last['content'] ) === trim( (string) $said ) ) {
+			array_pop( $history );
+		}
+		$next  = (string) $said;
+		$ref   = null;
+		$times = 0;
+		for ( $i = count( $history ) - 1; $i >= 0; $i-- ) {
+			$item = $history[ $i ];
+			if ( ! is_array( $item ) || ! isset( $item['role'] ) ) {
+				continue;
+			}
+			$content = isset( $item['content'] ) ? (string) $item['content'] : '';
+			if ( 'user' === $item['role'] ) {
+				$next = $content;
+				continue;
+			}
+			if ( 'assistant' !== $item['role'] ) {
+				continue;
+			}
+			$sig = self::signature( $content, $lines );
+			if ( ! self::own_question( $next, null !== $sig ? $sig['choices'] : ( null !== $ref ? $ref['choices'] : array() ) ) ) {
+				// The visitor answered (or asked to go on): the count starts again here.
+				break;
+			}
+			if ( null === $sig ) {
+				continue;
+			}
+			if ( null === $ref ) {
+				$ref = $sig;
+			} elseif ( ! self::same_question( $ref, $sig ) ) {
+				break;
+			}
+			++$times;
+		}//end for
+		if ( null === $ref ) {
+			return null;
+		}
+		$ref['times']    = $times;
+		$ref['question'] = $ref['line'] >= 0 ? $lines[ $ref['line'] ]['text'] : $ref['text'];
+		unset( $ref['text'] );
+		return $ref;
+	}
+
+	/**
+	 * Whether the visitor's message is a question or request of their own rather than an answer to
+	 * the bot's question: it asks ("?", or a question or request word first, in several languages),
+	 * names none of the question's answer choices, and does not ask to go on with the action.
+	 *
+	 * @param string   $text    The visitor's message.
+	 * @param string[] $choices The question's answer choices (lower case).
+	 * @return bool
+	 */
+	public static function own_question( $text, array $choices = array() ) {
+		$text = trim( wp_strip_all_tags( (string) $text ) );
+		$low  = function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
+		if ( '' === $low || preg_match( self::GO_ON, $low ) ) {
+			return false;
+		}
+		foreach ( $choices as $choice ) {
+			if ( strlen( $choice ) >= 3 && ( false !== strpos( $low, $choice ) || ( strlen( $low ) >= 3 && false !== strpos( $choice, $low ) ) ) ) {
+				return false;
+			}
+		}
+		if ( preg_match( '/[?\x{FF1F}\x{061F}]/u', $low ) ) {
+			return true;
+		}
+		$words = preg_split( '/\s+/u', (string) preg_replace( '/[^\p{L}\p{N}\s\'-]+/u', ' ', $low ), -1, PREG_SPLIT_NO_EMPTY );
+		if ( ! $words ) {
+			return false;
+		}
+		$two = isset( $words[1] ) ? $words[0] . ' ' . $words[1] : '';
+		return in_array( $words[0], self::OWN_STARTS, true ) || ( '' !== $two && in_array( $two, self::OWN_STARTS, true ) );
+	}
+
+	/**
+	 * The reply without the question the visitor keeps passing over (times_asked()): the action's
+	 * question on that line, or a closing question nearly the same as it (not one the instructions
+	 * know as another question), with the answer choices in brackets after it. Markers at the end
+	 * ([[next: …]], [[sources: …]]) stay. Unchanged when nothing else would be left.
+	 *
+	 * @param string     $reply   The AI's reply.
+	 * @param array      $actions The site's actions.
+	 * @param string     $current The running action's name.
+	 * @param array|null $pending From times_asked().
+	 * @return string
+	 */
+	public static function without_question( $reply, array $actions, $current, $pending ) {
+		$reply = (string) $reply;
+		if ( ! is_array( $pending ) || false === strpos( $reply, '?' ) ) {
+			return $reply;
+		}
+		// Markers at the end are kept aside, so the closing question is found before them.
+		$tail = '';
+		if ( preg_match( '/(?:\s*\[\[[^\[\]]*\]\])+\s*$/u', $reply, $m, PREG_OFFSET_CAPTURE ) ) {
+			$tail  = $m[0][0];
+			$reply = substr( $reply, 0, $m[0][1] );
+		}
+		$line  = isset( $pending['line'] ) ? (int) $pending['line'] : -1;
+		$cuts  = array();
+		$lines = self::question_lines( $actions, $current );
+		$asked = self::asked( $reply, $lines );
+		foreach ( $line >= 0 ? $asked : array() as $q ) {
+			if ( $q['line'] !== $line ) {
+				continue;
+			}
+			// From where its sentence starts (after the last line break, sentence end or closing bracket
+			// before it) to its "?" and the choices in brackets right after it.
+			$start = $q['from'];
+			$head  = substr( $reply, 0, $q['at'] );
+			if ( preg_match_all( '/(\R|[.!?:\])](?=\s))/u', $head, $hits, PREG_OFFSET_CAPTURE ) ) {
+				foreach ( $hits[0] as $hit ) {
+					if ( $hit[1] + strlen( $hit[0] ) > $start ) {
+						$start = $hit[1] + strlen( $hit[0] );
+					}
+				}
+			}
+			$end = $q['at'] + 1;
+			if ( preg_match( '/\G[*_]*\s*(\[[^\[\]]*\]|\([^()]*\))?[*_]*/u', $reply, $c, 0, $end ) ) {
+				$end += strlen( $c[0] );
+			}
+			$cuts[] = array( $start, $end );
+		}//end foreach
+		$closing = self::closing_question( $reply );
+		if ( ! $cuts && null !== $closing && ! empty( $pending['words'] ) && self::similar( self::sig_words( $closing['text'] ), (array) $pending['words'] ) ) {
+			// Not when the instructions know the closing question as another of the action's questions.
+			$at      = $closing['start'] + strlen( $closing['text'] ) - 1;
+			$another = false;
+			foreach ( $asked as $q ) {
+				if ( $q['at'] >= $closing['start'] && $q['at'] <= $at && $q['line'] !== $line ) {
+					$another = true;
+				}
+			}
+			if ( ! $another ) {
+				$cuts[] = array( $closing['start'], strlen( $reply ) );
+			}
+		}
+		$out = $reply;
+		foreach ( array_reverse( $cuts ) as $cut ) {
+			$out = substr( $out, 0, $cut[0] ) . substr( $out, $cut[1] );
+		}
+		$out = trim( (string) preg_replace( "/[ \t]+\n/", "\n", (string) preg_replace( "/\n{3,}/", "\n\n", $out ) ) );
+		return '' !== trim( wp_strip_all_tags( $out ) ) ? $out . $tail : $reply . $tail;
+	}
+
+	/**
+	 * What a bot message asks: the last of the action's questions in it (line, -1 for none), its
+	 * closing question's words and the answer choices offered. Null when it asks nothing.
+	 *
+	 * @param string  $text  The bot's message.
+	 * @param array[] $lines From question_lines().
+	 * @return array|null { line: int, words: string[], choices: string[], text: string }
+	 */
+	private static function signature( $text, array $lines ) {
+		$text    = (string) preg_replace( '/(?:\s*\[\[[^\[\]]*\]\])+\s*$/u', '', (string) $text );
+		$asked   = self::asked( $text, $lines );
+		$last    = $asked ? end( $asked ) : null;
+		$closing = self::closing_question( $text );
+		if ( null === $last && null === $closing ) {
+			return null;
+		}
+		$line    = null !== $last ? (int) $last['line'] : -1;
+		$choices = $line >= 0 ? $lines[ $line ]['choices'] : array();
+		if ( null !== $closing ) {
+			$choices = array_values( array_unique( array_merge( $choices, $closing['choices'] ) ) );
+		}
+		return array(
+			'line'    => $line,
+			'words'   => null !== $closing ? self::sig_words( $closing['text'] ) : array(),
+			'choices' => $choices,
+			'text'    => null !== $closing ? trim( wp_strip_all_tags( $closing['text'] ), " \t\n\r*_" ) : '',
+		);
+	}
+
+	/**
+	 * Whether two bot messages ask the same question. Two different questions of the action's
+	 * instructions never are; the wording decides only when one of them is not in the instructions.
+	 *
+	 * @param array $a Signature.
+	 * @param array $b Signature.
+	 * @return bool
+	 */
+	private static function same_question( array $a, array $b ) {
+		if ( $a['line'] >= 0 && $b['line'] >= 0 ) {
+			return $a['line'] === $b['line'];
+		}
+		return self::similar( $a['words'], $b['words'] );
+	}
+
+	/**
+	 * The question a message ends with (before answer choices in brackets): its text, where it
+	 * starts and the choices, or null.
+	 *
+	 * @param string $text Text.
+	 * @return array|null { text: string, start: int, choices: string[] }
+	 */
+	private static function closing_question( $text ) {
+		if ( ! preg_match( '/([^.!?\n\]]*[?\x{FF1F}\x{061F}])[*_]*\s*(\[[^\[\]]*\]|\([^()]*\))?[*_]*\s*$/u', (string) $text, $m, PREG_OFFSET_CAPTURE ) ) {
+			return null;
+		}
+		if ( count( self::sig_words( $m[1][0] ) ) < 2 ) {
+			return null;
+		}
+		return array(
+			'text'    => (string) $m[1][0],
+			'start'   => (int) $m[1][1],
+			'choices' => isset( $m[2] ) && '' !== $m[2][0] ? self::choices( $m[2][0] ) : array(),
+		);
+	}
+
+	/**
+	 * Answer choices from a "[a, b or c]" or "(a, b, c)" list: lower case, without "or" and "etc.".
+	 *
+	 * @param string $text The list, with or without its brackets.
+	 * @return string[]
+	 */
+	private static function choices( $text ) {
+		$text = trim( (string) $text, " \t[]()" );
+		$text = function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
+		$out  = array();
+		foreach ( preg_split( '/\s*(?:,|;|\/|\bor\b|\batau\b|\boder\b|\bou\b|\bo\b)\s*/u', $text ) as $choice ) {
+			$choice = trim( (string) preg_replace( '/^(for example|e\.g\.|for instance)\s*:?\s*|\s*(etc\.?|…|\.\.\.)$/u', '', trim( (string) $choice ) ), " \t.…" );
+			if ( strlen( $choice ) >= 3 ) {
+				$out[] = $choice;
+			}
+		}
+		return array_values( array_unique( $out ) );
+	}
+
+	/**
+	 * Words of three or more letters or digits, lower case, once each (any language).
+	 *
+	 * @param string $text Text.
+	 * @return string[]
+	 */
+	private static function sig_words( $text ) {
+		$text = wp_strip_all_tags( (string) $text );
+		$text = function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
+		preg_match_all( '/[\p{L}\p{N}]{3,}/u', $text, $m );
+		return array_values( array_unique( $m[0] ) );
+	}
+
+	/**
+	 * Whether two questions' words are nearly the same (three in five or more).
+	 *
+	 * @param string[] $a Words.
+	 * @param string[] $b Words.
+	 * @return bool
+	 */
+	private static function similar( array $a, array $b ) {
+		if ( count( $a ) < 2 || count( $b ) < 2 ) {
+			return false;
+		}
+		return count( array_intersect( $a, $b ) ) / max( count( $a ), count( $b ) ) >= 0.6;
+	}
+
+	/**
+	 * The system note while the visitor keeps passing over the action's question (asked twice while
+	 * they asked their own questions), or ''.
+	 *
+	 * @param array[] $history The conversation.
+	 * @param array   $actions The site's actions.
+	 * @param string  $current The running action's name.
+	 * @param string  $said    The visitor's message now.
+	 * @return string
+	 */
+	public static function no_more_note( array $history, array $actions, $current, $said ) {
+		$pending = self::times_asked( $history, $actions, $current, $said );
+		if ( null === $pending || $pending['times'] < self::MAX_ASKS ) {
+			return '';
+		}
+		return 'You already asked "' . sanitize_text_field( $pending['question'] ) . '" twice and the user asked questions of their own instead. Do not ask it again in this reply: answer the user\'s message fully. If their message answers it after all, take the answer and go on with the next question.';
+	}
+
+	/**
+	 * A question's wording: lower case, no list number, punctuation as single spaces.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	private static function question_phrase( $text ) {
+		$text = preg_replace( '/^\s*\d+[.)]\s*/', '', strtolower( (string) $text ) );
+		return trim( (string) preg_replace( '/[^\p{L}\p{N}]+/u', ' ', (string) $text ) );
 	}
 
 	/**
@@ -360,12 +735,15 @@ final class Actions {
 	/**
 	 * System text for the tool path: how to use the Action tools.
 	 *
-	 * @param array[] $actions Actions.
-	 * @param string  $active  The name of the Action being filled in (the widget's active_ai_action), if any.
-	 * @param string  $said    The user's message (when it is the Action's name, the Action just started).
+	 * @param array[]  $actions Actions.
+	 * @param string   $active  The name of the Action being filled in (the widget's active_ai_action), if any.
+	 * @param string   $said    The user's message (when it is the Action's name, the Action just started).
+	 * @param array[]  $history The conversation so far (role, content), for questions not answered.
+	 * @param string[] $finished Actions finished in this chat (Action_State::finished()): while none
+	 *                           runs, their questions are left out (they are over until started again).
 	 * @return string
 	 */
-	public static function instructions( array $actions, $active = '', $said = '' ) {
+	public static function instructions( array $actions, $active = '', $said = '', array $history = array(), array $finished = array() ) {
 		if ( ! $actions ) {
 			return '';
 		}
@@ -388,6 +766,11 @@ final class Actions {
 			if ( empty( $action['form'] ) || ! is_array( $action['form'] ) || ( '' !== $current && $current !== $action['name'] ) ) {
 				continue;
 			}
+			if ( '' === $current && in_array( strtolower( trim( (string) $action['name'] ) ), array_map( 'strtolower', array_map( 'trim', $finished ) ), true ) ) {
+				// Finished in this chat (wpbot.pro website session, 14 December 2026): its questions are
+				// not asked again; starting it again (its name) brings them back.
+				continue;
+			}
 			// The full instructions go here: a tool description is cut at 1,000 characters, which left
 			// the AI only the first questions of a long form (QA, 17 November 2026).
 			$prompt = isset( $action['form']['prompt'] ) ? trim( sanitize_textarea_field( (string) $action['form']['prompt'] ) ) : '';
@@ -403,7 +786,13 @@ final class Actions {
 				// 25 November 2026: "their message answers your last question" made the model repeat).
 				$intro = ' The user just started "' . sanitize_text_field( $current ) . '": ask its first question now, once.';
 			} else {
-				$intro = ' The user is filling in "' . sanitize_text_field( $current ) . '" now: their message answers your last question. Ask only this action\'s questions, unless the user clearly asks for something else.';
+				// Wpbot.pro chat review, 13 December 2026: questions asked during the quiz got a thin answer
+				// and the quiz's question again, every time.
+				$intro = ' The user is filling in "' . sanitize_text_field( $current ) . '" now. Usually their message answers your last question: take it as the answer and ask the next question. When it is a question or request of its own instead (in any language), first answer it fully, as you would outside the action, with the relevant links from the VERIFIED KNOWLEDGE (give an example when they ask for one); then you may ask your last question again once, briefly, at the end. Ask only this action\'s questions.';
+				$note  = self::no_more_note( $history, $actions, $current, $said );
+				if ( '' !== $note ) {
+					$intro .= ' ' . $note;
+				}
 			}
 			$text .= $intro;
 		}

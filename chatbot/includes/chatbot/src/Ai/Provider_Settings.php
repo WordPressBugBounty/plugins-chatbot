@@ -261,6 +261,20 @@ final class Provider_Settings {
 	}
 
 	/**
+	 * Whether a provider is switched on (its "enabled" option).
+	 *
+	 * @param string $provider Provider id.
+	 * @return bool
+	 */
+	public static function is_on( $provider ) {
+		$map = self::map();
+		if ( ! isset( $map[ $provider ]['enabled'] ) ) {
+			return false;
+		}
+		return (bool) self::cast( get_option( $map[ $provider ]['enabled'], null ), 'bool', false, 'enabled' );
+	}
+
+	/**
 	 * The provider that answers: the first one switched on, in the widget's order.
 	 *
 	 * @return string Provider id, or '' when none is on.

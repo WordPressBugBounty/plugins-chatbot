@@ -13,6 +13,7 @@ use QuantumCloud\Chatbot\Conversation\Context;
 use QuantumCloud\Chatbot\Conversation\Message;
 use QuantumCloud\Chatbot\Conversation\Step;
 use QuantumCloud\Chatbot\Knowledge\Kb_Bridge;
+use QuantumCloud\Chatbot\Knowledge\Source_Cite;
 use QuantumCloud\Chatbot\Knowledge\Visitor_Labels;
 
 defined( 'ABSPATH' ) || exit;
@@ -65,9 +66,10 @@ final class Knowledge_Step implements Step {
 	 * best score first, only results with a URL.
 	 *
 	 * @param array[] $results Results of qcld_wpbot_core_kb_search().
+	 * @param bool    $cut     Leave out sources far below the best score (false: the AI cited them, keep each).
 	 * @return array[]
 	 */
-	public static function citations( array $results ) {
+	public static function citations( array $results, $cut = true ) {
 		$citations = array();
 		foreach ( $results as $result ) {
 			$url = isset( $result['url'] ) ? (string) $result['url'] : '';
@@ -95,7 +97,7 @@ final class Knowledge_Step implements Step {
 		);
 		// Weak matches next to a strong one are left out (scores are relative to this search, so the
 		// cut-off is a share of the best score rather than a fixed number).
-		$ratio = (float) apply_filters( 'qcld_wpbot_chat/citation_min_ratio', self::MIN_RATIO );
+		$ratio = $cut ? (float) apply_filters( 'qcld_wpbot_chat/citation_min_ratio', self::MIN_RATIO ) : 0.0;
 		if ( $ratio > 0 && $citations && $citations[0]['score'] > 0 ) {
 			$floor     = $citations[0]['score'] * min( 1.0, $ratio );
 			$citations = array_values(
@@ -259,7 +261,8 @@ final class Knowledge_Step implements Step {
 			)
 		);
 		if ( is_array( $results ) && $results ) {
-			$context->notes['knowledge']         = \QuantumCloud\WPBotCore\Knowledge\Kb_Search::context( $results );
+			// Each source with its id ([S1]), so the AI can name the ones it used (Source_Cite).
+			$context->notes['knowledge']         = Source_Cite::context( $results );
 			$context->notes['knowledge_sources'] = array_values(
 				array_filter(
 					array_map(

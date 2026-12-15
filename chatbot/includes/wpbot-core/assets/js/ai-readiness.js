@@ -46,9 +46,16 @@
 					)
 				: null;
 		}
+		const offgrid = 'offgrid' === state.status;
 		return el(
 			'div',
-			{ className: 'qcld-ai-readiness', role: 'alert' },
+			{
+				// Off-grid mode is the owner's choice, not a fault: a quiet note.
+				className: offgrid
+					? 'qcld-ai-readiness qcld-ai-readiness--offgrid'
+					: 'qcld-ai-readiness',
+				role: offgrid ? 'status' : 'alert',
+			},
 			el(
 				'strong',
 				{ className: 'qcld-ai-readiness__message' },
@@ -70,6 +77,9 @@
 	function aiDisabledReason( state ) {
 		if ( ! state || state.ready ) {
 			return '';
+		}
+		if ( 'offgrid' === state.status ) {
+			return __( 'Needs AI', 'chatbot' );
 		}
 		return state.message || __( 'AI is not ready.', 'chatbot' );
 	}

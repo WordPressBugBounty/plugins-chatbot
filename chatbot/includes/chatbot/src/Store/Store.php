@@ -45,6 +45,10 @@ final class Store {
 		add_filter( 'qcld_wpbot_chat/rate_limit', array( __CLASS__, 'rate_limit' ), 10, 2 );
 		// After the host's add-ons and WPBot Pro registered (they may add store adapters).
 		add_action( 'qcld_wpbot_chat/host_ready', array( __CLASS__, 'start' ), 99 );
+		// Bought together, back-in-stock alerts and comparison (every edition, 0.89.0).
+		Growth\Growth::init();
+		// "Hide from the chatbot" products (0.92.0).
+		Chat_Hidden::init();
 	}
 
 	/**
@@ -129,6 +133,68 @@ final class Store {
 	}
 
 	/**
+	 * Told to the AI with the products found: the cards under its answer already show them.
+	 */
+	const CARDS_NOTE = 'These products show as cards under your answer, with their names, prices, stock and buttons. Do not list them and do not write their prices or stock: in one or two sentences, say which one fits the visitor and why.';
+
+	/**
+	 * The answer without list lines that repeat the products shown as cards under it (a name in a
+	 * bulleted or numbered line). A list the AI wrote anyway showed every product twice (wpbot.pro
+	 * website session, 14 December 2026). Other lines, and lists of other things, are kept.
+	 *
+	 * @param string  $text  The answer.
+	 * @param array[] $cards Cards shown under it (title).
+	 * @return string
+	 */
+	public static function without_card_list( $text, array $cards ) {
+		$text   = (string) $text;
+		$titles = array();
+		foreach ( $cards as $card ) {
+			$title = is_array( $card ) && isset( $card['title'] ) ? self::plain( $card['title'] ) : '';
+			if ( strlen( $title ) >= 3 ) {
+				$titles[] = $title;
+			}
+		}
+		if ( ! $titles || '' === trim( $text ) ) {
+			return $text;
+		}
+		// Items on one line ("1. A - $5 2. B - $9") are split first.
+		$lines   = preg_split( '/\r\n|\n/', (string) preg_replace( '/(?<=\S)\s+(?=\d{1,2}[.)]\s+\S)/u', "\n", $text ) );
+		$kept    = array();
+		$removed = 0;
+		foreach ( $lines as $line ) {
+			if ( preg_match( '/^\s*(?:[-*\x{2022}\x{2013}]|\d{1,2}[.)])\s+(.+)$/u', $line, $m ) ) {
+				$item = self::plain( $m[1] );
+				foreach ( $titles as $title ) {
+					if ( false !== strpos( $item, $title ) ) {
+						++$removed;
+						continue 2;
+					}
+				}
+			}
+			$kept[] = $line;
+		}
+		if ( ! $removed ) {
+			return $text;
+		}
+		$out = trim( (string) preg_replace( "/\n{3,}/", "\n\n", implode( "\n", $kept ) ) );
+		return '' !== $out ? $out : __( 'Here is what I found in the shop.', 'chatbot' );
+	}
+
+	/**
+	 * Text for comparing names: no tags, Markdown or entities, lower case, single spaces.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	private static function plain( $text ) {
+		$text = html_entity_decode( wp_strip_all_tags( (string) $text ), ENT_QUOTES, 'UTF-8' );
+		$text = str_replace( array( '**', '__', '`', '[', ']' ), '', $text );
+		$text = function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
+		return trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
+	}
+
+	/**
 	 * The product_search Action.
 	 *
 	 * @param array $actions Actions.
@@ -154,7 +220,7 @@ final class Store {
 			'steps'        => array( array( 'type' => 'store_search' ) ),
 			'availability' => array(),
 			'limit'        => 'lookup',
-			'instructions' => 'Call product_search only when the visitor wants to find, compare or buy products, with their product words (no question first). Questions about policies, shipping, delivery, returns, care, safety, ingredients or whether something suits them are not product searches: answer them from the knowledge base. Recommend at most 3 results in one or two sentences; cards with prices and buttons appear under your answer, so do not list links. Never invent products, prices or stock.',
+			'instructions' => 'Call product_search only when the visitor wants to find, compare or buy products, with their product words (no question first). Questions about policies, shipping, delivery, returns, care, safety, ingredients or whether something suits them are not product searches: answer them from the knowledge base. Recommend at most 3 results in one or two sentences: which one fits the visitor and why. Cards with the names, prices, stock and buttons appear under your answer, so do not list the products, their prices, stock or links. Never invent products, prices or stock.',
 		);
 		return $actions;
 	}
@@ -211,7 +277,9 @@ final class Store {
 		}
 		return array(
 			'ok'     => true,
-			'result' => "Products found:\n" . implode( "\n", $lines ),
+			// The visitor sees these as cards: a list in the answer showed every product twice (wpbot.pro
+			// website session, 14 December 2026).
+			'result' => "Products found:\n" . implode( "\n", $lines ) . "\n" . self::CARDS_NOTE,
 			'cards'  => $cards,
 		);
 	}

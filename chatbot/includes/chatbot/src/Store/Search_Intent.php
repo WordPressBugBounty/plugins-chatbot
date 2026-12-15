@@ -8,6 +8,9 @@
  * the blue mug") and short keyword searches still list products (session review, 30 November 2026).
  * The host's own handler applies the same rule; this shim runs before it, so it applies it too
  * (website session, 1 December 2026: product cards for a full question on wpbot.pro).
+ * The rule itself is Ai\Shopping_Intent::skips_search(); since 0.88.15 every question goes to the AI
+ * while it answers, shopping words or not (wpbot.pro, 13 December 2026). The copy below is only the
+ * fallback for an older chatbot module.
  *
  * @package QuantumCloud\Chatbot
  */

@@ -75,6 +75,8 @@ final class Menu_Items {
 		add_filter( 'option_' . self::LEGACY, array( __CLASS__, 'filter_legacy' ), 20 );
 		add_action( 'update_option_' . self::LEGACY, array( __CLASS__, 'legacy_saved' ), 10, 2 );
 		add_action( 'add_option_' . self::LEGACY, array( __CLASS__, 'legacy_added' ), 10, 2 );
+		// The host's "Available menu items" list prints the modules' built-in items here.
+		add_action( 'qcld_wpbot_chat/start_menu_builder_items', array( __CLASS__, 'print_builder_items' ) );
 	}
 
 	/**
@@ -159,9 +161,75 @@ final class Menu_Items {
 		/**
 		 * Built-in start menu items (Pro and add-ons add theirs).
 		 *
-		 * @param array[] $builtins id => { match, label, off, on, removed }.
+		 * An item that gives `builder` is also listed under "Available menu items" in the start menu
+		 * builder, for the admin to drag into the active menu (it is never added to a menu on its own):
+		 * builder = { label, note (optional), attrs (optional; else the class of a `classes:` match),
+		 * show (optional, default true) }.
+		 *
+		 * @param array[] $builtins id => { match, label, off, on, removed, builder }.
 		 */
 		return (array) apply_filters( 'qcld_wpbot_chat/menu_builtins', $builtins );
+	}
+
+	/**
+	 * Built-in items the modules offer in the start menu builder's "Available menu items" list.
+	 *
+	 * @return array[] { id, attrs, label, note }, in the order they were registered.
+	 */
+	public static function builder_items() {
+		$out = array();
+		foreach ( self::builtins() as $id => $def ) {
+			if ( ! empty( $def['removed'] ) || empty( $def['builder'] ) || ! is_array( $def['builder'] ) ) {
+				continue;
+			}
+			$builder = $def['builder'];
+			if ( isset( $builder['show'] ) && ! $builder['show'] ) {
+				continue;
+			}
+			$label = isset( $builder['label'] ) ? self::plain( (string) $builder['label'] ) : '';
+			$attrs = isset( $builder['attrs'] ) && is_array( $builder['attrs'] ) ? $builder['attrs'] : array();
+			$match = isset( $def['match'] ) ? (string) $def['match'] : '';
+			if ( ! $attrs && 0 === strpos( $match, 'classes:' ) ) {
+				$attrs = array( 'class' => substr( $match, 8 ) );
+			}
+			if ( '' === $label || empty( $attrs['class'] ) ) {
+				continue;
+			}
+			$out[] = array(
+				'id'    => (string) $id,
+				'attrs' => $attrs,
+				'label' => $label,
+				'note'  => isset( $builder['note'] ) ? self::plain( (string) $builder['note'] ) : '',
+			);
+		}//end foreach
+		return $out;
+	}
+
+	/**
+	 * The builder's list entries for builder_items(): one `<li>` each, its span draggable into the
+	 * active menu (the host's builder script reads the class qc_draggable_item).
+	 *
+	 * @return string
+	 */
+	public static function builder_html() {
+		$html = '';
+		foreach ( self::builder_items() as $item ) {
+			$attrs          = $item['attrs'];
+			$attrs['class'] = trim( (string) $attrs['class'] ) . ' qc_draggable_item';
+			$html          .= '<li><span ' . self::attrs_html( $attrs ) . '>' . esc_html( $item['label'] ) . '</span>'
+				. ( '' !== $item['note'] ? '<small class="qcld-mb-item-note">' . esc_html( $item['note'] ) . '</small>' : '' ) . '</li>';
+		}
+		return $html;
+	}
+
+	/**
+	 * Prints builder_html() (action qcld_wpbot_chat/start_menu_builder_items, fired by the host inside
+	 * its "Available menu items" list).
+	 *
+	 * @return void
+	 */
+	public static function print_builder_items() {
+		echo self::builder_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in builder_html().
 	}
 
 	/**

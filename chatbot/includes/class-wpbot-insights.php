@@ -18,7 +18,10 @@ if ( ! file_exists( __DIR__ . '/insights/insights.php' ) ) {
 	return;
 }
 
-require_once __DIR__ . '/insights/insights.php';
+// Features page switch (Off-grid round 1): switched off, the module is not loaded; WPBot Core still is.
+if ( ! function_exists( 'qcld_wpbot_free_module_on' ) || qcld_wpbot_free_module_on( 'site-insight' ) ) {
+	require_once __DIR__ . '/insights/insights.php';
+}
 
 if ( ! function_exists( 'qcld_wpbot_insights_register' ) ) {
 	/**

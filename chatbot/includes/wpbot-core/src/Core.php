@@ -95,6 +95,7 @@ final class Core {
 		// Notification emails and admin bar shortcuts (owner, 20 November 2026).
 		Notifications\Notification_Emails::hook();
 		Notifications\Settings_Section::hook();
+		Notifications\Key_Alerts::hook();
 		require_once __DIR__ . '/Notifications/functions.php';
 		Admin\Shortcuts::hook();
 		// One admin design for every WPBot page (owner, 20 November 2026).

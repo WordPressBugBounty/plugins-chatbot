@@ -173,7 +173,8 @@ final class Chat_Email_Lead {
 	 */
 	public static function handle( $text, $session, $url = '', $known = '' ) {
 		$email = self::find_email( $text );
-		if ( '' === $email ) {
+		if ( '' === $email || \QuantumCloud\Chatbot\Offgrid\Action_Runner::pending( (string) $session ) ) {
+			// Off-grid round 2: a guided AI Action that asked for the email takes the answer itself.
 			return array( 'handled' => false );
 		}
 		$session = Session_Store::clean_id( $session );

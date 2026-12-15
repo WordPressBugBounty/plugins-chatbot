@@ -288,7 +288,13 @@
 		if ( ! ai.ready ) {
 			return el(
 				'p',
-				{ className: 'qcwc-bc__warn' },
+				{
+					// Off-grid mode is the owner's choice: a quiet note, not a warning.
+					className:
+						'offgrid' === ai.status
+							? 'qcwc-bc__warn is-offgrid'
+							: 'qcwc-bc__warn',
+				},
 				ai.message ||
 					__(
 						'Set up AI first to build the summary. You can also fill it in yourself.',
@@ -302,7 +308,7 @@
 						el(
 							'a',
 							{ href: ai.url },
-							__( 'Set up AI', 'chatbot' )
+							ai.action_label || __( 'Set up AI', 'chatbot' )
 						)
 					)
 			);
@@ -515,7 +521,12 @@
 		if ( ! view.ai.ready ) {
 			aiPart = el(
 				'p',
-				{ className: 'qcwc-bc__warn' },
+				{
+					className:
+						'offgrid' === view.ai.status
+							? 'qcwc-bc__warn is-offgrid'
+							: 'qcwc-bc__warn',
+				},
 				view.ai.message ||
 					__(
 						'AI is not set up yet. Add an AI key to have it written for you.',
@@ -529,7 +540,7 @@
 						el(
 							'a',
 							{ href: view.ai.url },
-							__( 'Set up AI', 'chatbot' )
+							view.ai.action_label || __( 'Set up AI', 'chatbot' )
 						)
 					)
 			);
@@ -761,7 +772,7 @@
 					[
 						__( 'AI Writer', 'chatbot' ),
 						__( 'SEO & AI Search', 'chatbot' ),
-						__( 'AI Outreach', 'chatbot' ),
+						__( 'Email and Outreach', 'chatbot' ),
 						__( 'Social posts', 'chatbot' ),
 					].map( ( name ) =>
 						el(
@@ -1158,7 +1169,12 @@
 			! view.ai.ready &&
 				el(
 					'p',
-					{ className: 'qcwc-bc__warn' },
+					{
+						className:
+							'offgrid' === view.ai.status
+								? 'qcwc-bc__warn is-offgrid'
+								: 'qcwc-bc__warn',
+					},
 					__(
 						'Documents are summarised by AI: set up AI first.',
 						'chatbot'
@@ -1171,7 +1187,7 @@
 							el(
 								'a',
 								{ href: view.ai.url },
-								__( 'Set up AI', 'chatbot' )
+								view.ai.action_label || __( 'Set up AI', 'chatbot' )
 							)
 						)
 				),

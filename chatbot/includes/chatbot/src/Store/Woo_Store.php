@@ -3,7 +3,8 @@
  * WooCommerce store adapter: AI tools (Store_Adapter), catalog, cart and orders.
  *
  * Only what visitors may see: published, not password-protected products, visible in the catalog
- * (lists) or in search (search); out-of-stock products left out when the owner asks. Every order
+ * (lists) or in search (search), not hidden from the chatbot (Chat_Hidden); out-of-stock products
+ * left out when the owner asks. Every order
  * read goes through the order API (HPOS-safe); private staff notes are never returned.
  *
  * @package QuantumCloud\Chatbot
@@ -163,6 +164,10 @@ final class Woo_Store implements Store_Adapter, Catalog_Adapter, Cart_Adapter, O
 		if ( ! $product || $product->is_type( 'variation' ) || 'publish' !== $product->get_status() || '' !== (string) $product->get_post_password() || 'hidden' === $product->get_catalog_visibility() ) {
 			return null;
 		}
+		// "Hide from the chatbot": in the shop and site search, never in the chat.
+		if ( Chat_Hidden::is_hidden( $product->get_id() ) ) {
+			return null;
+		}
 		/** Whether the chat may show a product (also used by the host's store guard). */
 		if ( ! apply_filters( 'qcld_wpbot_chat/store_product_visible', true, $product ) ) {
 			return null;
@@ -301,7 +306,8 @@ final class Woo_Store implements Store_Adapter, Catalog_Adapter, Cart_Adapter, O
 		if ( $taxonomies ) {
 			$candidates = array_merge( $candidates, $this->term_ids( $words, $taxonomies, $args ) );
 		}
-		$candidates = array_slice( array_values( array_unique( array_map( 'intval', $candidates ) ) ), 0, self::CANDIDATES * 2 );
+		// SKU matches skip the query: hidden products are left out here too.
+		$candidates = array_slice( Chat_Hidden::filter_ids( array_values( array_unique( array_map( 'intval', $candidates ) ) ) ), 0, self::CANDIDATES * 2 );
 		// SKU matches skip the query filters: apply them here.
 		$allowed = $this->filter_ids( $args );
 		if ( null !== $allowed ) {
@@ -431,6 +437,8 @@ final class Woo_Store implements Store_Adapter, Catalog_Adapter, Cart_Adapter, O
 		if ( null !== $allowed ) {
 			self::restrict( $query, $allowed );
 		}
+		// Products hidden from the chat (they stay in the shop and site search).
+		$query = Chat_Hidden::exclude_from_query( $query );
 		if ( '' !== (string) $args['language'] ) {
 			$lang = strtolower( substr( (string) $args['language'], 0, 2 ) );
 			if ( has_action( 'wpml_switch_language' ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce/WPML hook.

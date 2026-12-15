@@ -43,4 +43,7 @@ if ( ! function_exists( 'qcld_wpbot_free_asset_cache_register' ) ) {
 	add_action( 'qcld_wpbot_ao_loaded', 'qcld_wpbot_free_asset_cache_register' );
 }
 
-require_once __DIR__ . '/asset-optimizer/asset-optimizer.php';
+// Features page switch (Off-grid round 1): switched off, the module is not loaded; WPBot Core still is.
+if ( ! function_exists( 'qcld_wpbot_free_module_on' ) || qcld_wpbot_free_module_on( 'asset-cache' ) ) {
+	require_once __DIR__ . '/asset-optimizer/asset-optimizer.php';
+}

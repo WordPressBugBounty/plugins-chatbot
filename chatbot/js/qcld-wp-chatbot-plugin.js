@@ -1883,7 +1883,7 @@ function qcldPushAiContext(role, content) {
 				wpwKits.ajax(data).done(function (response) {
                     var json=$.parseJSON(response);
 					if(json.status=='success'){
-                        wpwMsg.double_nobg(wp_chatbot_obj.found_result_message,json.html);
+                        if(json.intro===false){wpwMsg.single_nobg(json.html);}else{wpwMsg.double_nobg(wp_chatbot_obj.found_result_message,json.html);}
 					}else{
 						wpwMsg.single( wpwKits.randomMsg(wp_chatbot_obj.product_fail));
 						qcldLogUnanswered(msg);
@@ -2973,7 +2973,7 @@ function qcldPushAiContext(role, content) {
                                                             if((globalwpw.settings.obj.disable_back_to_start != '1' && globalwpw.settings.obj.skip_greetings_and_menu != 1)){
                                                                 wpwMsg.triple_nobg(wp_chatbot_obj.found_result_message,json.html,'<span class="qcld-chatbot-wildcard"  data-wildcart="back">' + wpwKits.randomMsg(globalwpw.settings.obj.back_to_start) + '</span>');
                                                             }else{
-                                                                wpwMsg.double_nobg(wp_chatbot_obj.found_result_message,json.html);
+                                                                if(json.intro===false){wpwMsg.single_nobg(json.html);}else{wpwMsg.double_nobg(wp_chatbot_obj.found_result_message,json.html);}
                                                             }
                                                         }else{
                                                             var data = {'action':'wpbo_failed_response','name':globalwpw.hasNameCookie,'keyword':msg};
@@ -3044,7 +3044,7 @@ function qcldPushAiContext(role, content) {
                                                     if((globalwpw.settings.obj.disable_back_to_start != '1' && globalwpw.settings.obj.skip_greetings_and_menu != 1)){
                                                         wpwMsg.triple_nobg(wp_chatbot_obj.found_result_message,json.html,'<span class="qcld-chatbot-wildcard"  data-wildcart="back">' + wpwKits.randomMsg(globalwpw.settings.obj.back_to_start) + '</span>');
                                                     }else{
-                                                        wpwMsg.double_nobg(wp_chatbot_obj.found_result_message,json.html);
+                                                        if(json.intro===false){wpwMsg.single_nobg(json.html);}else{wpwMsg.double_nobg(wp_chatbot_obj.found_result_message,json.html);}
                                                     }
                                                 }else{
                                                     var data = {'action':'wpbo_failed_response','name':globalwpw.hasNameCookie,'keyword':msg};

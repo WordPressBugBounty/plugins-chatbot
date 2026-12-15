@@ -1,4 +1,5 @@
-/* AI setup wizard (owner, 4 December 2026): connect an AI service, say what the bot should know, try it. */
+/* Setup wizard (owner, 4 and 13 December 2026): pick how the chatbot answers (Off-grid mode or
+ * Connect AI), say what the bot should know (AI only), choose the extra tools, try the bot. */
 (function () {
 	'use strict';
 
@@ -12,7 +13,14 @@
 	var ORDER = Object.keys( C.providers );
 
 	var S = {
-		step: 1,
+		step: 'mode',
+		mode: 'connect' === C.start ? 'ai' : C.mode,
+		tools: C.tools.map( function ( t ) {
+			return { id: t.id, label: t.label, help: t.help, on: t.on, needsAi: t.needsAi };
+		} ),
+		visible: C.visible,
+		counts: C.counts,
+		readPending: false,
 		provider: C.providers[ C.current ] ? C.current : ORDER[ 0 ],
 		key: '',
 		keyState: '', // '', checking, ok, error, saved
@@ -85,11 +93,24 @@
 
 	var X = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
-	function head( title, step ) {
+	// Off-grid path: 3 steps; Connect AI path: 4.
+	function flow() {
+		return 'ai' === S.mode ? [ 'mode', 'know', 'tools', 'ready' ] : [ 'mode', 'tools', 'ready' ];
+	}
+	function head( title ) {
+		var steps = flow();
+		var n = steps.indexOf( S.step ) + 1;
+		var bars = steps.map( function ( id, i ) {
+			return '<i' + ( i < n ? ' class="on"' : '' ) + '></i>';
+		} ).join( '' );
 		return '<div class="qcwz-top"><h2 id="qcwz-t">' + esc( title ) + '</h2>' +
-			( step ? '<span class="qcwz-step">' + esc( fmt( T.stepOf, step, 2 ) ) + '</span>' : '' ) +
+			'<span class="qcwz-step">' + esc( fmt( T.stepOf, n, steps.length ) ) + '</span>' +
 			'<button type="button" class="qcwz-x" data-do="close" aria-label="' + esc( T.close ) + '">' + X + '</button></div>' +
-			( step ? '<div class="qcwz-bar" aria-hidden="true"><i class="on"></i><i' + ( step > 1 ? ' class="on"' : '' ) + '></i></div>' : '' );
+			'<div class="qcwz-bar" aria-hidden="true">' + bars + '</div>';
+	}
+	function countsText( text ) {
+		var ready = text === T.readFoot ? C.countsFoot : C.countsText;
+		return ready || T.readStarting;
 	}
 
 	function keyPill() {
@@ -132,9 +153,28 @@
 				fields += '<p class="qcwz-note">' + esc( T.noEmbedHelp ) + '</p>';
 			}
 		}
-		return head( T.title, 1 ) +
-			'<div class="qcwz-body"><h3>' + esc( T.connectH ) + '</h3><p class="qcwz-lead">' + esc( T.connectLead ) + '</p>' +
-			'<div class="qcwz-cards" role="radiogroup" aria-label="' + esc( T.connectH ) + '">' + cards + '</div>' + fields +
+		var off = 'offgrid' === S.mode;
+		var modes = '<div class="qcwz-modes" role="radiogroup" aria-label="' + esc( T.modeH ) + '">' +
+			'<button type="button" role="radio" aria-checked="' + ( off ? 'true' : 'false' ) + '" class="qcwz-mode' + ( off ? ' is-on' : '' ) + '" data-mode="offgrid">' +
+			'<span class="qcwz-mode-h"><b>' + esc( T.offgrid ) + '</b><em class="qcwz-tag is-ok">' + esc( T.worksNow ) + '</em></span>' +
+			'<strong>' + esc( T.offgridLine ) + '</strong>' +
+			( off ? '<ul><li>' + esc( T.offgrid1 ) + '</li><li>' + esc( T.offgrid2 ) + '</li><li>' + esc( T.offgrid3 ) + '</li></ul>' : '' ) + '</button>' +
+			'<button type="button" role="radio" aria-checked="' + ( off ? 'false' : 'true' ) + '" class="qcwz-mode' + ( off ? '' : ' is-on' ) + '" data-mode="ai">' +
+			'<span class="qcwz-mode-h"><b>' + esc( T.connectAi ) + '</b></span>' +
+			'<strong>' + esc( T.aiLine ) + '</strong>' +
+			( off ? '<ul><li>' + esc( T.ai1 ) + '</li><li>' + esc( T.ai2 ) + '</li><li>' + esc( T.ai3 ) + '</li></ul>' : '' ) + '</button></div>';
+		if ( off ) {
+			return head( T.title ) +
+				'<div class="qcwz-body"><h3>' + esc( T.modeH ) + '</h3><p class="qcwz-lead">' + esc( T.modeLead ) + '</p>' + modes +
+				'<p class="qcwz-note qcwz-counts">✓ ' + esc( countsText( T.readCounts ) ) + '</p>' +
+				( S.error ? '<p class="qcwz-err" role="alert">' + esc( S.error ) + '</p>' : '' ) + '</div>' +
+				'<div class="qcwz-foot"><button type="button" class="qcwz-btn is-ghost" data-do="later">' + esc( T.notNow ) + '</button><span class="qcwz-sp"></span>' +
+				'<button type="button" class="qcwz-btn is-main" data-do="offgrid"' + ( S.busy ? ' disabled' : '' ) + '>' + esc( T.continue ) + '</button></div>';
+		}
+		return head( T.title ) +
+			'<div class="qcwz-body"><h3>' + esc( T.modeH ) + '</h3><p class="qcwz-lead">' + esc( T.modeLead ) + '</p>' + modes +
+			'<span class="qcwz-k">' + esc( T.aiService ) + '</span>' +
+			'<div class="qcwz-cards" role="radiogroup" aria-label="' + esc( T.aiService ) + '">' + cards + '</div>' + fields +
 			'<details class="qcwz-adv"><summary>' + esc( T.advanced ) + '</summary><div class="qcwz-row2">' +
 			( 'ollama' === S.provider ? '' : '<label><span class="qcwz-k">' + esc( T.model ) + '</span><input class="qcwz-in" data-f="model" value="' + esc( S.model ) + '" placeholder="' + esc( m.model ) + '" autocomplete="off"><span class="qcwz-help">' + esc( T.modelHelp ) + '</span></label>' ) +
 			'<label><span class="qcwz-k">' + esc( T.budget ) + '</span><input class="qcwz-in" data-f="budget" value="' + esc( S.budget ) + '" inputmode="decimal" placeholder="0"><span class="qcwz-help">' + esc( T.budgetHelp ) + '</span></label>' +
@@ -165,7 +205,7 @@
 			return '<div class="qcwz-src"><button type="button" role="switch" aria-checked="' + ( s.on ? 'true' : 'false' ) + '" class="qcwz-sw" data-src="' + i + '" aria-label="' + esc( s.label ) + '"></button>' +
 				'<span>' + esc( s.label ) + '</span><span class="qcwz-n">' + esc( fmt( 1 === s.count ? T.item : T.items, s.count ) ) + '</span></div>';
 		} ).join( '' ) + '</div>' : '<p class="qcwz-note">' + esc( T.noSources ) + '</p>';
-		return head( T.title, 2 ) +
+		return head( T.title ) +
 			'<div class="qcwz-body"><h3>' + esc( T.knowH ) + '</h3><p class="qcwz-lead">' + esc( T.knowLead ) + '</p>' + rows +
 			'<label class="qcwz-k" for="qcwz-about">' + esc( T.about ) + '</label>' +
 			'<textarea id="qcwz-about" class="qcwz-in qcwz-ta" data-f="about" rows="3" placeholder="' + esc( S.aboutLoading ? T.aboutWriting : T.aboutPh ) + '"' + ( S.aboutLoading ? ' aria-busy="true"' : '' ) + '>' + esc( S.about ) + '</textarea>' +
@@ -177,20 +217,61 @@
 			'<button type="button" class="qcwz-btn is-main" data-do="train"' + ( S.busy ? ' disabled' : '' ) + '>' + esc( T.train ) + '</button></div>';
 	}
 
+	function stepTools() {
+		var rows = '<div class="qcwz-src qcwz-tool"><b>' + esc( T.chatbot ) + '</b><span class="qcwz-n">' + esc( T.chatbotHelp ) + '</span><span class="qcwz-on">' + esc( T.alwaysOn ) + '</span></div>' +
+			S.tools.map( function ( t, i ) {
+				return '<div class="qcwz-src qcwz-tool"><b>' + esc( t.label ) + '</b><span class="qcwz-n">' + esc( t.help ) + '</span>' +
+					( t.needsAi && 'offgrid' === S.mode ? '<em class="qcwz-tag is-warn">' + esc( T.needsAi ) + '</em>' : '' ) +
+					'<button type="button" role="switch" aria-checked="' + ( t.on ? 'true' : 'false' ) + '" class="qcwz-sw" data-tool="' + i + '" aria-label="' + esc( t.label ) + '"></button></div>';
+			} ).join( '' );
+		return head( T.title ) +
+			'<div class="qcwz-body"><h3>' + esc( T.toolsH ) + '</h3><p class="qcwz-lead">' + esc( T.toolsLead ) + '</p>' +
+			'<div class="qcwz-rows qcwz-tools">' + rows + '</div><p class="qcwz-help">' + esc( T.toolsFoot ) + '</p>' +
+			( S.error ? '<p class="qcwz-err" role="alert">' + esc( S.error ) + '</p>' : '' ) + '</div>' +
+			'<div class="qcwz-foot"><button type="button" class="qcwz-btn" data-do="back">' + esc( T.back ) + '</button><span class="qcwz-sp"></span>' +
+			'<button type="button" class="qcwz-btn is-main" data-do="tools"' + ( S.busy ? ' disabled' : '' ) + '>' + esc( T.continue ) + '</button></div>';
+	}
+
+	function stepReadyOffgrid() {
+		var chat = '<div class="qcwz-chat"><div class="qcwz-msgs" aria-live="polite">' +
+			'<div class="qcwz-b is-bot">' + esc( fmt( T.hello, C.site || '' ) ) + '</div>' +
+			S.chat.map( function ( m ) {
+				return '<div class="qcwz-b is-' + m.who + '">' + ( m.html ? m.html : esc( m.text ) ) + '</div>';
+			} ).join( '' ) + '</div>' +
+			'<form class="qcwz-ask" data-do="ask"><input class="qcwz-in" name="q" autocomplete="off" placeholder="' + esc( T.askPh ) + '" aria-label="' + esc( T.askPh ) + '"><button type="submit" class="qcwz-btn is-main">' + esc( T.send ) + '</button></form></div>';
+		return head( T.title ) +
+			'<div class="qcwz-body"><h3>' + esc( T.readyOffH ) + '</h3><p class="qcwz-lead">' + esc( T.readyOffLead ) + '</p>' +
+			'<div class="qcwz-done">' + chat + '<div>' +
+			'<div class="qcwz-src qcwz-show"><b>' + esc( T.showH ) + '</b><button type="button" role="switch" aria-checked="' + ( S.visible ? 'true' : 'false' ) + '" class="qcwz-sw" data-visible="1" aria-label="' + esc( T.showH ) + '"></button></div>' +
+			'<p class="qcwz-help">' + esc( T.showHelp ) + '</p>' +
+			'<span class="qcwz-k">' + esc( T.nextSteps ) + '</span><ul class="qcwz-next">' +
+			'<li><a href="' + esc( C.links.design ) + '">' + esc( T.customize ) + '</a></li>' +
+			'<li><a href="' + esc( C.links.faq ) + '">' + esc( T.addFaq ) + '</a></li>' +
+			'<li><a href="#" data-do="go-connect">' + esc( T.connectLink ) + '</a></li></ul>' +
+			'<p class="qcwz-help qcwz-readtext" role="status">' + esc( countsText( T.readFoot ) ) + '</p>' +
+			'</div></div></div>' +
+			'<div class="qcwz-foot"><button type="button" class="qcwz-btn" data-do="back">' + esc( T.back ) + '</button><span class="qcwz-sp"></span><button type="button" class="qcwz-btn is-main" data-do="done">' + esc( T.done ) + '</button></div>';
+	}
+
 	function stepReady() {
+		if ( 'offgrid' === S.mode ) {
+			return stepReadyOffgrid();
+		}
 		var chat = '<div class="qcwz-chat"><div class="qcwz-msgs" aria-live="polite">' +
 			'<div class="qcwz-b is-bot">' + esc( fmt( T.hello, C.site || '' ) ) + '</div>' +
 			S.chat.map( function ( m ) {
 				return '<div class="qcwz-b is-' + m.who + '">' + esc( m.text ) + '</div>';
 			} ).join( '' ) + '</div>' +
 			'<form class="qcwz-ask" data-do="ask"><input class="qcwz-in" name="q" autocomplete="off" placeholder="' + esc( T.askPh ) + '" aria-label="' + esc( T.askPh ) + '"><button type="submit" class="qcwz-btn is-main">' + esc( T.send ) + '</button></form></div>';
-		return head( T.readyH, 0 ) +
+		return head( T.readyH ) +
 			'<div class="qcwz-body"><div class="qcwz-done"><div><h3>' + esc( T.tryH ) + '</h3><p class="qcwz-lead">' + esc( T.tryLead ) + '</p>' +
 			'<div class="qcwz-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + S.read.pct + '"><i style="width:' + S.read.pct + '%"></i></div>' +
 			'<p class="qcwz-help qcwz-readtext" role="status">' + esc( S.read.text ) + '</p>' +
 			'<div class="qcwz-train"><b>' + esc( T.trainH ) + '</b><p>' + esc( T.trainText ) + '</p>' +
 			'<p class="qcwz-train-links"><a class="qcwz-btn is-small" href="' + esc( C.links.knowledge ) + '">' + esc( T.trainAdd ) + ' →</a>' +
 			( C.links.training ? '<a href="' + esc( C.links.training ) + '" target="_blank" rel="noopener">' + esc( T.trainHow ) + ' ↗<span class="screen-reader-text"> ' + esc( T.newTab ) + '</span></a>' : '' ) + '</p></div>' +
+			'<div class="qcwz-src qcwz-show"><b>' + esc( T.showH ) + '</b><button type="button" role="switch" aria-checked="' + ( S.visible ? 'true' : 'false' ) + '" class="qcwz-sw" data-visible="1" aria-label="' + esc( T.showH ) + '"></button></div>' +
+			'<p class="qcwz-help">' + esc( T.showHelp ) + '</p>' +
 			'<ul class="qcwz-next">' +
 			'<li>' + esc( T.customize ) + '<a href="' + esc( C.links.design ) + '">' + esc( T.open ) + ' →</a></li>' +
 			'<li>' + esc( T.setLimit ) + '<a href="' + esc( C.links.limits ) + '">' + esc( T.set ) + ' →</a></li>' +
@@ -204,7 +285,8 @@
 		var caret = focusSel && typeof active.selectionStart === 'number' ? active.selectionStart : null;
 		var adv = dialog.querySelector( '.qcwz-adv' );
 		var advOpen = adv ? adv.open : false;
-		dialog.innerHTML = '<div class="qcwz-m">' + ( 1 === S.step ? stepConnect() : 2 === S.step ? stepKnow() : stepReady() ) + '</div>';
+		var html = 'mode' === S.step ? stepConnect() : 'know' === S.step ? stepKnow() : 'tools' === S.step ? stepTools() : stepReady();
+		dialog.innerHTML = '<div class="qcwz-m">' + html + '</div>';
 		var adv2 = dialog.querySelector( '.qcwz-adv' );
 		if ( adv2 && advOpen ) {
 			adv2.open = true;
@@ -287,7 +369,7 @@
 			S.changed = true;
 			S.embeds = !! res.data.embeds;
 			S.keyState = 'ok';
-			S.step = 2;
+			S.step = 'know';
 			render();
 			focusFirst();
 			if ( ! S.about ) {
@@ -303,6 +385,45 @@
 					S.aboutLoading = false;
 					render( true );
 				} );
+			}
+		} ).catch( function () {
+			S.busy = false;
+			S.error = T.failed;
+			render();
+		} );
+	}
+
+	/* ---------- tools ---------- */
+
+	function saveTools() {
+		S.busy = true;
+		S.error = '';
+		render();
+		var on = S.tools.filter( function ( t ) {
+			return t.on;
+		} ).map( function ( t ) {
+			return t.id;
+		} );
+		post( 'tools', { on: on } ).then( function ( res ) {
+			S.busy = false;
+			if ( ! res || ! res.success ) {
+				S.error = message( res );
+				render();
+				return;
+			}
+			S.changed = true;
+			S.step = 'ready';
+			render();
+			focusFirst();
+			if ( 'read' === S.readPending ) {
+				S.readPending = false;
+				readSite();
+			} else if ( 'none' === S.readPending ) {
+				S.readPending = false;
+				setRead( 100, T.readNone );
+			} else if ( 'offgrid' === S.mode ) {
+				// Off-grid: the keyword index is read in the background (first install started it).
+				host( 'qcld_rag_core_sync', {} ).catch( function () {} );
 			}
 		} ).catch( function () {
 			S.busy = false;
@@ -329,14 +450,10 @@
 				render();
 				return;
 			}
-			S.step = 3;
+			S.step = 'tools';
+			S.readPending = chosen.length && S.embeds ? 'read' : 'none';
 			render();
 			focusFirst();
-			if ( ! chosen.length || ! S.embeds ) {
-				setRead( 100, T.readNone );
-				return;
-			}
-			readSite();
 		} ).catch( function () {
 			S.busy = false;
 			S.error = T.failed;
@@ -484,6 +601,19 @@
 			var reply = r && r.reply ? r.reply : r;
 			var text = reply && ( reply.text || plain( reply.html ) );
 			thinking.text = text || ( r && r.message ) || T.tryFailed;
+			if ( reply && reply.html && 'offgrid' === reply.source ) {
+				// The passage and its Read more link, as visitors see it; buttons are left out here.
+				var box = document.createElement( 'div' );
+				box.innerHTML = reply.html;
+				box.querySelectorAll( '.qcld-wpbot-choices, .qcld-wpbot-handoff, script, style' ).forEach( function ( n ) {
+					n.remove();
+				} );
+				box.querySelectorAll( 'a' ).forEach( function ( a ) {
+					a.setAttribute( 'target', '_blank' );
+					a.setAttribute( 'rel', 'noopener' );
+				} );
+				thinking.html = box.innerHTML;
+			}
 			render();
 			var input = dialog.querySelector( '.qcwz-ask input' );
 			if ( input ) {
@@ -499,8 +629,8 @@
 
 	function focusFirst() {
 		var el = dialog.querySelector( '.qcwz-body input:not([type=hidden]), .qcwz-body textarea, .qcwz-body button' );
-		if ( 1 === S.step ) {
-			el = dialog.querySelector( '.qcwz-card.is-on' ) || el;
+		if ( 'mode' === S.step ) {
+			el = dialog.querySelector( '.qcwz-mode.is-on' ) || el;
 		}
 		if ( el ) {
 			el.focus();
@@ -516,7 +646,7 @@
 			root.appendChild( dialog );
 			bind();
 		}
-		S.step = 1;
+		S.step = 'mode';
 		S.key = '';
 		S.error = '';
 		S.keyState = meta().mask ? 'saved' : '';
@@ -581,23 +711,81 @@
 				}
 				return;
 			}
+			var mode = e.target.closest( '[data-mode]' );
+			if ( mode ) {
+				S.mode = mode.getAttribute( 'data-mode' );
+				S.error = '';
+				render();
+				var chosen = dialog.querySelector( '.qcwz-mode.is-on' );
+				if ( chosen ) {
+					chosen.focus();
+				}
+				return;
+			}
+			var tool = e.target.closest( '[data-tool]' );
+			if ( tool ) {
+				var t = S.tools[ +tool.getAttribute( 'data-tool' ) ];
+				t.on = ! t.on;
+				tool.setAttribute( 'aria-checked', t.on ? 'true' : 'false' );
+				return;
+			}
+			var vis = e.target.closest( '[data-visible]' );
+			if ( vis ) {
+				S.visible = ! S.visible;
+				vis.setAttribute( 'aria-checked', S.visible ? 'true' : 'false' );
+				post( 'visible', { visible: S.visible ? '1' : '0' } ).catch( function () {} );
+				return;
+			}
+			var go = e.target.closest( '[data-do="go-connect"]' );
+			if ( go ) {
+				e.preventDefault();
+				S.mode = 'ai';
+				S.step = 'mode';
+				render();
+				focusFirst();
+				return;
+			}
 			var act = e.target.closest( 'button[data-do]' );
 			if ( ! act || act.disabled ) {
 				return;
 			}
 			var what = act.getAttribute( 'data-do' );
-			if ( 'close' === what || 'done' === what ) {
+			if ( 'close' === what ) {
 				close();
+			} else if ( 'done' === what ) {
+				post( 'finish', {} ).catch( function () {} ).then( close );
 			} else if ( 'later' === what ) {
 				post( 'later', {} ).catch( function () {} );
 				close();
 			} else if ( 'connect' === what ) {
 				connect();
 			} else if ( 'back' === what ) {
-				S.step = 1;
+				var steps = flow();
+				S.step = steps[ Math.max( 0, steps.indexOf( S.step ) - 1 ) ];
 				S.error = '';
 				render();
 				focusFirst();
+			} else if ( 'offgrid' === what ) {
+				S.busy = true;
+				render();
+				post( 'mode', { mode: 'offgrid' } ).then( function ( res ) {
+					S.busy = false;
+					if ( ! res || ! res.success ) {
+						S.error = message( res );
+						render();
+						return;
+					}
+					S.changed = true;
+					S.step = 'tools';
+					render();
+					focusFirst();
+				} ).catch( function () {
+					S.busy = false;
+					S.error = T.failed;
+					render();
+				} );
+			} else if ( 'tools' === what ) {
+				saveTools();
 			} else if ( 'train' === what ) {
 				train();
 			}
@@ -627,6 +815,12 @@
 		} );
 		// Arrow keys move between the provider cards (a radio group).
 		dialog.addEventListener( 'keydown', function ( e ) {
+			var modeCard = e.target.closest && e.target.closest( '[data-mode]' );
+			if ( modeCard && [ 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp' ].indexOf( e.key ) !== -1 ) {
+				e.preventDefault();
+				dialog.querySelector( '[data-mode="' + ( 'offgrid' === modeCard.getAttribute( 'data-mode' ) ? 'ai' : 'offgrid' ) + '"]' ).click();
+				return;
+			}
 			var card = e.target.closest && e.target.closest( '[data-provider]' );
 			if ( ! card || [ 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp' ].indexOf( e.key ) === -1 ) {
 				return;
@@ -646,5 +840,9 @@
 	} );
 	if ( C.autoOpen ) {
 		open();
+		// Opened by ?wpbot-wizard (after activation, "Connect AI →"): a reload must not open it again.
+		if ( window.history && window.history.replaceState && /[?&]wpbot-wizard=/.test( window.location.search ) ) {
+			window.history.replaceState( null, '', window.location.href.replace( /([?&])wpbot-wizard=[^&#]*&?/, '$1' ).replace( /[?&](#|$)/, '$1' ) );
+		}
 	}
 }() );

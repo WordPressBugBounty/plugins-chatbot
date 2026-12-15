@@ -67,6 +67,19 @@ final class Legacy_Shims {
 		if ( ! self::guard() ) {
 			return;
 		}
+		$typed = '' !== self::post_text( 'question' ) ? self::post_text( 'question' ) : self::post_text( 'keyword' );
+		/**
+		 * An answer to the typed words before the product search (the module's comparison: "compare
+		 * A and B"). Null to search as usual; else the keys the widget reads (html, product_num, per_page).
+		 *
+		 * @param array|null $answer Answer.
+		 * @param string     $typed  The visitor's words.
+		 */
+		$early = apply_filters( 'qcld_wpbot_chat/store_keyword_answer', null, $typed );
+		if ( is_array( $early ) && isset( $early['html'] ) ) {
+			self::json( $early );
+			return;
+		}
 		// A question that only mentions a product goes to the AI: "no products" lets the chat give the
 		// usual answer (Search_Intent).
 		if ( Search_Intent::skips( self::post_text( 'question' ), Search_Intent::ai_on() ) ) {

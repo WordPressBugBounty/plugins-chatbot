@@ -248,6 +248,10 @@
 			if ( 'holo' === state.design ) {
 				html += group( T.holo, seg( 'holo.header', T.holoHeader ) + seg( 'holo.replies', T.holoReplies ) + seg( 'holo.send', T.holoSend ) );
 			}
+			if ( 'still' === state.design ) {
+				// Still Water's glass (owner, 11 December 2026).
+				html += group( T.still, seg( 'still.glass', T.stillGlass ) + '<p class="qcwd-help">' + esc( T.stillHelp ) + '</p>' );
+			}
 			return html;
 		},
 		layout: function () {

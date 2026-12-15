@@ -197,6 +197,57 @@ final class Ajax_Shims {
 				)
 			);
 		}
+		// Off-grid mode: the knowledge base answers by itself, before the page search (round 1 order:
+		// Simple Text Responses → FAQ → knowledge base → site search → "Did you mean…?" → contacts).
+		$offgrid = \QuantumCloud\Chatbot\Offgrid\Mode::is_on();
+		$kb_args = array(
+			'language' => self::post( 'language' ),
+			'labels'   => \QuantumCloud\Chatbot\Knowledge\Visitor_Labels::for_message( \QuantumCloud\Chatbot\Conversation\Message::from_array( array( 'text' => self::post( 'keyword' ) ) ) ),
+		);
+		if ( $offgrid ) {
+			// Round 2: an AI Action runs as a guided form (the classic widget sends no session here:
+			// the runner keeps its place in a cookie).
+			$run = \QuantumCloud\Chatbot\Offgrid\Action_Runner::handle(
+				\QuantumCloud\Chatbot\Conversation\Message::from_array(
+					array(
+						'text'       => self::post( 'keyword' ),
+						'session_id' => self::post( 'session_id' ),
+						'language'   => self::post( 'language' ),
+					)
+				)
+			);
+			if ( null !== $run ) {
+				self::json(
+					array(
+						'status' => 'success',
+						'intro'  => false,
+						'html'   => $run['html'],
+					)
+				);
+			}
+			$fact = \QuantumCloud\Chatbot\Offgrid\Business_Facts::answer( self::post( 'keyword' ) );
+			if ( $fact ) {
+				\QuantumCloud\Chatbot\Offgrid\Stats::record( 'answered' );
+				self::json(
+					array(
+						'status' => 'success',
+						'intro'  => false,
+						'html'   => $fact['html'] . self::next_html( (string) $fact['html'] ),
+					)
+				);
+			}
+			$kb_args['results'] = \QuantumCloud\Chatbot\Offgrid\Answers::knowledge( self::post( 'keyword' ), $kb_args );
+			$passage            = \QuantumCloud\Chatbot\Offgrid\Answers::passage( self::post( 'keyword' ), $kb_args );
+			if ( $passage ) {
+				self::json(
+					array(
+						'status' => 'success',
+						'intro'  => false,
+						'html'   => $passage['html'] . self::next_html( (string) $passage['html'] ),
+					)
+				);
+			}
+		}//end if
 		/**
 		 * Whether the legacy wpbo_search_site handler answers (default: Extended Search is on and no
 		 * module handles it yet).
@@ -209,6 +260,23 @@ final class Ajax_Shims {
 		}
 		$step   = new Search_Step();
 		$result = $step->search( self::post( 'keyword' ), 1, self::post( 'language' ) );
+		if ( 'success' !== $result['status'] && $offgrid ) {
+			// Off-grid: never a dead end. "Did you mean…?" and the contact options; the question is
+			// logged here because the widget then shows this answer instead of its no-result text.
+			Fallback_Step::log( self::post( 'keyword' ) );
+			/** This action is documented in src/Conversation/Steps/Ai_Step.php */
+			do_action( 'qcld_wpbot_chat/knowledge_gap', self::post( 'keyword' ), 'search', null );
+			self::json(
+				array(
+					'status' => 'success',
+					'intro'  => false,
+					'html'   => \QuantumCloud\Chatbot\Offgrid\Answers::fallback_html( self::post( 'keyword' ), $kb_args ),
+				)
+			);
+		}
+		if ( 'success' === $result['status'] && $offgrid ) {
+			\QuantumCloud\Chatbot\Offgrid\Stats::record( 'search' );
+		}
 		if ( 'success' !== $result['status'] ) {
 			// The widget logs the miss next (wpbo_failed_response): it is then a Site Search gap.
 			self::remember_search_miss( self::post( 'keyword' ) );

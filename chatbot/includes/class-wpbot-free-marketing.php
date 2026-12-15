@@ -45,7 +45,10 @@ if ( version_compare( PHP_VERSION, '7.4', '<' ) || ! file_exists( __DIR__ . '/wp
 
 // The loaders inside pick the newest bundled copy of each module.
 require_once __DIR__ . '/wpbot-core/wpbot-core.php';
-require_once __DIR__ . '/ai-marketing/ai-marketing.php';
+// Features page switch (Off-grid round 1): switched off, the module is not loaded; WPBot Core still is.
+if ( ! function_exists( 'qcld_wpbot_free_module_on' ) || qcld_wpbot_free_module_on( 'ai-marketing' ) ) {
+	require_once __DIR__ . '/ai-marketing/ai-marketing.php';
+}
 
 if ( ! function_exists( 'qcld_wpbot_free_core_register' ) ) {
 	/**

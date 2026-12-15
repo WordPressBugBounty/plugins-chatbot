@@ -244,12 +244,15 @@ final class Context_Controller extends Rest_Controller {
 			'saved'      => is_array( $state['summary'] ),
 			'sources'    => Context_Sources::all( $state ),
 			'ai'         => array(
-				'module'   => $module,
-				'label'    => '' !== $module && isset( $labels[ $module ]['label'] ) ? (string) $labels[ $module ]['label'] : '',
-				'ready'    => is_array( $ready ) && ! empty( $ready['ready'] ),
-				'message'  => is_array( $ready ) && empty( $ready['ready'] ) ? (string) $ready['message'] : '',
-				'url'      => is_array( $ready ) && ! empty( $ready['url'] ) ? (string) $ready['url'] : '',
-				'estimate' => '' !== $module ? Context::estimate( $module ) : 0.0,
+				'module'       => $module,
+				'label'        => '' !== $module && isset( $labels[ $module ]['label'] ) ? (string) $labels[ $module ]['label'] : '',
+				'ready'        => is_array( $ready ) && ! empty( $ready['ready'] ),
+				'message'      => is_array( $ready ) && empty( $ready['ready'] ) ? (string) $ready['message'] : '',
+				'url'          => is_array( $ready ) && ! empty( $ready['url'] ) ? (string) $ready['url'] : '',
+				// Off-grid mode: "offgrid" with "Connect AI →" (a quiet note on the screen).
+				'status'       => is_array( $ready ) && isset( $ready['status'] ) ? (string) $ready['status'] : '',
+				'action_label' => is_array( $ready ) && isset( $ready['action_label'] ) ? (string) $ready['action_label'] : '',
+				'estimate'     => '' !== $module ? Context::estimate( $module ) : 0.0,
 			),
 			'documents'  => array(
 				'items'     => Context_Documents::all(),

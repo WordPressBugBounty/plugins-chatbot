@@ -8,8 +8,8 @@
  * WoowBot name, logo, colour and woowbot.pro links. The chat window is never branded: shoppers
  * never see WPBot, WoowBot, Pro or edition wording.
  *
- * WPBot Free's logo is the chatbot module's copy (includes/chatbot/assets/img/wpbot-logo.webp)
- * instead of the larger GIF WPBot Pro uses; without the module it falls back to images/chatbot.png.
+ * WPBot Free's logo is images/wpbot-logo.webp (before module 0.88.3, the chatbot module's copy)
+ * instead of the larger GIF WPBot Pro uses; without either it falls back to images/chatbot.png.
  *
  * @package Chatbot
  */
@@ -119,6 +119,9 @@ if ( ! function_exists( 'qcld_wpbot_brand_logo_url' ) ) {
 		$main = defined( 'QCLD_WPBOT_FREE_FILE' ) ? QCLD_WPBOT_FREE_FILE : dirname( __DIR__ ) . '/qcld-wpwbot.php';
 		if ( 'woowbot' === qcld_wpbot_brand() && file_exists( dirname( __DIR__ ) . '/woowbot/images/woowbot-logo.png' ) ) {
 			$url = plugins_url( 'woowbot/images/woowbot-logo.png', $main );
+		} elseif ( file_exists( dirname( __DIR__ ) . '/images/wpbot-logo.webp' ) ) {
+			// The host's own copy: the chatbot module dropped its copy when the chat button moved to the SVG mark (module 0.88.3).
+			$url = plugins_url( 'images/wpbot-logo.webp', $main );
 		} elseif ( file_exists( dirname( __DIR__ ) . '/includes/chatbot/assets/img/wpbot-logo.webp' ) ) {
 			$url = plugins_url( 'includes/chatbot/assets/img/wpbot-logo.webp', $main );
 		} else {
@@ -234,6 +237,7 @@ if ( ! function_exists( 'qcld_wpbot_woowbot_scope_hook' ) ) {
 			'SEO & AI Search' => '',
 			'AI Marketing'    => '',
 			'AI Outreach'     => '',
+			'Email and Outreach' => '',
 			'Social posts'    => '',
 		);
 	}
@@ -247,6 +251,7 @@ if ( ! function_exists( 'qcld_wpbot_woowbot_scope_hook' ) ) {
 		return array(
 			' Each answer tags the lead in AI Marketing.' => ' Each answer tags the lead.',
 			' Each answer tags the lead in AI Outreach.' => ' Each answer tags the lead.',
+			' Each answer tags the lead in Email and Outreach.' => ' Each answer tags the lead.',
 			'Your other AI features (writing, SEO, social and more) use' => 'Your other AI features use',
 		);
 	}

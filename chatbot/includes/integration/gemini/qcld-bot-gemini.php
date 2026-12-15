@@ -69,7 +69,10 @@ if(!class_exists('qcld_wpgemini_addons')){
                 add_action('admin_enqueue_scripts', array($this, 'qcld_wb_chatbot_admin_scripts'));
             }
             //add_action('wp_enqueue_scripts', array($this, 'qcld_wb_chatbot_gemini_scripts'));
-            add_action('admin_enqueue_scripts', array($this, 'qcld_wb_chatbot_gemini_admin_scripts'));
+            // AI / Settings only, as in WPBot Pro (owner, 14 December 2026: no WPBot files on other admin screens).
+            if ( is_admin() && ! empty( $_GET['page'] ) && in_array( $_GET['page'], array( 'openai-panel_dashboard', 'openai-panel_file', 'wpbot_openAi', 'openai-panel_help' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Which page only.
+                add_action('admin_enqueue_scripts', array($this, 'qcld_wb_chatbot_gemini_admin_scripts'));
+            }
         }
 
 

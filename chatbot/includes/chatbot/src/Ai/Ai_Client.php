@@ -122,8 +122,11 @@ final class Ai_Client {
 			}
 		}//end if
 
-		if ( self::tools_ready( $provider, (string) $settings['model'], $args ) ) {
+		// The tool loop (WPBot Core Tool_Calls) sends text only: a question with a picture or PDF is
+		// answered without tools, so the model sees it (owner, 12 December 2026).
+		if ( empty( $request->images ) && self::tools_ready( $provider, (string) $settings['model'], $args ) ) {
 			$result = self::reply_with_tools( $provider, $settings, $request, $args, $on_text );
+			self::health( $provider, $result );
 			if ( ! is_wp_error( $result ) ) {
 				if ( '' !== $cache_key && empty( $result['tool_runs'] ) && empty( $result['truncated'] ) && '' !== (string) $result['text'] ) {
 					// No tool was called, so the answer depends on the question and context only.
@@ -147,13 +150,15 @@ final class Ai_Client {
 		$stream = is_callable( $on_text ) && $settings['stream'];
 
 		$response = self::call( $client, $provider, $settings, $request, $stream ? $on_text : null );
+		self::health( $provider, $response );
 		if ( is_wp_error( $response ) ) {
 			// Failover (Pro, WPBot Core filter qcld_wpbot_core/fallback_provider): one try with another provider.
 			$other    = self::fallback_provider( $provider, $response, $feature );
 			$fallback = '' !== $other ? Provider_Settings::get( $other ) : null;
 			if ( null !== $fallback ) {
-				$failed   = $response;
-				$retry    = self::call( $client, $other, $fallback, self::with_images( self::request( $fallback, (string) $question, $args ), $other, (string) $fallback['model'], $args ), is_callable( $on_text ) && $fallback['stream'] ? $on_text : null );
+				$failed = $response;
+				$retry  = self::call( $client, $other, $fallback, self::with_images( self::request( $fallback, (string) $question, $args ), $other, (string) $fallback['model'], $args ), is_callable( $on_text ) && $fallback['stream'] ? $on_text : null );
+				self::health( $other, $retry );
 				$response = is_wp_error( $retry ) ? $failed : $retry;
 				if ( ! is_wp_error( $retry ) ) {
 					/** This action is documented in src/Conversation/Steps/Ai_Step.php */
@@ -186,6 +191,30 @@ final class Ai_Client {
 			'cost'        => $usage['cost'],
 			'price_known' => $usage['price_known'],
 		);
+	}
+
+	/**
+	 * Tell WPBot Core's key status how a provider call went, so the owner sees a notice and gets an
+	 * email when the main or backup key stops working (WPBot Core Notifications\Key_Alerts), and the
+	 * all-clear when it works again. Only provider errors with a cause the owner must fix count.
+	 *
+	 * @param string          $provider Provider id.
+	 * @param mixed|\WP_Error $result   The call's result.
+	 * @return void
+	 */
+	private static function health( $provider, $result ) {
+		$health = '\QuantumCloud\WPBotCore\AI\Key_Health';
+		if ( ! class_exists( $health ) || '' === (string) $provider ) {
+			return;
+		}
+		if ( is_wp_error( $result ) ) {
+			$data = (array) $result->get_error_data();
+			if ( ! empty( $data['cause'] ) ) {
+				$health::record_failure( 'chatbot', (string) $provider, (string) $data['cause'] );
+			}
+			return;
+		}
+		$health::record_success( 'chatbot', (string) $provider );
 	}
 
 	/**
@@ -488,8 +517,8 @@ final class Ai_Client {
 	}
 
 	/**
-	 * The pictures and documents a model reads: images when the model reads images, PDFs when the
-	 * provider also reads PDFs; other types are left out.
+	 * The pictures and documents a model reads: images when it is a chat model of a provider whose API
+	 * takes pictures, PDFs when the provider also reads PDFs; other types are left out.
 	 *
 	 * @param string  $provider Provider id.
 	 * @param string  $model    Model id.
@@ -501,11 +530,21 @@ final class Ai_Client {
 		if ( ! class_exists( $providers ) || ! method_exists( $providers, 'model_info' ) ) {
 			return array();
 		}
-		$info  = (array) $providers::model_info( $provider, $model );
-		$sees  = ! empty( $info['image'] );
-		$pdf   = $sees && method_exists( $providers, 'reads_pdf' ) && $providers::reads_pdf( $provider );
-		$types = array( 'image/png', 'image/jpeg', 'image/webp', 'image/gif' );
-		$keep  = array();
+		$info = (array) $providers::model_info( $provider, $model );
+		// The catalogue's "image" means the model MAKES pictures (GPT Image), not that it reads them:
+		// that reading sent pictures only to picture makers, so no chat model ever saw one (owner, 12
+		// December 2026). A chat model reads pictures when its provider's API takes them.
+		$writes = isset( $info['text'] ) ? ! empty( $info['text'] ) : empty( $info['image'] );
+		/**
+		 * Providers whose chat models read pictures sent with a question.
+		 *
+		 * @param string[] $ids Provider ids.
+		 */
+		$reading = (array) apply_filters( 'qcld_wpbot_chat/providers_reading_images', array( 'openai', 'claude', 'gemini', 'openrouter', 'mistral', 'grok' ) );
+		$sees    = $writes && in_array( (string) $provider, $reading, true );
+		$pdf     = $sees && method_exists( $providers, 'reads_pdf' ) && $providers::reads_pdf( $provider );
+		$types   = array( 'image/png', 'image/jpeg', 'image/webp', 'image/gif' );
+		$keep    = array();
 		foreach ( $images as $image ) {
 			$mime = is_array( $image ) && isset( $image['mime'] ) ? strtolower( (string) $image['mime'] ) : '';
 			if ( ( $sees && in_array( $mime, $types, true ) ) || ( $pdf && 'application/pdf' === $mime ) ) {

@@ -113,7 +113,16 @@ final class Store_Settings_Section {
 		echo '<tr><th scope="row">' . esc_html__( 'Chat shopping', 'chatbot' ) . '</th><td><label><input type="checkbox" name="' . esc_attr( self::SHOPPING ) . '" value="1"' . checked( self::shopping_on(), true, false ) . '> ' . esc_html__( 'Product search, product cards, the cart summary and checkout links in the chat', 'chatbot' ) . '</label></td></tr>';
 		echo '<tr><th scope="row">' . esc_html__( 'Hide', 'chatbot' ) . '</th><td><label><input type="checkbox" name="wp_chatbot_exclude_stock_out_product" value="1"' . checked( Store_Settings::hide_out_of_stock(), true, false ) . '> ' . esc_html__( 'Out-of-stock products', 'chatbot' ) . '</label></td></tr>';
 		echo '<tr><th scope="row"><label for="qcld-shopping-ppp">' . esc_html__( 'Products per list', 'chatbot' ) . '</label></th><td><input id="qcld-shopping-ppp" type="number" min="1" max="50" class="small-text" name="qlcd_wp_chatbot_ppp" value="' . esc_attr( (string) Store_Settings::list_per_page() ) . '"><p class="description">' . esc_html__( 'Categories, featured and sale lists.', 'chatbot' ) . '</p></td></tr>';
-		echo '</table></div></section>';
+		echo Chat_Hidden::settings_row(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in settings_row().
+		if ( Growth\Growth::running() ) {
+			// Bought together, back-in-stock alerts and comparison (0.89.0).
+			echo Growth\Growth_Admin::switch_rows(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in switch_rows().
+		}
+		echo '</table>';
+		if ( Growth\Growth::running() ) {
+			echo Growth\Growth_Admin::status_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in status_html().
+		}
+		echo '</div></section>';
 	}
 
 	/**
@@ -143,6 +152,9 @@ final class Store_Settings_Section {
 		update_option( 'wp_chatbot_exclude_stock_out_product', empty( $post['wp_chatbot_exclude_stock_out_product'] ) ? '' : 1 );
 		if ( isset( $post['qlcd_wp_chatbot_ppp'] ) && is_numeric( $post['qlcd_wp_chatbot_ppp'] ) ) {
 			update_option( 'qlcd_wp_chatbot_ppp', max( 1, min( 50, (int) $post['qlcd_wp_chatbot_ppp'] ) ) );
+		}
+		if ( Growth\Growth::running() ) {
+			Growth\Growth_Settings::save_form( $post );
 		}
 	}
 }

@@ -50,6 +50,12 @@ if ( ! function_exists( 'qcld_wpbot_user_data_in_use' ) ) {
 	 * @return bool
 	 */
 	function qcld_wpbot_user_data_in_use() {
+		// Worked out once per request: the tabs ask several times on one page (owner, 14 December 2026).
+		static $known = null;
+		if ( null !== $known ) {
+			/** This filter is documented below. */
+			return (bool) apply_filters( 'qcld_wpbot_user_data_tab', $known );
+		}
 		$skipped = false;
 		foreach ( array( 'skip_wp_greetings', 'skip_wp_greetings_donot_show_menu', 'skip_wp_greetings_trigger_intent' ) as $option ) {
 			if ( '1' === (string) get_option( $option ) ) {
@@ -66,6 +72,7 @@ if ( ! function_exists( 'qcld_wpbot_user_data_in_use' ) ) {
 				$in_use = (bool) $wpdb->get_var( "SELECT 1 FROM {$table} LIMIT 1" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The plugin's own table name.
 			}
 		}
+		$known = $in_use;
 		/** Whether the User Data tab is shown (same filter as WPBot Pro). */
 		return (bool) apply_filters( 'qcld_wpbot_user_data_tab', $in_use );
 	}

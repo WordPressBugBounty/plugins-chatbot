@@ -23,6 +23,12 @@ defined( 'ABSPATH' ) || exit;
 final class Ai_Forms {
 
 	/**
+	 * While a form runs and the visitor asks something of their own (wpbot.pro chat review, 13
+	 * December 2026: three questions during the quiz got a thin answer and the quiz's question again).
+	 */
+	const OWN_QUESTION = 'When the user\'s message is a question or request of its own instead of an answer (in any language), first answer it fully, as you would outside the form, with the relevant links from the VERIFIED KNOWLEDGE (give an example when they ask for one); then you may ask your last question again once, briefly, at the end.';
+
+	/**
 	 * Most fields saved from one form.
 	 */
 	const MAX_FIELDS = 30;
@@ -124,9 +130,9 @@ final class Ai_Forms {
 			. 'Once all information is collected, output a final JSON block wrapped exactly in these delimiters, and nothing after it: '
 			. '__AI_FORM_DATA__{ "form_title": "<Form Title>", "data": { "Question 1": "Answer 1" } }__AI_FORM_DATA_END__';
 		if ( null !== $active ) {
-			$text .= "\n\nThe form \"" . sanitize_text_field( (string) $active['title'] ) . "\" is being filled in now: the user's message answers your last question. Ask only this form's questions. Never repeat a question already answered; ask the next missing one, or output the final block when all are answered.";
+			$text .= "\n\nThe form \"" . sanitize_text_field( (string) $active['title'] ) . "\" is being filled in now: the user's message usually answers your last question. Ask only this form's questions. Never repeat a question already answered; ask the next missing one, or output the final block when all are answered. " . self::OWN_QUESTION;
 		} elseif ( $in_progress ) {
-			$text .= "\n\nA form is being filled in now: the user's message answers your last question. Never repeat a question already answered; ask the next missing one, or output the final block when all are answered.";
+			$text .= "\n\nA form is being filled in now: the user's message usually answers your last question. Never repeat a question already answered; ask the next missing one, or output the final block when all are answered. " . self::OWN_QUESTION;
 		} else {
 			// Website session review, 8 December 2026 (session 45506): a form's questions leaked into a normal answer.
 			$text .= "\n\n" . \QuantumCloud\Chatbot\Actions\Actions::NOT_STARTED;

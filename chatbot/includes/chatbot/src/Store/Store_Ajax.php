@@ -170,12 +170,15 @@ final class Store_Ajax {
 			if ( $product->is_type( 'variable' ) ) {
 				$variations = self::variations( $product );
 				$options    = self::options_html( $product, $variations );
-				$button     = '<button type="button" id="wp-chatbot-variation-add-to-cart" class="wpbot-pp-add" data-type="variable" wp-chatbot-product-id="' . esc_attr( (string) $product_id ) . '" variation_id="" disabled>' . esc_html( $add_label ) . '</button>';
-				$button    .= '<input type="hidden" id="wp-chatbot-variation-data" data-product-variation="' . esc_attr( (string) wp_json_encode( $variations ) ) . '" />';
+				// No legacy id: WPBot Free's widget scripts post their own add to cart for
+				// #wp-chatbot-variation-add-to-cart, which added the product twice.
+				$button  = '<button type="button" class="wpbot-pp-add" data-type="variable" wp-chatbot-product-id="' . esc_attr( (string) $product_id ) . '" variation_id="" disabled>' . esc_html( $add_label ) . '</button>';
+				$button .= '<input type="hidden" id="wp-chatbot-variation-data" data-product-variation="' . esc_attr( (string) wp_json_encode( $variations ) ) . '" />';
 			} elseif ( $product->is_type( 'external' ) ) {
 				$button = self::page_button( $product->get_product_url(), $product->get_button_text(), true );
 			} elseif ( $product->is_type( 'simple' ) ) {
-				$button = '<button type="button" id="wp-chatbot-add-cart-button" class="wpbot-pp-add" data-type="simple" wp-chatbot-product-id="' . esc_attr( (string) $product_id ) . '">' . esc_html( $add_label ) . '</button>';
+				// No legacy id: WPBot Free's widget posts its own add to cart for #wp-chatbot-add-cart-button.
+				$button = '<button type="button" class="wpbot-pp-add" data-type="simple" wp-chatbot-product-id="' . esc_attr( (string) $product_id ) . '">' . esc_html( $add_label ) . '</button>';
 			} else {
 				// Grouped and other types are chosen on the product page.
 				$button = self::page_button( $product->get_permalink(), $product->add_to_cart_text() );
@@ -210,6 +213,14 @@ final class Store_Ajax {
 			'variation'     => $options,
 			'type'          => $product->get_type(),
 			'add_label'     => $add_label,
+			/**
+			 * HTML under the product in the panel (back-in-stock offer, "Goes well with it"). Escaped by
+			 * its source; the panel's script sanitizes it again.
+			 *
+			 * @param string $html       HTML.
+			 * @param int    $product_id Product id.
+			 */
+			'extras'        => (string) apply_filters( 'qcld_wpbot_chat/store_product_details_extras', '', $product_id ),
 			'money'         => array(
 				'symbol'   => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
 				'format'   => html_entity_decode( get_woocommerce_price_format(), ENT_QUOTES, 'UTF-8' ),
@@ -273,17 +284,18 @@ final class Store_Ajax {
 			foreach ( $variation->get_variation_attributes() as $key => $value ) {
 				$data[ $key ] = array( (string) $value );
 			}
-			if ( $variation->is_on_sale() ) {
-				$data['_sale_price'] = array( (string) $variation->get_sale_price() );
-			}
-			$out[] = array(
+			// Both prices, always: WPBot Free's widget script reads _sale_price[0] and _regular_price[0]
+			// on every option change and threw without them, which stopped the panel's own handler.
+			$data['_regular_price'] = array( (string) $variation->get_regular_price() );
+			$data['_sale_price']    = array( $variation->is_on_sale() ? (string) $variation->get_sale_price() : '' );
+			$out[]                  = array(
 				'variation_id'    => $variation->get_id(),
 				'variation_data'  => $data,
 				'variation_price' => wp_kses_post( $variation->get_price_html() ),
 				'display_price'   => (float) wc_get_price_to_display( $variation ),
 				'in_stock'        => $variation->is_in_stock() && $variation->is_purchasable(),
 			);
-		}
+		}//end foreach
 		return $out;
 	}
 

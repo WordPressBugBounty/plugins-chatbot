@@ -34,6 +34,11 @@ final class AI_Service {
 		$module  = sanitize_key( $module );
 		$feature = sanitize_key( $feature );
 
+		// Off-grid mode: no AI calls. A key test from AI settings is setup, not an answer.
+		if ( empty( $args['key_test'] ) && Offgrid::blocks() ) {
+			return Offgrid::error();
+		}
+
 		$allowed = \QuantumCloud\WPBotCore\Spend\Spend::allow( $module, $feature, isset( $args['estimate'] ) ? (float) $args['estimate'] : 0.0 );
 		if ( is_wp_error( $allowed ) ) {
 			return $allowed;

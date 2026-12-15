@@ -483,11 +483,32 @@ final class Lead_Capture {
 				'answer'       => in_array( (string) $answer, self::answers( (string) $settings['exit_answers'] ), true ) ? (string) $answer : '',
 			)
 		);
-		return array(
+		$out = array(
 			'ok'     => true,
 			'status' => $status,
 			'email'  => $check['email'],
 		);
+		/**
+		 * A visitor left their details in the chat (Business_Hours: while closed it becomes an offline
+		 * message with a reference, which WPBot Pro's Support Tickets add-on turns into a ticket).
+		 *
+		 * @param array $data name, email, message, url, source.
+		 */
+		do_action(
+			'qcld_wpbot_chat/contact_message',
+			array(
+				'name'    => (string) $name,
+				'email'   => (string) $check['email'],
+				'message' => (string) $answer,
+				'url'     => (string) $url,
+				'source'  => (string) $source,
+			)
+		);
+		$reply = (string) apply_filters( 'qcld_wpbot_chat/contact_message_reply', '' );
+		if ( '' !== $reply ) {
+			$out['note'] = wp_kses_post( $reply );
+		}
+		return $out;
 	}
 
 	/**

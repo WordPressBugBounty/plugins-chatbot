@@ -1,0 +1,108 @@
+/*
+ * WooCommerce chat features in the chat window (wpbot-chatbot 0.89.0): suggestion, back-in-stock and
+ * comparison cards, the product panel's extras and the Compare button on product tiles. Loaded with
+ * the chat window's assets (after the first touch). Selectors sit in :where() so the window designs
+ * and WPBot Pro's store chat styles win; colours come from the window's --qcw-* tokens.
+ */
+:where(.qcld-store-card) {
+	margin: 4px 0;
+	font-size: 13px;
+	line-height: 1.45;
+}
+:where(.qcld-store-card) p { margin: 0 0 6px; }
+:where(.qcld-store-card .qcld-store-title, .qcld-store-growth-panel-related .qcld-store-title) { font-weight: 600; margin: 0 0 6px; }
+:where(.qcld-store-actions) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+:where(.qcld-store-btn, .qcld-store-card .qcld-store-tile-btn, .qcld-store-compare-pick) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-height: 30px;
+	padding: 5px 12px;
+	border: 1px solid var(--qcw-accent, #1f7a5a);
+	border-radius: 999px;
+	background: var(--qcw-accent, #1f7a5a);
+	color: var(--qcw-accent-fg, #fff);
+	font: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.2;
+	cursor: pointer;
+	text-decoration: none;
+}
+:where(.qcld-store-btn--light, .qcld-store-compare-pick) { background: transparent; color: var(--qcw-accent, #1f7a5a); }
+:where(.qcld-store-btn, .qcld-store-tile-btn, .qcld-store-compare-pick):focus-visible { outline: 2px solid var(--qcw-accent, #1f7a5a); outline-offset: 2px; }
+:where(.qcld-store-btn, .qcld-store-tile-btn)[disabled] { opacity: 0.55; cursor: default; }
+:where(.qcld-store-tile-btn.is-added) { background: transparent; color: var(--qcw-accent, #1f7a5a); }
+
+/* Suggestions */
+:where(.qcld-store-growth-list) { list-style: none; margin: 0; padding: 0; }
+:where(.qcld-store-growth-item) {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 0;
+	border-bottom: 1px solid var(--qcw-border, rgba(0, 0, 0, 0.12));
+}
+:where(.qcld-store-growth-item:last-child) { border-bottom: 0; }
+:where(.qcld-store-growth-item img) { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: 0 0 44px; }
+:where(.qcld-store-growth-info) { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+:where(.qcld-store-growth-info a) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
+:where(.qcld-store-growth-price) { font-size: 12px; opacity: 0.8; }
+:where(.qcld-store-growth-item .qcld-store-tile-btn, .qcld-store-growth-item .qcld-store-btn) { flex: 0 0 auto; }
+
+/* Back in stock */
+:where(.qcld-store-field) { display: block; margin: 0 0 6px; }
+:where(.qcld-store-field > span) { display: block; font-size: 12px; margin-bottom: 2px; }
+:where(.qcld-store-growth-stock input[type="email"]) {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 34px;
+	padding: 6px 8px;
+	border: 1px solid var(--qcw-border, rgba(0, 0, 0, 0.2));
+	border-radius: 8px;
+	background: var(--qcw-bg, #fff);
+	color: var(--qcw-fg, #1d2327);
+	font: inherit;
+}
+:where(.qcld-store-check) { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; margin: 4px 0; }
+:where(.qcld-store-check input) { margin-top: 2px; }
+:where(.qcld-growth-msg) { font-size: 12px; color: #b32d2e; margin: 4px 0 0; }
+
+/* Comparison */
+:where(.qcld-store-compare-wrap) { max-width: 100%; overflow-x: auto; }
+:where(.qcld-store-compare) { width: 100%; border-collapse: collapse; font-size: 12px; }
+:where(.qcld-store-compare th, .qcld-store-compare td) {
+	padding: 5px 6px;
+	border-bottom: 1px solid var(--qcw-border, rgba(0, 0, 0, 0.12));
+	text-align: left;
+	vertical-align: top;
+}
+:where(.qcld-store-compare thead th) { font-weight: 600; }
+:where(.qcld-store-compare thead th a) { color: inherit; }
+:where(.qcld-store-compare tbody th) { font-weight: 600; white-space: nowrap; opacity: 0.85; }
+:where(.qcld-store-compare tr.is-different td) { background: color-mix(in srgb, var(--qcw-accent, #1f7a5a) 8%, transparent); }
+:where(.qcld-store-compare-buy td, .qcld-store-compare-buy th) { border-bottom: 0; }
+
+/* Compare on product tiles: an inline display:none hides the button wherever this file is not loaded. */
+.qcld-store-compare-pick { display: inline-flex !important; }
+.wp-chatbot-product .qcld-store-compare-pick { display: flex !important; }
+/* Above the tile's hover overlay (the classic templates' .wp-chatbot-product-summary, z-index 999). */
+.wp-chatbot-product .qcld-store-compare-pick { position: relative; z-index: 1000; }
+:where(.wp-chatbot-product .qcld-store-compare-pick) { box-sizing: border-box; width: calc(100% - 8px); margin: 4px auto; min-height: 26px; padding: 3px 8px; }
+:where(.qcld-store-compare-pick[aria-pressed="true"]) { background: var(--qcw-accent, #1f7a5a); color: var(--qcw-accent-fg, #fff); }
+:where(.qcld-store-compare-bar) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	margin: 6px 0 0;
+	font-size: 12px;
+}
+:where(.qcld-store-compare-hint) { flex: 1 1 auto; opacity: 0.8; }
+
+/* Product panel extras */
+:where(.wpbot-pp-extras) { margin-top: 10px; display: grid; gap: 10px; }
+:where(.wpbot-pp-extras[hidden]) { display: none; }
+:where(.wpbot-pp-extras .qcld-store-card) { margin: 0; padding: 8px 10px; border: 1px solid var(--qcw-border, rgba(0, 0, 0, 0.12)); border-radius: 10px; }

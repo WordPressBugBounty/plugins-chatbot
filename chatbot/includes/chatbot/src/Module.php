@@ -107,6 +107,13 @@ final class Module {
 		Train\Gaps::init();
 		Train\Feedback_Gaps::init();
 		Ai\Routing::init();
+		Ai\Key_Alert_Info::init();
+		Offgrid\Offgrid::init();
+		Offgrid\Matcher::init();
+		Offgrid\Preview::init();
+		Offgrid\Business_Facts::init();
+		Offgrid\Business_Hours::init();
+		Setup\First_Install::init();
 		// The owner's own reply when the bot is not sure (a Language Center text).
 		Ai\Safe_Answer::init();
 		Ai\Strict_Rules::init();
@@ -169,12 +176,15 @@ final class Module {
 			Admin\Admin_Pages::init();
 			Admin\Ai_Settings_Page::init();
 			Admin\Ai_Wizard::init();
+			Offgrid\Status_Line::init();
+			Offgrid\Needs_Ai::init();
 			Admin\Answer_Cache_Screen::init();
 			Admin\Removed_Settings_Notice::init();
 			Diagnostics\Error_Alert::init();
 			Admin\Train_Page::init();
 			Admin\Leads_Page::init();
 			Admin\Features_Page::init();
+			Admin\Suite_Features::init();
 			Admin\Connected_Sites_Teaser::init();
 			Admin\Launcher_Settings::init();
 			Admin\Window_Settings::init();

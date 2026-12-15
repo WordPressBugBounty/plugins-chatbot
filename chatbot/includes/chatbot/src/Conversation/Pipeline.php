@@ -44,7 +44,8 @@ final class Pipeline {
 	public static function default_steps() {
 		$search      = new Steps\Search_Step();
 		$search_last = '1' === (string) Options::get( 'qc_site_search_priority', '' );
-		$steps       = array( new Steps\Str_Step(), new Steps\DialogFlow_Step() );
+		// Off-grid: the knowledge base answers before site search (owner's answer order, round 1).
+		$steps = array( new Steps\Str_Step(), new Steps\DialogFlow_Step(), new Steps\Offgrid_Step( 'passage' ) );
 		if ( ! $search_last ) {
 			$steps[] = $search;
 		}
@@ -53,6 +54,8 @@ final class Pipeline {
 		if ( $search_last ) {
 			$steps[] = $search;
 		}
+		// Off-grid answers: in Off-grid mode, and as the AI's backup when it fails (Off-grid round 1).
+		$steps[] = new Steps\Offgrid_Step();
 		$steps[] = new Steps\Fallback_Step();
 
 		/**

@@ -139,7 +139,8 @@ final class Store_Service {
 	 * A page of products from every store the chat sells from.
 	 *
 	 * With more than one store, each store is asked for enough products to fill the page and the
-	 * lists are interleaved (one from each in turn), so both stores show up at the top.
+	 * lists are interleaved (one from each in turn), so both stores show up at the top. Products
+	 * hidden from the chatbot are left out whatever the store (Chat_Hidden).
 	 *
 	 * @param array $args See Catalog_Adapter::products().
 	 * @return array{items: array[], total: int}
@@ -157,19 +158,21 @@ final class Store_Service {
 			);
 		}
 		if ( 1 === count( $catalogs ) ) {
-			return $catalogs[0]->products( $args );
+			return Chat_Hidden::filter_found( $catalogs[0]->products( $args ) );
 		}
 		$offset = isset( $args['offset'] ) ? max( 0, (int) $args['offset'] ) : 0;
 		$limit  = isset( $args['limit'] ) ? max( 1, (int) $args['limit'] ) : 10;
 		$lists  = array();
 		$total  = 0;
 		foreach ( $catalogs as $catalog ) {
-			$found   = $catalog->products(
-				array_merge(
-					$args,
-					array(
-						'offset' => 0,
-						'limit'  => min( 50, $offset + $limit ),
+			$found   = Chat_Hidden::filter_found(
+				$catalog->products(
+					array_merge(
+						$args,
+						array(
+							'offset' => 0,
+							'limit'  => min( 50, $offset + $limit ),
+						)
 					)
 				)
 			);

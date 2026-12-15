@@ -12,7 +12,8 @@
  * colors{light,dark} (13 tokens each, see Window_Colors::TOKENS), material{type,blur,opacity,
  * inside,header}, motion{open,feel,messages,typing,send,breathe,scan,stagger}, menu{new,email,
  * download,sound,text,lang,person}, guide{bottom,page,tryask,composer,ghost,follow,nudge,tip},
- * suggestionsStyle, startMenuStyle, customFonts, holo{header,replies,send} (Lightcycle variants).
+ * suggestionsStyle, startMenuStyle, customFonts, holo{header,replies,send} (Lightcycle variants),
+ * still{glass} (Still Water's glass: off, frost, crystal, liquid).
  *
  * @package QuantumCloud\Chatbot
  */
@@ -59,6 +60,8 @@ final class Window_Theme {
 		'holo.header'      => array( 'line', 'panel', 'capsule', 'split' ),
 		'holo.replies'     => array( 'cut', 'glass', 'outline', 'minimal' ),
 		'holo.send'        => array( 'cut', 'circle', 'arrow', 'pill' ),
+		// Still Water's glass (owner, 11 December 2026): solid (off), frosted, clear crystal or liquid.
+		'still.glass'      => array( 'off', 'frost', 'crystal', 'liquid' ),
 	);
 
 	/**
@@ -132,6 +135,7 @@ final class Window_Theme {
 		'guide.nudge'      => false,
 		'suggestionsStyle' => 'default',
 		'startMenuStyle'   => 'default',
+		'still.glass'      => 'off',
 	);
 
 	/**

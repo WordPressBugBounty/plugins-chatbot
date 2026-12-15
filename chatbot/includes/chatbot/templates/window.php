@@ -74,7 +74,7 @@ if ( 'embedded' === $data['context'] ) {
 					<?php if ( $data['floating'] && ! empty( $data['theme']['expand'] ) ) : ?>
 						<button type="button" class="qcw-ib qcw-expand" aria-pressed="false" aria-label="<?php echo esc_attr__( 'Expand the chat to full screen', 'chatbot' ); ?>" title="<?php echo esc_attr__( 'Expand the chat to full screen', 'chatbot' ); ?>" data-restore="<?php echo esc_attr__( 'Restore the chat window', 'chatbot' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="qcw-x-open" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="qcw-x-shut" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
 					<?php endif; ?>
-					<?php if ( $data['floating'] ) : ?>
+					<?php if ( ! empty( $data['closable'] ) ) : ?>
 						<button type="button" id="wp-chatbot-desktop-close" class="qcw-ib qcw-close" aria-label="<?php echo esc_attr( $data['close'] ); ?>" title="<?php echo esc_attr( $data['close'] ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 						<?php endif; ?>
 				</span>

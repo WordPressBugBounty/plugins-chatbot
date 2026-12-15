@@ -87,6 +87,11 @@ final class Window_Render {
 			'qcw-sg-' . $theme['suggestionsStyle'],
 			'qcw-sm-' . $theme['startMenuStyle'],
 		);
+		if ( 'still' === $theme['design'] && isset( $theme['still']['glass'] ) && 'off' !== $theme['still']['glass'] ) {
+			// Still Water's glass (WPBot Pro draws it): qcw-sw-glass plus the kind.
+			$classes[] = 'qcw-sw-glass';
+			$classes[] = 'qcw-sw-glass-' . $theme['still']['glass'];
+		}
 		if ( 'holo' === $theme['design'] ) {
 			$classes[] = 'qcw-hh-' . $theme['holo']['header'];
 			$classes[] = 'qcw-hb-' . $theme['holo']['replies'];
@@ -115,6 +120,9 @@ final class Window_Render {
 		return array(
 			'context'     => $context,
 			'floating'    => 'floating' === $context,
+			// The header's close button: the floating window only, unless the host asks for it through
+			// qcld_wpbot_chat/window_data (WPBot Pro's embedded chat page, ticket 6548).
+			'closable'    => 'floating' === $context,
 			'theme'       => $theme,
 			'classes'     => $classes,
 			'mode'        => $theme['mode'],

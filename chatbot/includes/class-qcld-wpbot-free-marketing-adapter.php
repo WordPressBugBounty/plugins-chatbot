@@ -23,6 +23,15 @@ class QCLD_WPBot_Free_Marketing_Adapter extends \QuantumCloud\AiMarketing\Host\A
 	}
 
 	/**
+	 * Menu name: "Email and Outreach" (owner, 13 December 2026; was AI Marketing / AI Outreach).
+	 *
+	 * @return string
+	 */
+	public function get_menu_title() {
+		return __( 'Email and Outreach', 'chatbot' );
+	}
+
+	/**
 	 * Host name.
 	 *
 	 * @return string
@@ -64,7 +73,7 @@ class QCLD_WPBot_Free_Marketing_Adapter extends \QuantumCloud\AiMarketing\Host\A
 	 * @return void
 	 */
 	public function render_admin_header() {
-		QCLD_WPBot_Free_Core_Adapter::instance()->render_admin_header( __( 'AI Outreach', 'chatbot' ) );
+		QCLD_WPBot_Free_Core_Adapter::instance()->render_admin_header( __( 'Email and Outreach', 'chatbot' ) );
 	}
 
 	/**

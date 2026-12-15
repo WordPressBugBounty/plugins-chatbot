@@ -72,7 +72,7 @@ final class Ai_Wizard {
 	 */
 	public static function init() {
 		add_action( 'qcld_wpbot_chat/ai_settings_wizard', array( __CLASS__, 'render' ) );
-		foreach ( array( 'check', 'connect', 'about', 'knowledge', 'later' ) as $step ) {
+		foreach ( array( 'check', 'connect', 'about', 'knowledge', 'later', 'mode', 'tools', 'visible', 'finish' ) as $step ) {
 			add_action( 'wp_ajax_' . self::ACTION . '_' . $step, array( __CLASS__, 'ajax_' . $step ) );
 		}
 	}
@@ -184,7 +184,185 @@ final class Ai_Wizard {
 	 * @return bool
 	 */
 	public static function opens_by_itself() {
+		// Asked for after activation or by "Connect AI →" (?wpbot-wizard=...).
+		if ( isset( $_GET[ \QuantumCloud\Chatbot\Offgrid\Offgrid::WIZARD_ARG ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Opens a dialog only.
+			return true;
+		}
+		// Finished once: it opens again only from the "Setup wizard" button.
+		if ( get_option( self::DONE ) ) {
+			return false;
+		}
 		return '' === Site_Search_Rule::ai_provider() && ! get_user_meta( get_current_user_id(), self::LATER, true );
+	}
+
+	/**
+	 * The step the wizard opens on: 'connect' when "Connect AI →" opened it, else the first step.
+	 *
+	 * @return string
+	 */
+	public static function start_step() {
+		$arg = isset( $_GET[ \QuantumCloud\Chatbot\Offgrid\Offgrid::WIZARD_ARG ] ) ? sanitize_key( wp_unslash( $_GET[ \QuantumCloud\Chatbot\Offgrid\Offgrid::WIZARD_ARG ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Opens a dialog only.
+		return 'connect' === $arg ? 'connect' : '';
+	}
+
+	/**
+	 * The suite's tools for the "What else do you want to use?" step: those the host registered as
+	 * Module Manager switches, in the mockup's order (owner, 13 December 2026: all on except Help
+	 * Center on a new install).
+	 *
+	 * @return array[] { id, label, help, on, needsAi }.
+	 */
+	public static function tools() {
+		$registry = function_exists( 'qcld_wpbot_chat_modules' ) ? qcld_wpbot_chat_modules() : null;
+		if ( ! $registry ) {
+			return array();
+		}
+		$texts   = array(
+			'ai-writer'     => array( __( 'AI Writer', 'chatbot' ), __( 'Write posts, pages and product texts with AI.', 'chatbot' ), true ),
+			'seo-ai-search' => array( __( 'SEO & AI Search', 'chatbot' ), __( 'SEO checks, schema, llms.txt and sitemaps.', 'chatbot' ), false ),
+			'ai-marketing'  => array( __( 'Email and Outreach', 'chatbot' ), __( 'Email campaigns, journeys and subscribers.', 'chatbot' ), false ),
+			'social'        => array( __( 'Social', 'chatbot' ), __( 'Write and schedule social media posts.', 'chatbot' ), false ),
+			'site-insight'  => array( __( 'Site Insight', 'chatbot' ), __( 'Session recordings, heatmaps and insights.', 'chatbot' ), false ),
+			'asset-cache'   => array( __( 'Asset Cache', 'chatbot' ), __( 'Combine and cache your site\'s scripts and styles.', 'chatbot' ), false ),
+			'help-center'   => array( __( 'Help Center', 'chatbot' ), __( 'Helps you write content for the chatbot\'s knowledge base.', 'chatbot' ), false ),
+		);
+		$offgrid = \QuantumCloud\Chatbot\Offgrid\Mode::is_on();
+		$out     = array();
+		$help    = '\QuantumCloud\HelpCenter\Feature_Switch';
+		foreach ( $texts as $id => $text ) {
+			if ( 'help-center' === $id && class_exists( $help ) ) {
+				// The Help Center keeps its own switch (not a Module Manager entry); off on new installs.
+				$out[] = array(
+					'id'      => $id,
+					'label'   => $text[0],
+					'help'    => $text[1],
+					'on'      => (bool) $help::stored(),
+					'needsAi' => false,
+				);
+				continue;
+			}
+			if ( null === $registry->get( $id ) ) {
+				continue;
+			}
+			$out[] = array(
+				'id'      => $id,
+				'label'   => $text[0],
+				'help'    => $text[1],
+				'on'      => $registry->is_active( $id ),
+				'needsAi' => $text[2] && $offgrid,
+			);
+		}//end foreach
+		return $out;
+	}
+
+	/**
+	 * What the knowledge base has read: pages, posts and products (items stored per source type).
+	 *
+	 * @return array{pages:int,posts:int,products:int}
+	 */
+	public static function read_counts() {
+		$out = array(
+			'pages'    => 0,
+			'posts'    => 0,
+			'products' => 0,
+		);
+		if ( ! function_exists( 'qcld_wpbot_core_kb_type_stats' ) ) {
+			return $out;
+		}
+		foreach ( array(
+			'pages'    => 'post:page',
+			'posts'    => 'post:post',
+			'products' => 'post:product',
+		) as $key => $type ) {
+			$stats       = qcld_wpbot_core_kb_type_stats( $type );
+			$out[ $key ] = is_array( $stats ) && isset( $stats['sources'] ) ? (int) $stats['sources'] : 0;
+		}
+		return $out;
+	}
+
+	/**
+	 * "WPBot has read 3 pages, 1 post and 0 products…" ('' while nothing is read yet).
+	 *
+	 * @param string $kind 'line' (step 1) or 'foot' (ready step).
+	 * @return string
+	 */
+	public static function counts_text( $kind ) {
+		$c = self::read_counts();
+		if ( ! $c['pages'] && ! $c['posts'] && ! $c['products'] ) {
+			return '';
+		}
+		/* translators: %s: number of pages. */
+		$pages = sprintf( _n( '%s page', '%s pages', $c['pages'], 'chatbot' ), number_format_i18n( $c['pages'] ) );
+		/* translators: %s: number of posts. */
+		$posts = sprintf( _n( '%s post', '%s posts', $c['posts'], 'chatbot' ), number_format_i18n( $c['posts'] ) );
+		/* translators: %s: number of products. */
+		$products = sprintf( _n( '%s product', '%s products', $c['products'], 'chatbot' ), number_format_i18n( $c['products'] ) );
+		return 'foot' === $kind
+			/* translators: 1: pages, 2: posts, 3: products (for example "3 pages"). */
+			? sprintf( __( 'WPBot has read %1$s, %2$s and %3$s. New content is added by itself.', 'chatbot' ), $pages, $posts, $products )
+			/* translators: 1: pages, 2: posts, 3: products (for example "3 pages"). */
+			: sprintf( __( 'WPBot has read %1$s, %2$s and %3$s on this site.', 'chatbot' ), $pages, $posts, $products );
+	}
+
+	/**
+	 * Save the answer mode (step 1): 'offgrid' turns Off-grid mode on; Connect AI saves through connect().
+	 *
+	 * @param string $mode 'offgrid' or 'ai'.
+	 * @return string The saved mode.
+	 */
+	public static function save_mode( $mode ) {
+		$offgrid = 'offgrid' === $mode;
+		\QuantumCloud\Chatbot\Offgrid\Mode::set( $offgrid );
+		return $offgrid ? 'offgrid' : 'ai';
+	}
+
+	/**
+	 * Save the tools step: the listed tools that are on; the others go off. Nothing is deleted.
+	 *
+	 * @param string[] $on Tool ids that stay on.
+	 * @return array[] tools().
+	 */
+	public static function save_tools( array $on ) {
+		$registry = function_exists( 'qcld_wpbot_chat_modules' ) ? qcld_wpbot_chat_modules() : null;
+		if ( ! $registry ) {
+			return array();
+		}
+		$on       = array_map( 'sanitize_key', $on );
+		$turn_on  = array();
+		$turn_off = array();
+		$help     = '\QuantumCloud\HelpCenter\Feature_Switch';
+		foreach ( self::tools() as $tool ) {
+			if ( 'help-center' === $tool['id'] ) {
+				if ( class_exists( $help ) ) {
+					$help::set( in_array( 'help-center', $on, true ) );
+				}
+				continue;
+			}
+			$module = $registry->get( $tool['id'] );
+			if ( in_array( $tool['id'], $on, true ) ) {
+				$turn_on[] = $module['path'];
+			} else {
+				$turn_off[] = $module['path'];
+			}
+		}
+		if ( $turn_on ) {
+			$registry->set_active( $turn_on, true );
+		}
+		if ( $turn_off ) {
+			$registry->set_active( $turn_off, false );
+		}
+		return self::tools();
+	}
+
+	/**
+	 * Show the chatbot to visitors or not (option disable_wp_chatbot; the admin still sees it).
+	 *
+	 * @param bool $visible Visible.
+	 * @return bool
+	 */
+	public static function save_visible( $visible ) {
+		update_option( 'disable_wp_chatbot', $visible ? '' : '1' );
+		return (bool) $visible;
 	}
 
 	/**
@@ -261,36 +439,46 @@ final class Ai_Wizard {
 		$voyage = trim( (string) get_option( 'qcld_voyage_api_key', '' ) );
 		$scope  = Answer_Scope::saved();
 		return array(
-			'ajax'      => admin_url( 'admin-ajax.php' ),
-			'action'    => self::ACTION,
-			'nonce'     => wp_create_nonce( self::ACTION ),
+			'ajax'       => admin_url( 'admin-ajax.php' ),
+			'action'     => self::ACTION,
+			'nonce'      => wp_create_nonce( self::ACTION ),
 			// The hosts' knowledge base sync (qcld_rag_core_sync and its status) checks this nonce.
-			'hostNonce' => wp_create_nonce( 'wp_chatbot' ),
-			'rest'      => esc_url_raw( rest_url( 'wpbot-chatbot/v1/' ) ),
-			'restNonce' => wp_create_nonce( 'wp_rest' ),
-			'autoOpen'  => self::opens_by_itself(),
-			'current'   => '' !== $current ? $current : 'openai',
-			'connected' => '' !== Site_Search_Rule::ai_provider(),
-			'providers' => $providers,
-			'voyage'    => self::mask( $voyage ),
-			'ollama'    => array(
+			'hostNonce'  => wp_create_nonce( 'wp_chatbot' ),
+			'rest'       => esc_url_raw( rest_url( 'wpbot-chatbot/v1/' ) ),
+			'restNonce'  => wp_create_nonce( 'wp_rest' ),
+			'autoOpen'   => self::opens_by_itself(),
+			'start'      => self::start_step(),
+			// Off-grid mode is chosen on a site with no AI yet (a new install), Connect AI otherwise.
+			'mode'       => \QuantumCloud\Chatbot\Offgrid\Mode::is_on() || '' === Site_Search_Rule::ai_provider() ? 'offgrid' : 'ai',
+			'tools'      => self::tools(),
+			'visible'    => '1' !== (string) get_option( 'disable_wp_chatbot', '' ),
+			'counts'     => self::read_counts(),
+			'countsText' => self::counts_text( 'line' ),
+			'countsFoot' => self::counts_text( 'foot' ),
+			'current'    => '' !== $current ? $current : 'openai',
+			'connected'  => '' !== Site_Search_Rule::ai_provider(),
+			'providers'  => $providers,
+			'voyage'     => self::mask( $voyage ),
+			'ollama'     => array(
 				'url'   => (string) get_option( 'qcld_ollama_url', '' ),
 				'port'  => (string) get_option( 'qcld_ollama_port', '' ),
 				'model' => (string) get_option( 'qcld_ollama_model', '' ),
 			),
-			'budget'    => class_exists( Budget::class ) ? (float) Budget::budget() : 0.0,
-			'sources'   => self::sources(),
-			'about'     => self::saved_about(),
-			'tone'      => '' !== Tone::get() ? Tone::get() : Tone::DEFAULT_TONE,
-			'tones'     => Tone::choices(),
+			'budget'     => class_exists( Budget::class ) ? (float) Budget::budget() : 0.0,
+			'sources'    => self::sources(),
+			'about'      => self::saved_about(),
+			'tone'       => '' !== Tone::get() ? Tone::get() : Tone::DEFAULT_TONE,
+			'tones'      => Tone::choices(),
 			// The saved answer scope as the wizard shows it (owner, 6 December 2026: the default is
 			// Business first, "Site + general"); "Anything" is shown as itself.
-			'scope'     => self::scope_choice( $scope ),
-			'site'      => wp_strip_all_tags( (string) get_bloginfo( 'name' ) ),
-			'links'     => array(
+			'scope'      => self::scope_choice( $scope ),
+			'site'       => wp_strip_all_tags( (string) get_bloginfo( 'name' ) ),
+			'links'      => array(
 				'design'    => self::designer_url(),
 				'knowledge' => Ai_Settings_Page::url( 'knowledge' ),
 				'limits'    => Ai_Settings_Page::url( 'limits' ),
+				'faq'       => admin_url( 'admin.php?page=simple-text-response' ),
+				'features'  => add_query_arg( 'features', 'open', Ai_Settings_Page::url( 'providers' ) ),
 				/**
 				 * The help article on training the bot, linked from the wizard's last step.
 				 *
@@ -298,7 +486,7 @@ final class Ai_Wizard {
 				 */
 				'training'  => (string) apply_filters( 'qcld_wpbot_chat/ai_wizard_training_url', self::TRAINING_URL ),
 			),
-			'text'      => self::texts(),
+			'text'       => self::texts(),
 		);
 	}
 
@@ -325,7 +513,40 @@ final class Ai_Wizard {
 	 */
 	public static function texts() {
 		return array(
-			'title'        => __( 'Set up AI', 'chatbot' ),
+			'title'        => __( 'Set up WPBot', 'chatbot' ),
+			'modeH'        => __( 'How should your chatbot answer?', 'chatbot' ),
+			'modeLead'     => __( 'Your chatbot is installed and already works. Pick how it answers. You can switch at any time.', 'chatbot' ),
+			'offgrid'      => __( 'Off-grid mode', 'chatbot' ),
+			'worksNow'     => __( 'Works now', 'chatbot' ),
+			'offgridLine'  => __( 'Answers from your own site. No AI, no key, no cost.', 'chatbot' ),
+			'offgrid1'     => __( 'Finds the answer in your pages, posts, products and FAQs', 'chatbot' ),
+			'offgrid2'     => __( 'Shows the best passage with a link to the page', 'chatbot' ),
+			'offgrid3'     => __( 'Nothing is sent to an AI service', 'chatbot' ),
+			'connectAi'    => __( 'Connect AI', 'chatbot' ),
+			'aiLine'       => __( "Full answers in the bot's own words, from your content.", 'chatbot' ),
+			'ai1'          => __( 'Understands questions asked in any wording', 'chatbot' ),
+			'ai2'          => __( 'Needs an API key from OpenAI, Gemini, Claude or another service', 'chatbot' ),
+			'ai3'          => __( 'You pay the AI service for what you use', 'chatbot' ),
+			'aiService'    => __( 'AI service', 'chatbot' ),
+			/* translators: 1: pages, 2: posts, 3: products (numbers). */
+			'readCounts'   => __( 'WPBot has read %1$s pages, %2$s posts and %3$s products on this site.', 'chatbot' ),
+			'readStarting' => __( 'WPBot is reading your pages, posts and products now. It answers from them in a minute or two.', 'chatbot' ),
+			'toolsH'       => __( 'What else do you want to use?', 'chatbot' ),
+			'toolsLead'    => __( "WPBot comes with more tools. Switch off what you don't need: a tool that is off adds no menus and runs nothing.", 'chatbot' ),
+			'chatbot'      => __( 'ChatBot', 'chatbot' ),
+			'chatbotHelp'  => __( 'Your chatbot, leads and chat history.', 'chatbot' ),
+			'alwaysOn'     => __( 'Always on', 'chatbot' ),
+			'needsAi'      => __( 'Needs AI', 'chatbot' ),
+			'toolsFoot'    => __( 'Nothing is deleted. Switch any tool on again in ChatBot → Features.', 'chatbot' ),
+			'readyOffH'    => __( 'Your chatbot is ready', 'chatbot' ),
+			'readyOffLead' => __( 'It runs in Off-grid mode: answers come from your own site, with no AI.', 'chatbot' ),
+			'showH'        => __( 'Show the chatbot to visitors', 'chatbot' ),
+			'showHelp'     => __( 'When this is off, only you see the chatbot on your site, so you can test it first.', 'chatbot' ),
+			'nextSteps'    => __( 'Next steps', 'chatbot' ),
+			'addFaq'       => __( 'Add FAQs and quick answers', 'chatbot' ),
+			'connectLink'  => __( 'Connect AI →', 'chatbot' ),
+			/* translators: 1: pages, 2: posts, 3: products (numbers). */
+			'readFoot'     => __( 'WPBot has read %1$s pages, %2$s posts and %3$s products. New content is added by itself.', 'chatbot' ),
 			/* translators: 1: step number, 2: number of steps. */
 			'stepOf'       => __( 'Step %1$d of %2$d', 'chatbot' ),
 			'close'        => __( 'Close', 'chatbot' ),
@@ -509,7 +730,12 @@ final class Ai_Wizard {
 			$settings = Provider_Settings::get( $provider, false );
 			$model    = is_array( $settings ) && '' !== (string) $settings['model'] ? (string) $settings['model'] : (string) Provider_Settings::defaults( $provider )['model'];
 		}
-		$response = $client::send( $provider, $model, $key, $request::make( 'You are a connection test.', 'Reply with OK.', array( 'max_tokens' => 16 ) ), $url );
+		// A key test sets up AI, so it runs while Off-grid mode is on.
+		$response = \QuantumCloud\Chatbot\Offgrid\Offgrid::setup_call(
+			static function () use ( $client, $request, $provider, $model, $key, $url ) {
+				return $client::send( $provider, $model, $key, $request::make( 'You are a connection test.', 'Reply with OK.', array( 'max_tokens' => 16 ) ), $url );
+			}
+		);
 		if ( is_wp_error( $response ) ) {
 			$data   = $response->get_error_data();
 			$detail = is_array( $data ) && ! empty( $data['detail'] ) ? (string) $data['detail'] : $response->get_error_message();
@@ -605,6 +831,8 @@ final class Ai_Wizard {
 		if ( '' !== trim( (string) $in['budget'] ) && is_numeric( $in['budget'] ) && class_exists( Budget::class ) ) {
 			Budget::set_budget( max( 0.0, (float) $in['budget'] ) );
 		}
+		// Connect AI: Off-grid mode off (the AI answers now; keys were checked above).
+		\QuantumCloud\Chatbot\Offgrid\Mode::set( false );
 		update_option( self::DONE, 1 );
 		delete_user_meta( get_current_user_id(), self::LATER );
 		return array(
@@ -809,6 +1037,50 @@ final class Ai_Wizard {
 		);
 		// phpcs:enable
 		wp_send_json_success( self::knowledge( $in ) );
+	}
+
+	/**
+	 * AJAX: answer mode (step 1, Off-grid mode).
+	 *
+	 * @return void
+	 */
+	public static function ajax_mode() {
+		self::guard();
+		$mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'offgrid'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() checked the nonce.
+		wp_send_json_success( array( 'mode' => self::save_mode( $mode ) ) );
+	}
+
+	/**
+	 * AJAX: the tools step.
+	 *
+	 * @return void
+	 */
+	public static function ajax_tools() {
+		self::guard();
+		$on = isset( $_POST['on'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['on'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() checked the nonce.
+		wp_send_json_success( array( 'tools' => self::save_tools( $on ) ) );
+	}
+
+	/**
+	 * AJAX: "Show the chatbot to visitors".
+	 *
+	 * @return void
+	 */
+	public static function ajax_visible() {
+		self::guard();
+		$visible = isset( $_POST['visible'] ) && '1' === sanitize_key( wp_unslash( $_POST['visible'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() checked the nonce.
+		wp_send_json_success( array( 'visible' => self::save_visible( $visible ) ) );
+	}
+
+	/**
+	 * AJAX: Done (the wizard no longer opens by itself).
+	 *
+	 * @return void
+	 */
+	public static function ajax_finish() {
+		self::guard();
+		update_option( self::DONE, 1 );
+		wp_send_json_success( array( 'counts' => self::read_counts() ) );
 	}
 
 	/**

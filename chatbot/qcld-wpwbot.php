@@ -4,13 +4,13 @@
  * Plugin URI: https://www.wpbot.pro/
  * Description: ChatBot is a native WordPress ChatBot plugin to provide live chat support and lead generation
  * Donate link: https://www.wpbot.pro/
- * Version: 9.9.3
+ * Version: 9.9.4
  * @author    QuantumCloud
  * Author: ChatBot for WordPress - WPBot
  * Author URI: https://www.wpbot.pro/
  * Requires at least: 6.2
  * Requires PHP: 7.4
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * Text Domain: chatbot
  * Domain Path: /languages
  * License: GPL2
@@ -85,6 +85,10 @@ if ( '' !== $qcld_free_yields ) {
     }
     return;
 }
+// Admin speed: the options WPBot reads on every admin page come with one query, before anything reads them;
+// add-ons ask it which screen this is, so their files load only where they are used (owner, 14 December 2026).
+require_once __DIR__ . '/includes/class-qcld-wpbot-admin-speed.php';
+QCLD_WPBot_Admin_Speed::prime();
 define( 'QCLD_WPBOT_FREE_FILE', __FILE__ );
 if ( ! defined( 'QCLD_WPBOT_BRAND' ) ) {
     define( 'QCLD_WPBOT_BRAND', $qcld_free_brand );
@@ -95,7 +99,7 @@ if ( 'woowbot' === QCLD_WPBOT_BRAND && file_exists( __DIR__ . '/woowbot/woowbot.
 }
 
 if ( ! defined( 'QCLD_wpCHATBOT_VERSION' ) ) {
-    define('QCLD_wpCHATBOT_VERSION', '9.9.3');
+    define('QCLD_wpCHATBOT_VERSION', '9.9.4');
 }
 if ( ! defined( 'QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION' ) ) {
     define('QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION', 2.2);
@@ -145,6 +149,8 @@ add_filter(
 	}
 );
 require_once("qcld-wpwbot-search.php");
+// Off-grid mode: the legacy AI endpoints answer before any provider code runs.
+require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-offgrid-gate.php';
 require_once(QCLD_wpCHATBOT_PLUGIN_DIR_PATH."includes/class-qcld-bot-rag.php");
 require_once(QCLD_wpCHATBOT_PLUGIN_DIR_PATH."includes/integration/openai/qcld-bot-openai.php");
 require_once(QCLD_wpCHATBOT_PLUGIN_DIR_PATH."includes/integration/openrouter/qcld-bot-openrouter.php");
@@ -177,6 +183,9 @@ if ( is_admin() ) {
     require_once("qc-support-promo-page/class-qc-support-promo-page.php");
 }
 require_once(QCLD_wpCHATBOT_PLUGIN_DIR_PATH."/functions.php");
+// Features page switches for AI Writer, SEO & AI Search, AI Marketing, Site Insight and Asset Cache
+// (Off-grid round 1): a module that is switched off is not loaded at all.
+require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-module-switches.php';
 // WPBot Core on its own, so the chatbot keeps it in packages without AI Writer, SEO, Social or AI Marketing.
 require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-core.php';
 // WPBot Asset Cache (Settings > Performance): synced core module and the WPBot Free adapter.
@@ -189,6 +198,9 @@ if ( file_exists( QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-he
 }
 // Visitors see a friendly message, not the provider's raw error, when an AI provider fails.
 require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-ai-friendly-errors.php';
+// WPBot's admin notices show only on WPBot pages (owner, 13 December 2026).
+require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-qcld-wpbot-notice-scope.php';
+QCLD_WPBot_Notice_Scope::init( QCLD_wpCHATBOT_PLUGIN_DIR_PATH );
 // Fine-grained notification emails (AI / Settings → Notifications): the same files as WPBot Pro, so the
 // choices carry over on upgrade; the list is trimmed to what WPBot Free sends (owner, 24 November 2026).
 require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-qcld-wpbot-notification-catalog.php';
@@ -435,7 +447,8 @@ class qcld_wb_Chatbot_free
         // AI / Settings is the WPBot menu's first page. Who may open it is set on WPBot > Permissions
         // (QCLD_WPBot_AI_Settings_Access, same as WPBot Pro); without the grid, administrators only.
         $ai_settings_capability = class_exists( 'QCLD_WPBot_AI_Settings_Access' ) ? QCLD_WPBot_AI_Settings_Access::menu_capability() : 'manage_options';
-        add_menu_page( esc_html('WPBot - Growth Suite'), esc_html('WPBot - Growth Suite'), $ai_settings_capability, 'wpbot_openAi', 'wpbot_openAi_setting_func', 'dashicons-format-status', 6 );
+        // The menu reads just "WPBot" (owner, 10 December 2026: "change WPBot - growth dashboard to just WPBot in WP menu").
+        add_menu_page( esc_html( 'WPBot' ), esc_html( 'WPBot' ), $ai_settings_capability, 'wpbot_openAi', 'wpbot_openAi_setting_func', 'dashicons-format-status', 6 );
         $ai_settings_hook = add_submenu_page( 'wpbot_openAi', esc_html__( 'AI / Settings', 'chatbot' ), esc_html__( 'AI / Settings', 'chatbot' ), $ai_settings_capability, 'wpbot_openAi', 'wpbot_openAi_setting_func' );
         if ( $ai_settings_hook && class_exists( 'QCLD_WPBot_AI_Settings_Access' ) ) {
             add_action( 'load-' . $ai_settings_hook, array( 'QCLD_WPBot_AI_Settings_Access', 'load_page' ) );
@@ -3412,6 +3425,9 @@ function qcld_wb_chatboot_defualt_options(){
 	// 13 November 2026). The chatbot module reads this once, the first time it builds its AI settings.
 	if ( $str_table_is_new ) {
 		add_option( 'qcld_wpbot_chat_new_install', 1, '', false );
+		// Off-grid round 1: the chatbot module sets the new site up on the next request (Off-grid mode
+		// on, knowledge base reading, Help Center off) and the setup wizard opens.
+		add_option( 'qcld_wpbot_chat_first_install', 'pending', '', false );
 	}
 
 	// Add the sample Simple Text Response only once, on a fresh install. It used to be re-added on every
@@ -5556,14 +5572,19 @@ if( !function_exists('qc_wpbotfree_activation_redirect') ){
     function qc_wpbotfree_activation_redirect( $plugin ){
         // Only on the Plugins screen: REST, AJAX and other requests that activate a plugin have no
         // screen (get_current_screen() is not even loaded there, which was a fatal error).
-        if ( ! function_exists( 'get_current_screen' ) || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+        if ( ! function_exists( 'get_current_screen' ) || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+            return;
+        }
+        // Not when several plugins are activated at once (bulk action).
+        if ( isset( $_GET['activate-multi'] ) || ( isset( $_POST['checked'] ) && is_array( $_POST['checked'] ) && count( $_POST['checked'] ) > 1 ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- Only reads how the plugin was activated.
             return;
         }
         $screen = get_current_screen();
         if( ( isset( $screen->base ) && $screen->base == 'plugins' ) && $plugin == plugin_basename( __FILE__ ) ) {
             if( $plugin == plugin_basename( __FILE__ ) ) {
                 // phpcs:ignore
-                exit( wp_redirect( esc_url( admin_url('admin.php?page=wpbot') ) ) );
+                // AI / Settings with the setup wizard open (owner, 13 December 2026).
+                exit( wp_redirect( esc_url_raw( add_query_arg( 'wpbot-wizard', '1', admin_url( 'admin.php?page=wpbot_openAi' ) ) ) ) );
             }
         }
     }
@@ -5576,69 +5597,4 @@ if ( file_exists( QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-ma
 	if ( function_exists( 'qcld_wpbot_free_marketing_deactivate' ) ) {
 		register_deactivation_hook( __FILE__, 'qcld_wpbot_free_marketing_deactivate' );
 	}
-}
-
-
-
-
-/**
- * TEMPORARY: Black Friday 2026 sale banner (owner, 24 November 2026).
- *
- * A dismissible image banner at the top of every WPBot admin page, under the WPBot header band.
- * It is printed on WPBot Core's qcld_wpbot_core/design_page_top action, which runs only on WPBot
- * pages, so it never shows elsewhere in the WordPress admin. A closed banner stays closed in that
- * browser (localStorage).
- *
- * The slot is kept for future sales: put the new image in images/, change QCLD_WPBOT_SALE_BANNER
- * below (image, link, alt text, dismiss key) or return false from qcld_wpbot_sale_banner_enabled
- * to switch it off.
- */
-if ( ! defined( 'QCLD_WPBOT_SALE_BANNER' ) ) {
-	define(
-		'QCLD_WPBOT_SALE_BANNER',
-		array(
-			'image' => 'black-friday-2026.webp',
-			'link'  => 'https://www.wpbot.pro/',
-			'key'   => 'qcld_wpbot_black_friday_2026_dismissed',
-		)
-	);
-}
-
-/**
- * Prints the sale banner at the top of a WPBot admin page.
- */
-if ( ! function_exists( 'qcld_wpbot_sale_banner' ) ) { // Declared only when this plugin runs (WPBot Free and WoowBot Free share this file).
-function qcld_wpbot_sale_banner() {
-	if ( ! current_user_can( 'publish_posts' ) ) {
-		return;
-	}
-	$banner = QCLD_WPBOT_SALE_BANNER;
-	?>
-	<div id="qcld-wpbot-sale-banner" data-qa-skip style="display:none;position:relative;max-width:776px;margin:16px auto 0;">
-		<a href="<?php echo esc_url( $banner['link'] ); ?>" target="_blank" rel="noopener noreferrer">
-			<img src="<?php echo esc_url( QCLD_wpCHATBOT_IMG_URL . $banner['image'] ); ?>" width="776" height="150" alt="<?php esc_attr_e( 'It\'s Black Friday! Time to Power UP! Coupon code monster: a discount on AI ChatBot - WPBot Pro, for a limited time only.', 'chatbot' ); ?>" style="display:block;width:100%;height:auto;border-radius:8px;">
-		</a>
-		<button type="button" class="qcld-wpbot-sale-banner-close" aria-label="<?php esc_attr_e( 'Dismiss this banner', 'chatbot' ); ?>" style="position:absolute;top:8px;right:8px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:16px;line-height:24px;cursor:pointer;">&times;</button>
-	</div>
-	<script>
-	( function () {
-		var key = <?php echo wp_json_encode( $banner['key'] ); ?>;
-		var banner = document.getElementById( 'qcld-wpbot-sale-banner' );
-		var dismissed = false;
-		try { dismissed = '1' === window.localStorage.getItem( key ); } catch ( e ) {}
-		if ( ! banner || dismissed ) {
-			return;
-		}
-		banner.style.display = 'block';
-		banner.querySelector( '.qcld-wpbot-sale-banner-close' ).addEventListener( 'click', function () {
-			banner.style.display = 'none';
-			try { window.localStorage.setItem( key, '1' ); } catch ( e ) {}
-		} );
-	} )();
-	</script>
-	<?php
-}
-}
-if ( apply_filters( 'qcld_wpbot_sale_banner_enabled', true ) ) {
-	add_action( 'qcld_wpbot_core/design_page_top', 'qcld_wpbot_sale_banner' );
 }

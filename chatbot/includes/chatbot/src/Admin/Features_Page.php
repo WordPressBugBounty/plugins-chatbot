@@ -53,7 +53,7 @@ final class Features_Page {
 		}
 		// No menu item or tab with nothing to switch on (owner, 12 November 2026: an empty
 		// "No extra features are available yet" page in WPBot Free looked broken).
-		return array() !== \QuantumCloud\Chatbot\Module::instance()->modules()->all();
+		return array() !== self::features();
 	}
 
 	/**
@@ -79,7 +79,7 @@ final class Features_Page {
 			return;
 		}
 		$registry = qcld_wpbot_chat_modules();
-		$features = $registry->all();
+		$features = self::features();
 		Admin_Pages::header( self::SLUG, __( 'Features', 'chatbot' ) );
 		echo '<p class="qcwp-lead">' . esc_html__( 'Turn on the extra features you want. Features you leave off add nothing to your site.', 'chatbot' ) . '</p>';
 		if ( isset( $_GET['updated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Notice only.
@@ -103,6 +103,23 @@ final class Features_Page {
 	}
 
 	/**
+	 * The chatbot features listed here: WPBot's extra features (AI Writer, SEO…) are switched on
+	 * AI / Settings › Features instead (owner, 14 December 2026).
+	 *
+	 * @return array[]
+	 */
+	public static function features() {
+		return array_values(
+			array_filter(
+				\QuantumCloud\Chatbot\Module::instance()->modules()->all(),
+				static function ( $feature ) {
+					return ! Suite_Features::is_suite( $feature['id'] );
+				}
+			)
+		);
+	}
+
+	/**
 	 * Save the switches.
 	 *
 	 * @return void
@@ -116,7 +133,7 @@ final class Features_Page {
 		$registry = qcld_wpbot_chat_modules();
 		$enable   = array();
 		$disable  = array();
-		foreach ( $registry->all() as $feature ) {
+		foreach ( self::features() as $feature ) {
 			if ( in_array( $feature['id'], $on, true ) ) {
 				$enable[] = $feature['path'];
 			} else {

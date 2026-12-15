@@ -154,7 +154,7 @@ if ( ! function_exists( 'qcld_wpbot_chat_uninstall_for_host' ) ) {
 		// Options (the db version too, so a reinstall recreates the tables), then transients.
 		$options = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'qcld_wpbot_chat_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Uninstall only.
 		// The start menu's item data and Context Aware settings (their names predate the prefix).
-		$options = array_merge( (array) $options, array( 'qcld_wpbot_menu_items', 'qcld_wpbot_context_menu', 'qcld_wpbot_menu_profiles', 'qcld_wpbot_menu_page_rules', 'qcld_wpbot_menu_top_count', 'qcld_wpbot_voice', 'qcld_wpbot_voice_migrated', 'qcld_wpbot_voice_notice', 'qcld_wpbot_voice_messages', 'qcld_wpbot_chat_voice_messages_db' ) );
+		$options = array_merge( (array) $options, array( 'qcld_wpbot_menu_items', 'qcld_wpbot_context_menu', 'qcld_wpbot_menu_profiles', 'qcld_wpbot_menu_page_rules', 'qcld_wpbot_menu_top_count', 'qcld_wpbot_voice', 'qcld_wpbot_voice_migrated', 'qcld_wpbot_voice_notice', 'qcld_wpbot_voice_messages', 'qcld_wpbot_chat_voice_messages_db', 'qcld_wpbot_offgrid_mode', 'qcld_wpbot_offgrid_ai_failing', 'qcld_wpbot_offgrid_backup', 'qcld_wpbot_offgrid_kb_answer', 'qcld_wpbot_offgrid_synonyms', 'qcld_wpbot_offgrid_vocabulary', 'qcld_wpbot_offgrid_stats', 'qcld_wpbot_business_facts' ) );
 		foreach ( $options as $option ) {
 			delete_option( $option );
 		}

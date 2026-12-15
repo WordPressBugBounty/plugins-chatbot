@@ -8,6 +8,7 @@
 
 namespace QuantumCloud\Chatbot\Conversation\Steps;
 
+use QuantumCloud\Chatbot\Actions\Action_State;
 use QuantumCloud\Chatbot\Actions\Actions;
 use QuantumCloud\Chatbot\Ai\Ai_Client;
 use QuantumCloud\Chatbot\Ai\Safe_Answer;
@@ -17,6 +18,7 @@ use QuantumCloud\Chatbot\Conversation\Context;
 use QuantumCloud\Chatbot\Conversation\Message;
 use QuantumCloud\Chatbot\Conversation\Reply;
 use QuantumCloud\Chatbot\Conversation\Step;
+use QuantumCloud\Chatbot\Knowledge\Source_Cite;
 use QuantumCloud\Chatbot\Leads\Ai_Forms;
 use QuantumCloud\Chatbot\RateLimit\Limiter;
 
@@ -42,7 +44,8 @@ final class Ai_Step implements Step {
 	 * @return bool
 	 */
 	public function enabled() {
-		return '' !== Provider_Settings::answering_provider();
+		// Off-grid mode: no AI calls; Offgrid_Step answers from the site.
+		return '' !== Provider_Settings::answering_provider() && ! \QuantumCloud\Chatbot\Offgrid\Mode::is_on();
 	}
 
 	/**
@@ -56,8 +59,11 @@ final class Ai_Step implements Step {
 		if ( '' === $message->text ) {
 			return null;
 		}
-		$provider = Provider_Settings::answering_provider();
-		$settings = Provider_Settings::get( $provider );
+		// An AI Action the request still names after it finished is over: a normal chat message, with
+		// every tool and none of the action's questions (wpbot.pro website session, 14 December 2026).
+		$message->extra['ai_action'] = Action_State::running( $message );
+		$provider                    = Provider_Settings::answering_provider();
+		$settings                    = Provider_Settings::get( $provider );
 
 		// Channel webhooks all come from the platform's servers: limit per sender there, not per IP.
 		$who = 'web' === $message->channel ? null : $message->channel . ':' . $message->session_id;
@@ -135,6 +141,11 @@ final class Ai_Step implements Step {
 			// The AI's [[next: …]] line (buttons after the answer) never reaches the visitor.
 			list( $on_text, $next_flush ) = \QuantumCloud\Chatbot\Menu\Menu_Next::stream_guard( $on_text );
 		}
+		$cite_flush = null;
+		if ( null !== $on_text ) {
+			// The AI's [[sources: …]] line (the sources it used) never reaches the visitor.
+			list( $on_text, $cite_flush ) = Source_Cite::stream_guard( $on_text );
+		}
 		if ( null !== $on_text && ! empty( $settings['ai_forms'] ) && ! $tool_mode ) {
 			list( $on_text, $flush ) = Ai_Forms::stream_guard( $on_text );
 		}
@@ -156,15 +167,24 @@ final class Ai_Step implements Step {
 		// While an AI Action runs, one question per message (website session, 9 December 2026, session
 		// 45518): a tool reply that asks two of the action's questions keeps only the first.
 		$running = trim( $message->extra( 'ai_action' ) );
+		// The action's question the visitor keeps passing over with questions of their own, asked twice
+		// already (the first time and once more): it is not asked a third time (wpbot.pro chat review,
+		// 13 December 2026). Never while the visitor answers, asks to go on, or tries an answer again.
+		$pending = '' !== $running && $actions ? Actions::times_asked( $message->history, $actions, $running, $message->text ) : null;
+		$no_more = null !== $pending && $pending['times'] >= Actions::MAX_ASKS ? $pending : null;
 		if ( $tool_mode && $actions && '' !== $running && null !== $on_text ) {
 			$one     = $on_text;
-			$on_text = static function ( $piece ) use ( $one, $actions, $running ) {
-				call_user_func( $one, Actions::first_question_only( (string) $piece, $actions, $running ) );
+			$on_text = static function ( $piece ) use ( $one, $actions, $running, $no_more ) {
+				$piece = Actions::first_question_only( (string) $piece, $actions, $running );
+				call_user_func( $one, null !== $no_more ? Actions::without_question( $piece, $actions, $running, $no_more ) : $piece );
 			};
 		}
 		$reply = Ai_Client::reply( $message->text, $args, $on_text );
 		if ( null !== $flush ) {
 			$flush();
+		}
+		if ( null !== $cite_flush ) {
+			$cite_flush();
 		}
 		if ( null !== $next_flush ) {
 			$next_flush();
@@ -198,6 +218,10 @@ final class Ai_Step implements Step {
 			// The buttons the AI named for after its answer (Menu_Next, A).
 			$next         = \QuantumCloud\Chatbot\Menu\Menu_Next::strip( $form['text'] );
 			$form['text'] = $next['text'];
+			// The sources the AI says it used (null: it did not say).
+			$cite          = Source_Cite::strip( $form['text'] );
+			$form['text']  = $cite['text'];
+			$form['cited'] = $cite['ids'];
 			// Safe-answer mode: the AI marks replies it is not sure about.
 			$safe         = Safe_Answer::strip( $form['text'] );
 			$form['text'] = $safe['text'];
@@ -207,6 +231,10 @@ final class Ai_Step implements Step {
 		$in_action                  = '' !== trim( $message->extra( 'ai_action' ) );
 		if ( $in_action && $actions ) {
 			$form['text'] = Actions::first_question_only( (string) $form['text'], $actions, $running );
+			if ( null !== $no_more && ( $tool_mode || null === $context->on_text ) ) {
+				// A streamed reply without tools was already shown as written: the transcript keeps it the same.
+				$form['text'] = Actions::without_question( (string) $form['text'], $actions, $running, $no_more );
+			}
 		}
 		if ( ! $in_action && $actions && ! $outcomes && null === $form['form'] && ( '' !== $leaked || ( null === $on_text && '' !== Actions::leaked_question( (string) $form['text'], $actions ) ) ) ) {
 			$again_args             = $args;
@@ -358,16 +386,27 @@ final class Ai_Step implements Step {
 			$data['sources'] = $context->notes['knowledge_sources'];
 		}
 		if ( ! empty( $context->notes['citations'] ) && self::show_citations( $message, null !== $form['form'], ! empty( $data['not_sure'] ) ) ) {
-			// Only the sources the answer drew on (website session review, 7 December 2026).
-			$used = Knowledge_Step::used_by(
+			// Only the sources the answer drew on: the ones the AI named (wpbot.pro chat review, 13 December
+			// 2026), else the word check (website session review, 7 December 2026).
+			$used = self::used_sources(
 				$context->notes['citations'],
 				isset( $context->notes['knowledge_results'] ) ? (array) $context->notes['knowledge_results'] : array(),
 				(string) $form['text'],
-				(string) $message->text
+				(string) $message->text,
+				isset( $form['cited'] ) ? $form['cited'] : null
 			);
 			if ( $used ) {
 				$data['citations'] = $used;
 			}
+		}
+		if ( ! empty( $data['cards'] ) && ! $streamed ) {
+			// The cards show the products: a list of them in the answer is left out (wpbot.pro website
+			// session, 14 December 2026). A streamed answer is already shown; there the tool's note does it.
+			$form['text'] = \QuantumCloud\Chatbot\Store\Store::without_card_list( $form['text'], (array) $data['cards'] );
+		}
+		if ( ! empty( $data['form_entry'] ) && ! empty( $data['form_title'] ) ) {
+			// The action is over for this chat session until the visitor starts it again.
+			Action_State::finish( $message, (string) $data['form_title'] );
 		}
 		$left = Limiter::left( 'ai', $who );
 		if ( null !== $left ) {
@@ -390,6 +429,29 @@ final class Ai_Step implements Step {
 				),
 			)
 		);
+	}
+
+	/**
+	 * The sources listed under an answer. When the AI named the sources it used ([[sources: …]]),
+	 * those, and none for "none". Otherwise: an answer that links pages, none of them a source, lists
+	 * none (its facts came from elsewhere); links to sources keep those sources; else the word check.
+	 *
+	 * @param array[]       $citations Citations (Knowledge_Step::citations()).
+	 * @param array[]       $results   Knowledge base results.
+	 * @param string        $answer    The answer text (marker removed).
+	 * @param string        $question  The visitor's question.
+	 * @param string[]|null $cited     Ids the AI named, or null when it named none.
+	 * @return array[]
+	 */
+	public static function used_sources( array $citations, array $results, $answer, $question, $cited = null ) {
+		if ( is_array( $cited ) ) {
+			return Source_Cite::cited( $cited, $results );
+		}
+		$linked = Source_Cite::linked( $answer, $citations );
+		if ( null !== $linked ) {
+			return $linked;
+		}
+		return Knowledge_Step::used_by( $citations, $results, $answer, $question );
 	}
 
 	/**
@@ -428,23 +490,39 @@ final class Ai_Step implements Step {
 			$parts[] = Page_Context::text( $message->page_url, $message->page_title, \QuantumCloud\Chatbot\Knowledge\Visitor_Labels::for_message( $message ) );
 		}
 		$in_action = '' !== trim( $message->extra( 'ai_action' ) );
+		// Actions finished in this chat are over: their questions are not asked again, and the product
+		// search is used as in any chat (wpbot.pro website session, 14 December 2026).
+		$done = $in_action ? array() : Action_State::finished( $message, Action_State::names( $actions ) );
 		if ( ! empty( $context->notes['knowledge'] ) ) {
 			// The same wording as Safe_Answer::rule(): a different "say you don't know" sentence made
 			// models leave out the marker, so Train never saw the gap (QA 9.1). Not while an AI Action
 			// runs: the visitor's reply is an answer to it, not a question for the knowledge base.
 			$parts[] = $in_action
-				? 'Use this VERIFIED KNOWLEDGE from the website where it helps. Do not invent facts, prices or links.' . "\n\n" . $context->notes['knowledge']
-				: 'Answer from this VERIFIED KNOWLEDGE from the website. Do not invent facts, prices or links. If it does not cover the question, ' . Safe_Answer::when_not_covered() . "\n\n" . $context->notes['knowledge'];
+				// Wpbot.pro chat review, 13 December 2026: questions asked during a quiz got thin answers
+				// ("the demo is on our site") without the link the knowledge had.
+				? 'Use this VERIFIED KNOWLEDGE from the website where it helps, and to answer any question the user asks of their own, fully, with the relevant links from it. Do not invent facts, prices or links.' . "\n\n" . $context->notes['knowledge']
+				: 'Answer from this VERIFIED KNOWLEDGE from the website, fully, with the relevant links from it. Do not invent facts, prices or links. If it does not cover the question, ' . Safe_Answer::when_not_covered() . "\n\n" . $context->notes['knowledge'];
+			// The AI names the sources it used; only those are listed under the answer. Without a list,
+			// the ids in the knowledge text are never mentioned.
+			$parts[] = self::show_citations( $message ) ? Source_Cite::rule() : Source_Cite::quiet_rule();
 		}
 		if ( is_array( $actions ) ) {
-			$parts[] = Actions::instructions( $actions, $message->extra( 'ai_action' ), $message->text );
+			$parts[] = Actions::instructions( $actions, $message->extra( 'ai_action' ), $message->text, $message->history, $done );
 		} elseif ( ! empty( $settings['ai_forms'] ) ) {
 			$forms = Ai_Forms::instructions( $message->extra( 'ai_action' ) );
 			if ( '' !== $forms ) {
 				$parts[] = $forms;
 			}
+			if ( $in_action ) {
+				// The question the visitor did not answer twice is not asked again (the tool path has this
+				// in Actions::instructions()).
+				$parts[] = Actions::no_more_note( $message->history, Actions::available( $message ), $message->extra( 'ai_action' ), $message->text );
+			}
 		}
 		if ( ! $in_action ) {
+			if ( $done ) {
+				$parts[] = Action_State::note( $done, self::finds_products( $actions ) );
+			}
 			// While an AI Action runs, Ai_Client adds Safe_Answer::action_rule() after the scope rules.
 			$parts[] = Safe_Answer::rule();
 		}
@@ -460,6 +538,21 @@ final class Ai_Step implements Step {
 		 */
 		$parts = (array) apply_filters( 'qcld_wpbot_chat/ai_context', $parts, $message );
 		return implode( "\n\n", array_filter( array_map( 'strval', $parts ), 'strlen' ) );
+	}
+
+	/**
+	 * Whether the AI is offered the product search tool.
+	 *
+	 * @param array[]|null $actions Actions offered as tools, or null (the delimiter path).
+	 * @return bool
+	 */
+	private static function finds_products( $actions ) {
+		foreach ( is_array( $actions ) ? $actions : array() as $action ) {
+			if ( is_array( $action ) && isset( $action['tool'] ) && 'product_search' === $action['tool'] ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

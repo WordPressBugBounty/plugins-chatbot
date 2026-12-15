@@ -296,6 +296,14 @@ html.qa-theme.qa-scope-all #adminmenu li.opensub > a.menu-top {
 	color: var(--qa-text-1);
 }
 
+/* The icon box takes the menu text's colour. WordPress 7.2 colours the box itself
+   (admin-menu.css), and colour schemes such as Modern make it near-white for their dark menu: on
+   the theme's light menu the icons (Dashicons, plugins' icon fonts, inline SVGs) then vanished
+   (owner, 11 December 2026: "icons not visible when whole admin panel enabled in still water theme"). */
+html.qa-theme.qa-scope-all #adminmenu li.menu-top div.wp-menu-image {
+	color: inherit !important;
+}
+
 html.qa-theme.qa-scope-all #adminmenu div.wp-menu-image::before {
 	color: var(--qa-text-3);
 }
@@ -1023,6 +1031,37 @@ html.qa-theme[data-qa-theme="light"] #wpadminbar .qa-is-dark .qa-ab-toggle {
 .qa-pick__note {
 	color: #6d6d68;
 	font-weight: 400;
+}
+
+/* Two groups: the themes, then where the theme applies or Off (as in the admin bar's menu). A neutral line reads in every theme and mode. */
+.qa-pick__list > li {
+	margin: 0;
+	padding: 0;
+}
+
+.qa-pick__group {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.qa-pick__group--where {
+	margin-top: 6px;
+	padding-top: 6px;
+	border-top: 1px solid rgba(128, 128, 128, 0.28);
+}
+
+/* Phones: the switch sits at the left of the band, so the list opens from the button's left edge and stays on screen. */
+@media (max-width: 600px) {
+	.qa-pick__list {
+		right: auto;
+		left: 0;
+		max-width: calc(100vw - 32px);
+	}
+
+	.qa-pick__option {
+		white-space: normal;
+	}
 }
 
 .qa-pick__list:focus-visible .qa-pick__option.is-active {

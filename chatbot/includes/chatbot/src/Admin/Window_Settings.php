@@ -205,6 +205,12 @@ final class Window_Settings {
 				'arrow'  => __( 'Arrow', 'chatbot' ),
 				'pill'   => __( 'Pill', 'chatbot' ),
 			),
+			'still.glass'      => array(
+				'off'     => __( 'Off', 'chatbot' ),
+				'frost'   => __( 'Frost', 'chatbot' ),
+				'crystal' => __( 'Crystal', 'chatbot' ),
+				'liquid'  => __( 'Liquid', 'chatbot' ),
+			),
 			'flags'            => array(
 				'push'           => __( 'Push the page aside (Side panel)', 'chatbot' ),
 				'expand'         => __( 'Let visitors expand the chat to full screen', 'chatbot' ),
@@ -295,6 +301,9 @@ final class Window_Settings {
 			'holoHeader'  => __( 'Header', 'chatbot' ),
 			'holoReplies' => __( 'Replies', 'chatbot' ),
 			'holoSend'    => __( 'Send button', 'chatbot' ),
+			'still'       => __( 'Still Water', 'chatbot' ),
+			'stillGlass'  => __( 'Glass', 'chatbot' ),
+			'stillHelp'   => __( 'Frost is milky and uneven, Crystal is clear with a thick edge, Liquid bends what is behind it and catches the light as the pointer moves (the bending needs Chrome or Edge; other browsers show the blur). Glass shows best on pages with pictures or colour behind the chat.', 'chatbot' ),
 			'fonts'       => __( 'Fonts', 'chatbot' ),
 			'preview'     => __( 'Live preview of your site', 'chatbot' ),
 			'phone'       => __( 'Phone width', 'chatbot' ),

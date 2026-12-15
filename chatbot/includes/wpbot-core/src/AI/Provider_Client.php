@@ -32,6 +32,9 @@ final class Provider_Client {
 	 * @return Response|WP_Error Error data carries 'cause' and 'status'.
 	 */
 	public static function send( $provider, $model, $key, Request $request, $base_url = '' ) {
+		if ( Offgrid::blocks() ) {
+			return Offgrid::error(); // Off-grid mode: no AI calls.
+		}
 		$definition = Providers::get( $provider );
 		if ( ! $definition ) {
 			return self::error( Error_Classifier::BAD_REQUEST, 0, $provider );
@@ -166,6 +169,9 @@ final class Provider_Client {
 	 * @return Response|WP_Error
 	 */
 	public static function stream( $provider, $model, $key, Request $request, callable $on_text, $base_url = '' ) {
+		if ( Offgrid::blocks() ) {
+			return Offgrid::error(); // Off-grid mode: no AI calls.
+		}
 		$definition = Providers::get( $provider );
 		if ( ! $definition ) {
 			return self::error( Error_Classifier::BAD_REQUEST, 0, $provider );
@@ -300,6 +306,9 @@ final class Provider_Client {
 	 * @return array|WP_Error { vectors: float[][], tokens: int, model: string, dimensions: int }
 	 */
 	public static function embed( $provider, $model, $key, array $texts, $base_url = '' ) {
+		if ( Offgrid::blocks() ) {
+			return Offgrid::error(); // Off-grid mode: no AI calls.
+		}
 		$model      = Embeddings::current_model( $provider, $model ); // A retired model's replacement (R10).
 		$definition = Embeddings::get( $provider );
 		if ( ! $definition ) {
@@ -403,6 +412,14 @@ final class Provider_Client {
 	 * @return string[]|WP_Error Model ids, sorted.
 	 */
 	public static function list_models( $provider, $key, $base_url = '' ) {
+		if ( Offgrid::blocks() ) {
+			// Listing a key's models sets up AI (AI Settings); it is not an answer, so it runs off-grid.
+			return Offgrid::setup_call(
+				static function () use ( $provider, $key, $base_url ) {
+					return self::list_models( $provider, $key, $base_url );
+				}
+			);
+		}
 		$definition = Providers::get( $provider );
 		if ( ! $definition ) {
 			return self::error( Error_Classifier::BAD_REQUEST, 0, $provider );

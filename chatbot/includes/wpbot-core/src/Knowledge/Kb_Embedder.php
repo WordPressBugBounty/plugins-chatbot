@@ -14,6 +14,7 @@
 namespace QuantumCloud\WPBotCore\Knowledge;
 
 use QuantumCloud\WPBotCore\AI\Embeddings;
+use QuantumCloud\WPBotCore\AI\Offgrid;
 use QuantumCloud\WPBotCore\AI\Provider_Client;
 use QuantumCloud\WPBotCore\Jobs\Cron_Runner;
 use QuantumCloud\WPBotCore\Jobs\Job_Store;
@@ -116,6 +117,9 @@ final class Kb_Embedder {
 	 * @return int Job id (0 when nothing to do).
 	 */
 	public static function schedule() {
+		if ( Offgrid::blocks() ) {
+			return 0; // Off-grid mode: no embeddings; the keyword index still builds.
+		}
 		$profile = self::profile();
 		if ( ! $profile ) {
 			return 0;
@@ -174,6 +178,9 @@ final class Kb_Embedder {
 	 * @return array|WP_Error Output (embedded count, tokens).
 	 */
 	public static function step( $step = array() ) {
+		if ( Offgrid::blocks() ) {
+			return array( 'skipped' => 'offgrid' ); // Turned on while the job ran.
+		}
 		$profile = self::profile();
 		if ( ! $profile ) {
 			return array( 'skipped' => 'no_embedding_model' );
@@ -248,6 +255,9 @@ final class Kb_Embedder {
 	 * @return float[]|null Null without a profile or on error.
 	 */
 	public static function query_vector( $query ) {
+		if ( Offgrid::blocks() ) {
+			return null; // Off-grid mode: keyword search only.
+		}
 		$profile = self::profile();
 		if ( ! $profile ) {
 			return null;

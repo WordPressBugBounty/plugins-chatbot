@@ -332,7 +332,14 @@ final class Ai_Settings_Page {
 			return;
 		}
 		$section = self::section();
+		$wizard  = has_action( 'qcld_wpbot_chat/ai_settings_wizard' );
+		$design  = class_exists( '\\QuantumCloud\\WPBotCore\\Admin\\Design' ) && \QuantumCloud\WPBotCore\Admin\Design::active();
 		echo '<div class="wrap qcld-wpbot-page qcld-wpbot-ai-settings">';
+		if ( $wizard && $design ) {
+			// Above the section tabs, on the right of the page title: Features (the extra tools' switches,
+			// owner 14 December 2026), then Setup wizard, highlighted (owner, 13 December 2026).
+			echo '<div class="qcwp-wizard-cta">' . Suite_Features::html() . '<button type="button" id="wpbot-trigger-wizard" class="qcwp-btn is-primary" aria-haspopup="dialog"><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span>' . esc_html__( 'Setup wizard', 'chatbot' ) . '</button></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Suite_Features::html() is escaped.
+		}
 		if ( has_action( 'qcld_wpbot_chat/ai_settings_header' ) ) {
 			/**
 			 * Print the host's header at the top of AI Settings.
@@ -376,8 +383,9 @@ final class Ai_Settings_Page {
 		);
 		$lead   = isset( $titles[ $section ] ) ? $titles[ $section ] : ( isset( self::sections()[ $section ][2] ) ? self::sections()[ $section ][2] : '' );
 		echo '<div class="qcwp-card-head"><div><h1 class="qcld-wpbot-page-title">' . esc_html( self::sections()[ $section ][0] ) . '</h1><p class="qcwp-lead">' . esc_html( $lead ) . '</p></div>';
-		if ( has_action( 'qcld_wpbot_chat/ai_settings_wizard' ) ) {
-			echo '<button type="button" id="wpbot-trigger-wizard" class="qcwp-btn" aria-haspopup="dialog">' . esc_html__( 'Set up AI', 'chatbot' ) . '</button>';
+		if ( $wizard && ! $design ) {
+			echo '<span class="qcwp-wizard-cta">' . Suite_Features::html() . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Suite_Features::html().
+			echo '<button type="button" id="wpbot-trigger-wizard" class="qcwp-btn is-primary" aria-haspopup="dialog">' . esc_html__( 'Setup wizard', 'chatbot' ) . '</button>';
 		}
 		echo '</div>';
 		if ( isset( $_GET['updated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Notice only.
@@ -454,6 +462,61 @@ final class Ai_Settings_Page {
 	 *
 	 * @return void
 	 */
+	private static function render_offgrid() {
+		$on   = \QuantumCloud\Chatbot\Offgrid\Mode::is_on();
+		$kb   = \QuantumCloud\Chatbot\Offgrid\Mode::kb_answer();
+		$help = $on
+			? __( 'While this is on, WPBot makes no AI calls at all. Your saved keys and settings are kept, so switching it off is one click. Tools that need AI show "Needs AI" until you connect one.', 'chatbot' )
+			: __( 'Turn it on to answer from your own site with no AI calls. Your keys and AI settings are kept.', 'chatbot' );
+		// An accordion, closed by default, so the providers show early; inside, the switch on the left
+		// and its options on the right (owner, 13 and 14 December 2026). Fields in a closed <details>
+		// are still sent with the form.
+		echo '<details class="qcwp-card qcwp-offgrid" id="offgrid"><summary class="qcwp-offgrid__summary"><span class="qcwp-offgrid__title">' . esc_html__( 'Off-grid mode', 'chatbot' ) . '</span>';
+		echo '<span class="qcwp-offgrid__state' . ( $on ? ' is-on' : '' ) . '">' . esc_html( $on ? __( 'On', 'chatbot' ) : __( 'Off', 'chatbot' ) ) . '</span>';
+		echo '<span class="qcwp-offgrid__tagline">' . esc_html__( 'Answers from your own site. No AI, no key, no cost.', 'chatbot' ) . '</span></summary>';
+		echo '<div class="qcwp-offgrid__body"><div class="qcwp-offgrid__about">';
+		echo '<input type="hidden" name="offgrid_sent" value="1">';
+		echo '<label class="qcwp-switch" for="qcwp-offgrid"><span><strong>' . esc_html__( 'Off-grid mode', 'chatbot' ) . '</strong><small>' . esc_html( $help ) . '</small></span><input type="checkbox" role="switch" id="qcwp-offgrid" name="offgrid" value="1"' . checked( $on, true, false ) . '></label>';
+		$guide = \QuantumCloud\Chatbot\Offgrid\Offgrid::guide_url();
+		if ( '' !== $guide ) {
+			echo '<p class="qcwp-help"><a href="' . esc_url( $guide ) . '" target="_blank" rel="noopener">' . esc_html__( 'How Off-grid mode works', 'chatbot' ) . '</a></p>';
+		}
+		if ( $on ) {
+			echo '<p class="qcwp-help"><a class="qcwp-link-strong" href="' . esc_url( \QuantumCloud\Chatbot\Offgrid\Offgrid::wizard_url( 'connect' ) ) . '">' . esc_html__( 'Connect AI →', 'chatbot' ) . '</a></p>';
+		}
+		echo '</div><div class="qcwp-offgrid__options">';
+		echo '<fieldset class="qcwp-fieldset"><legend class="qcwp-label">' . esc_html__( 'Knowledge base answers', 'chatbot' ) . '</legend>';
+		echo '<label class="qcwp-check"><input type="radio" name="offgrid_kb" value="passage"' . checked( 'passage', $kb, false ) . '><span><strong>' . esc_html__( 'Passage and link', 'chatbot' ) . '</strong><small>' . esc_html__( 'The best 2–3 sentences of the page and a "Read more" link.', 'chatbot' ) . '</small></span></label>';
+		echo '<label class="qcwp-check"><input type="radio" name="offgrid_kb" value="link"' . checked( 'link', $kb, false ) . '><span><strong>' . esc_html__( 'Link only', 'chatbot' ) . '</strong><small>' . esc_html__( 'A link to the section that answers.', 'chatbot' ) . '</small></span></label></fieldset>';
+		// Round 2: the owner's own words that mean the same (built-in groups cover English sites).
+		echo '<label class="qcwp-label" for="qcwp-offgrid-synonyms">' . esc_html__( 'Words that mean the same', 'chatbot' ) . '</label>';
+		echo '<textarea id="qcwp-offgrid-synonyms" name="offgrid_synonyms" rows="3" class="qcwp-offgrid__synonyms" placeholder="' . esc_attr__( 'bouquet, flowers, arrangement', 'chatbot' ) . '">' . esc_textarea( (string) get_option( \QuantumCloud\Chatbot\Offgrid\Matcher::SYNONYMS, '' ) ) . '</textarea>';
+		echo '<p class="qcwp-help">' . esc_html__( 'One group per line, words separated by commas. A question with one of them finds pages with the others. Word forms (shipping, shipped) and small typos are matched for you.', 'chatbot' ) . '</p>';
+		echo '</div></div></details>';
+	}
+
+	/**
+	 * Save the Off-grid card (Providers).
+	 *
+	 * @param array $post Posted values (unslashed).
+	 * @return void
+	 */
+	public static function save_offgrid( array $post ) {
+		if ( empty( $post['offgrid_sent'] ) ) {
+			return;
+		}
+		\QuantumCloud\Chatbot\Offgrid\Mode::set( ! empty( $post['offgrid'] ) );
+		if ( isset( $post['offgrid_synonyms'] ) ) {
+			update_option( \QuantumCloud\Chatbot\Offgrid\Matcher::SYNONYMS, \QuantumCloud\Chatbot\Offgrid\Matcher::clean_synonyms( (string) $post['offgrid_synonyms'] ), false );
+		}
+		update_option( \QuantumCloud\Chatbot\Offgrid\Mode::KB_ANSWER, \QuantumCloud\Chatbot\Offgrid\Mode::clean_kb_answer( isset( $post['offgrid_kb'] ) ? (string) $post['offgrid_kb'] : '' ) );
+	}
+
+	/**
+	 * Providers.
+	 *
+	 * @return void
+	 */
 	private static function render_providers() {
 		if ( class_exists( self::CATALOG ) ) {
 			$catalog = self::CATALOG;
@@ -463,6 +526,25 @@ final class Ai_Settings_Page {
 		$primary   = Provider_Settings::answering_provider();
 		$backup    = Routing::backup();
 		self::form_open( 'providers' );
+		$failed = '' !== $primary ? self::failed_test( $primary ) : '';
+		if ( '' !== $failed ) {
+			// The primary failed its last test with this key: say so where it is chosen (website session,
+			// 12 December 2026; the chat then answered nothing and nobody knew why).
+			$label = isset( $providers[ $primary ] ) ? $providers[ $primary ]['label'] : ucfirst( $primary );
+			$next  = '' !== $backup && isset( $providers[ $backup ] )
+				/* translators: %s: the backup provider. */
+				? sprintf( __( 'Until it is fixed, %s (the backup) answers.', 'chatbot' ), $providers[ $backup ]['label'] )
+				: ( \QuantumCloud\Chatbot\Offgrid\Mode::backup()
+					? __( 'Until it is fixed, the chatbot answers from your own site (Off-grid answers).', 'chatbot' )
+					: __( 'Until it is fixed, visitors get the friendly message. Choose a backup to keep the chat answering.', 'chatbot' ) );
+			/* translators: 1: provider, 2: its test result. */
+			echo '<div class="wpb-strip notice notice-warning qcwp-test-failed"><p>' . esc_html( sprintf( __( '%1$s did not pass its last test. %2$s', 'chatbot' ), $label, $failed ) ) . ' ' . esc_html( $next ) . '</p></div>';
+		}
+
+		self::render_offgrid();
+		if ( \QuantumCloud\Chatbot\Offgrid\Mode::is_on() ) {
+			echo \QuantumCloud\Chatbot\Offgrid\Stats::card_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in card_html().
+		}
 
 		echo '<div class="qcwp-card"><h2>' . esc_html__( 'Who answers', 'chatbot' ) . '</h2><p class="qcwp-help">' . esc_html__( 'One provider answers every question. The backup is used only when the primary fails: a bad key, no credit, a rate limit or an outage. Other providers keep their keys but stay off.', 'chatbot' ) . '</p><div class="qcwp-two">';
 		echo '<div><label class="qcwp-label" for="qcwp-primary">' . esc_html__( 'Primary provider', 'chatbot' ) . '</label><select class="qcwp-select" id="qcwp-primary" name="primary"><option value="">' . esc_html__( 'None (AI off)', 'chatbot' ) . '</option>';
@@ -475,11 +557,15 @@ final class Ai_Settings_Page {
 		foreach ( $providers as $id => $p ) {
 			echo '<option value="' . esc_attr( $id ) . '"' . selected( $primary, $id, false ) . '>' . esc_html( $p['label'] ) . '</option>';
 		}
-		echo '</select></div><div><label class="qcwp-label" for="qcwp-backup">' . esc_html__( 'Backup provider', 'chatbot' ) . '</label><select class="qcwp-select" id="qcwp-backup" name="backup"><option value="">' . esc_html__( 'None (show the friendly message)', 'chatbot' ) . '</option>';
+		echo '</select></div><div><label class="qcwp-label" for="qcwp-backup">' . esc_html__( 'Backup provider', 'chatbot' ) . '</label><select class="qcwp-select" id="qcwp-backup" name="backup">';
+		// Round 2 (owner, 13 December 2026): Off-grid answers as the backup, the default.
+		$offgrid_backup = '' === $backup && \QuantumCloud\Chatbot\Offgrid\Mode::backup();
+		echo '<option value="offgrid"' . selected( $offgrid_backup, true, false ) . '>' . esc_html__( 'Off-grid answers (from your own site, no AI)', 'chatbot' ) . '</option>';
+		echo '<option value=""' . selected( '' === $backup && ! $offgrid_backup, true, false ) . '>' . esc_html__( 'None (show the friendly message)', 'chatbot' ) . '</option>';
 		foreach ( $providers as $id => $p ) {
 			echo '<option value="' . esc_attr( $id ) . '"' . selected( $backup, $id, false ) . '>' . esc_html( $p['label'] ) . '</option>';
 		}
-		echo '</select></div></div></div>';
+		echo '</select><p class="qcwp-help">' . esc_html__( 'Used when the primary fails. With a backup provider, Off-grid answers still step in if both fail.', 'chatbot' ) . '</p></div></div></div>';
 
 		echo '<div class="qcwp-card"><h2>' . esc_html__( 'AI providers and keys', 'chatbot' ) . '</h2><p class="qcwp-help">' . esc_html__( 'Keys stay on your server and are shown only as their last 4 characters. Prices are per 1 million tokens (in / out), from the providers\' list prices.', 'chatbot' ) . '</p><div class="qcwp-grid" style="margin-top:16px">';
 		foreach ( $providers as $id => $p ) {
@@ -1132,6 +1218,8 @@ JS
 	 * @return void
 	 */
 	public static function save_providers( array $post ) {
+		self::save_offgrid( $post );
+		$before    = array( Provider_Settings::answering_provider(), Routing::backup() );
 		$map       = Provider_Settings::map();
 		$providers = self::providers();
 		$rows      = isset( $post['providers'] ) && is_array( $post['providers'] ) ? $post['providers'] : array();
@@ -1179,13 +1267,30 @@ JS
 			update_option( 'disable_wp_chatbot_site_search', 1 );
 		}
 		$short = isset( $post['short_models'] ) && is_array( $post['short_models'] ) ? $post['short_models'] : array();
+		if ( isset( $post['backup'] ) ) {
+			// "Off-grid answers" (the default) or "None (show the friendly message)"; a provider keeps
+			// Off-grid answers behind it.
+			\QuantumCloud\Chatbot\Offgrid\Mode::set_backup( '' !== (string) $post['backup'] );
+		}
 		Routing::save(
 			array(
-				'backup'       => isset( $post['backup'] ) && $post['backup'] !== $primary ? (string) $post['backup'] : '',
+				'backup'       => isset( $post['backup'] ) && $post['backup'] !== $primary && 'offgrid' !== $post['backup'] ? (string) $post['backup'] : '',
 				'short_words'  => isset( $post['short_words'] ) ? (int) $post['short_words'] : 8,
 				'short_models' => array_merge( Routing::short_models(), array_map( 'strval', $short ) ),
 			)
 		);
+		$after = array( Provider_Settings::answering_provider(), Routing::backup() );
+		if ( $after !== $before ) {
+			/**
+			 * The provider that answers, or the backup, changed. Pages cached before still carry the old
+			 * provider's flag (WPBOT.PRO website session, 12 December 2026): the host purges its page
+			 * caches here.
+			 *
+			 * @param string[] $after  New primary and backup.
+			 * @param string[] $before Old primary and backup.
+			 */
+			do_action( 'qcld_wpbot_chat/answering_changed', $after, $before );
+		}
 	}
 
 	/**
@@ -1365,13 +1470,78 @@ JS
 		if ( 'ollama' !== $provider && '' === (string) $settings['key'] ) {
 			wp_send_json_error( array( 'message' => __( 'No key saved.', 'chatbot' ) ) );
 		}
-		$response = $client::send( $provider, (string) $settings['model'], (string) $settings['key'], $request::make( 'You are a connection test.', 'Reply with OK.', array( 'max_tokens' => 16 ) ), (string) $settings['url'] );
+		// A key test sets up AI, so it runs while Off-grid mode is on.
+		$response = \QuantumCloud\Chatbot\Offgrid\Offgrid::setup_call(
+			static function () use ( $client, $request, $provider, $settings ) {
+				return $client::send( $provider, (string) $settings['model'], (string) $settings['key'], $request::make( 'You are a connection test.', 'Reply with OK.', array( 'max_tokens' => 16 ) ), (string) $settings['url'] );
+			}
+		);
 		if ( is_wp_error( $response ) ) {
-			$data   = $response->get_error_data();
-			$detail = is_array( $data ) && ! empty( $data['detail'] ) ? (string) $data['detail'] : $response->get_error_message();
-			/* translators: %s: the provider's error. */
-			wp_send_json_error( array( 'message' => sprintf( __( 'Did not work: %s', 'chatbot' ), '' !== $detail ? $detail : __( 'no reply', 'chatbot' ) ) ) );
+			$data    = $response->get_error_data();
+			$detail  = is_array( $data ) && ! empty( $data['detail'] ) ? (string) $data['detail'] : $response->get_error_message();
+			$message = self::test_message( $provider, $detail );
+			self::remember_test( $provider, (string) $settings['key'], $message );
+			wp_send_json_error( array( 'message' => $message ) );
 		}
+		self::remember_test( $provider, (string) $settings['key'], '' );
 		wp_send_json_success();
+	}
+
+	/**
+	 * Option: the last failed test per provider, for the key it ran with.
+	 */
+	const TESTS = 'qcld_wpbot_chat_ai_tests';
+
+	/**
+	 * The message for a failed test. An Anthropic key made for the whole organization, not inside a
+	 * workspace, fails every request (WPBOT.PRO website session, 12 December 2026).
+	 *
+	 * @param string $provider Provider id.
+	 * @param string $detail   The provider's error.
+	 * @return string
+	 */
+	public static function test_message( $provider, $detail ) {
+		if ( 'claude' === $provider && ( false !== stripos( $detail, 'anthropic-workspace-id' ) || false !== stripos( $detail, 'scoped to a workspace' ) ) ) {
+			return __( 'Did not work: this Claude key is not inside an Anthropic workspace, so Anthropic refuses its requests. In the Anthropic Console, open a workspace (or create one), create the API key there, and paste the new key here.', 'chatbot' );
+		}
+		/* translators: %s: the provider's error. */
+		return sprintf( __( 'Did not work: %s', 'chatbot' ), '' !== $detail ? $detail : __( 'no reply', 'chatbot' ) );
+	}
+
+	/**
+	 * Remember a test result for the key it ran with ('' = it worked).
+	 *
+	 * @param string $provider Provider id.
+	 * @param string $key      The key tested.
+	 * @param string $message  The failure, or ''.
+	 * @return void
+	 */
+	public static function remember_test( $provider, $key, $message ) {
+		$tests = get_option( self::TESTS, array() );
+		$tests = is_array( $tests ) ? $tests : array();
+		if ( '' === $message ) {
+			unset( $tests[ $provider ] );
+		} else {
+			$tests[ $provider ] = array(
+				'key'     => hash( 'sha256', (string) $key ),
+				'message' => (string) $message,
+			);
+		}
+		update_option( self::TESTS, $tests, false );
+	}
+
+	/**
+	 * The last failed test of a provider, if it ran with the key saved now.
+	 *
+	 * @param string $provider Provider id.
+	 * @return string '' when none.
+	 */
+	public static function failed_test( $provider ) {
+		$tests    = get_option( self::TESTS, array() );
+		$settings = Provider_Settings::get( (string) $provider, false );
+		if ( ! is_array( $tests ) || empty( $tests[ $provider ]['message'] ) || ! is_array( $settings ) ) {
+			return '';
+		}
+		return hash( 'sha256', (string) $settings['key'] ) === $tests[ $provider ]['key'] ? (string) $tests[ $provider ]['message'] : '';
 	}
 }

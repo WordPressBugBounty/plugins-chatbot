@@ -613,7 +613,7 @@ body.wpbot-design #wpfooter {
 	display: flex;
 	align-items: flex-end;
 	gap: 16px;
-	margin: 26px 0 0;
+	margin: 20px 0 0;
 	font-family: var(--wpb-font);
 }
 
@@ -996,17 +996,14 @@ body.wpbot-design #wpfooter {
 		display: none !important;
 	}
 
+	/* A phone band shows the logo and the switches: the title had room for a letter or two, and
+	   the brand box shrank below the logo, which then slid under the Theme menu. */
 	.wpb-band__brand {
-		flex: 1;
+		flex: 0 0 auto;
 	}
 
 	.wpb-band__title {
-		min-width: 0;
-	}
-
-	.wpb-band__title b {
-		overflow: hidden;
-		text-overflow: ellipsis;
+		display: none;
 	}
 
 	.wpb-notices__panel {
