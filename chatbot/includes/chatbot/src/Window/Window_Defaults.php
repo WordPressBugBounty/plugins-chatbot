@@ -156,6 +156,8 @@ final class Window_Defaults {
 				'breathe'  => false,
 				'scan'     => false,
 				'stagger'  => true,
+				'react'    => true,
+				'reactAi'  => true,
 			),
 			'menu'             => array(
 				'new'      => true,
@@ -244,6 +246,8 @@ final class Window_Defaults {
 				'breathe'  => false,
 				'scan'     => false,
 				'stagger'  => true,
+				'react'    => true,
+				'reactAi'  => true,
 			),
 			'menu'             => array(
 				'new'      => true,
@@ -332,6 +336,8 @@ final class Window_Defaults {
 				'breathe'  => false,
 				'scan'     => false,
 				'stagger'  => true,
+				'react'    => true,
+				'reactAi'  => true,
 			),
 			'menu'             => array(
 				'new'      => true,
@@ -420,6 +426,8 @@ final class Window_Defaults {
 				'breathe'  => false,
 				'scan'     => false,
 				'stagger'  => true,
+				'react'    => true,
+				'reactAi'  => true,
 			),
 			'menu'             => array(
 				'new'      => true,
@@ -508,6 +516,8 @@ final class Window_Defaults {
 				'breathe'  => false,
 				'scan'     => false,
 				'stagger'  => true,
+				'react'    => true,
+				'reactAi'  => true,
 			),
 			'menu'             => array(
 				'new'      => true,
@@ -596,6 +606,8 @@ final class Window_Defaults {
 				'breathe'  => false,
 				'scan'     => false,
 				'stagger'  => true,
+				'react'    => true,
+				'reactAi'  => true,
 			),
 			'menu'             => array(
 				'new'      => true,
@@ -684,6 +696,8 @@ final class Window_Defaults {
 				'breathe'  => false,
 				'scan'     => false,
 				'stagger'  => true,
+				'react'    => true,
+				'reactAi'  => true,
 			),
 			'menu'             => array(
 				'new'      => true,
@@ -746,6 +760,8 @@ final class Window_Defaults {
 				'breathe'  => true,
 				'scan'     => true,
 				'stagger'  => true,
+				'react'    => true,
+				'reactAi'  => true,
 			),
 			'menu'             => array(
 				'new'      => true,
@@ -836,6 +852,8 @@ final class Window_Defaults {
 				'breathe'  => false,
 				'scan'     => false,
 				'stagger'  => true,
+				'react'    => true,
+				'reactAi'  => true,
 			),
 			'menu'             => array(
 				'new'      => true,

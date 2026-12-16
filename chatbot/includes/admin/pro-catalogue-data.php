@@ -495,7 +495,6 @@ return array(
 			__( 'Simple Text Response categories', 'chatbot' ),
 			__( 'Voice Message and GoodBye', 'chatbot' ),
 			__( 'n8n and OpenAI Agent Builder', 'chatbot' ),
-			__( 'Custom link buttons', 'chatbot' ),
 			__( 'Skip greetings and trigger an intent', 'chatbot' ),
 		),
 		'integrations' => array( 'n8n', 'OpenAI' ),

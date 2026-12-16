@@ -14,8 +14,15 @@
 	root.setAttribute( 'data-ready', '1' );
 
 	var C = JSON.parse( root.querySelector( '.qcwd-config' ).textContent );
-	var T = C.text;
-	var L = C.labels;
+	// A settings list that is missing a key (a page that prints an older config, website session
+	// 15 December 2026: "Cannot read properties of undefined (reading 'forEach')") leaves that
+	// control out instead of stopping the whole designer.
+	C.choices = C.choices || {};
+	C.ranges = C.ranges || {};
+	C.designs = C.designs || {};
+	var T = C.text || {};
+	var L = C.labels || {};
+	L.flags = L.flags || {};
 	var field = root.querySelector( '.qcwd-field' );
 	var frame = root.querySelector( '.qcwd-frame' );
 	var state = JSON.parse( JSON.stringify( C.theme ) );
@@ -210,6 +217,9 @@
 	function seg( key, title, values ) {
 		var current = get( key );
 		values = values || C.choices[ key ];
+		if ( ! Array.isArray( values ) || ! values.length ) {
+			return '';
+		}
 		var html = '<div class="qcwd-row"><div class="qcwd-label">' + esc( title ) + '</div><div class="qcwd-seg" role="group" aria-label="' + esc( title ) + '">';
 		values.forEach( function ( v ) {
 			var pro = needsPro( key, v );
@@ -220,6 +230,9 @@
 	}
 	function range( key, title, unit ) {
 		var r = C.ranges[ key ];
+		if ( ! Array.isArray( r ) || r.length < 2 ) {
+			return '';
+		}
 		var v = get( key );
 		return '<div class="qcwd-row"><label class="qcwd-label" for="qcwd-' + esc( key ) + '">' + esc( title ) + ' <output>' + esc( v ) + esc( unit ) + '</output></label>' +
 			'<input type="range" id="qcwd-' + esc( key ) + '" data-range="' + esc( key ) + '" data-unit="' + esc( unit ) + '" min="' + r[ 0 ] + '" max="' + r[ 1 ] + '" value="' + esc( v ) + '"></div>';
@@ -287,7 +300,7 @@
 		},
 		motion: function () {
 			return seg( 'motion.open', T.open ) + seg( 'motion.feel', T.feel ) + seg( 'motion.messages', T.messages ) + seg( 'motion.typing', T.typing ) + seg( 'motion.send', T.send ) +
-				group( T.extras, flag( 'motion.stagger' ) + flag( 'motion.breathe' ) + flag( 'motion.scan' ) );
+				group( T.extras, flag( 'motion.stagger' ) + flag( 'motion.react' ) + flag( 'motion.reactAi' ) + flag( 'motion.breathe' ) + flag( 'motion.scan' ) );
 		},
 		guidance: function () {
 			return group( T.guidance, [ 'guide.page', 'guide.tryask', 'guide.composer', 'guide.ghost', 'guide.follow', 'guide.nudge', 'guide.bottom', 'guide.tip' ].map( flag ).join( '' ) ) +

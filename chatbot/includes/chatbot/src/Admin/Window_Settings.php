@@ -218,6 +218,8 @@ final class Window_Settings {
 				'motion.breathe' => __( 'Breathing agent picture', 'chatbot' ),
 				'motion.scan'    => __( 'Scan line', 'chatbot' ),
 				'motion.stagger' => __( 'Buttons come in one after another', 'chatbot' ),
+				'motion.react'   => __( 'React to the visitor\'s messages with a matching emoji (👍 for thanks)', 'chatbot' ),
+				'motion.reactAi' => __( 'Let the AI choose the emoji (any language; one short AI call per message, when AI is set up)', 'chatbot' ),
 				'menu.new'       => __( 'Start a new conversation', 'chatbot' ),
 				'menu.email'     => __( 'Email me this chat', 'chatbot' ),
 				'menu.download'  => __( 'Download the chat', 'chatbot' ),

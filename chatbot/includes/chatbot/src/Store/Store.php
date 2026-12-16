@@ -49,6 +49,29 @@ final class Store {
 		Growth\Growth::init();
 		// "Hide from the chatbot" products (0.92.0).
 		Chat_Hidden::init();
+		// The store's start menu buttons only while a store is active (0.92.1).
+		add_filter( 'qcld_wpbot_chat/menu_item_available', array( __CLASS__, 'menu_item_available' ), 10, 2 );
+	}
+
+	/**
+	 * Start menu buttons of the store (Products, catalog, featured, sale, order status).
+	 */
+	const MENU_ACTIONS = array( 'action:product', 'action:catalog', 'action:featured', 'action:sale', 'action:order' );
+
+	/**
+	 * Filter `qcld_wpbot_chat/menu_item_available`: the store's buttons show only while a store
+	 * (WooCommerce, Easy Digital Downloads) is active. A menu saved while WooCommerce was on kept
+	 * "Products" after it was turned off, and the button did nothing (14 December 2026).
+	 *
+	 * @param bool  $on   Whether the item shows.
+	 * @param array $item Item (key).
+	 * @return bool
+	 */
+	public static function menu_item_available( $on, $item ) {
+		if ( ! $on || ! is_array( $item ) || ! isset( $item['key'] ) || ! in_array( (string) $item['key'], self::MENU_ACTIONS, true ) ) {
+			return $on;
+		}
+		return null !== self::store();
 	}
 
 	/**
@@ -195,6 +218,14 @@ final class Store {
 	}
 
 	/**
+	 * When the AI calls product_search. Worded as what to do (wpbot.pro website session, 14 December
+	 * 2026): "Call product_search only when …" lost to the knowledge base rule, so "Can you show me the
+	 * Master plan in your shop?" got "I can't show the Master plan in a shop" from the knowledge text
+	 * and no cards (gpt-6-luna, 0 of 8 tries; 12 of 12 with this rule).
+	 */
+	const SEARCH_RULE = 'When the visitor wants to see, find, compare or buy a product or plan you sell (for example "show me X", "can you show me X in your shop?", "do you sell X?"), call product_search with their product words first (no question first), even when the knowledge already mentions it: the product cards under your answer are how they see and buy it, so never say you cannot show it.';
+
+	/**
 	 * The product_search Action.
 	 *
 	 * @param array $actions Actions.
@@ -220,7 +251,7 @@ final class Store {
 			'steps'        => array( array( 'type' => 'store_search' ) ),
 			'availability' => array(),
 			'limit'        => 'lookup',
-			'instructions' => 'Call product_search only when the visitor wants to find, compare or buy products, with their product words (no question first). Questions about policies, shipping, delivery, returns, care, safety, ingredients or whether something suits them are not product searches: answer them from the knowledge base. Recommend at most 3 results in one or two sentences: which one fits the visitor and why. Cards with the names, prices, stock and buttons appear under your answer, so do not list the products, their prices, stock or links. Never invent products, prices or stock.',
+			'instructions' => self::SEARCH_RULE . ' Questions about policies, shipping, delivery, returns, care, safety, ingredients or whether something suits them are not product searches: answer them from the knowledge base. Recommend at most 3 results in one or two sentences: which one fits the visitor and why. Cards with the names, prices, stock and buttons appear under your answer, so do not list the products, their prices, stock or links. Never invent products, prices or stock.',
 		);
 		return $actions;
 	}

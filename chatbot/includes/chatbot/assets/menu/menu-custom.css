@@ -1,0 +1,46 @@
+/* Start menu items made with "Create a menu item" (chatbot module 0.95.0). Colours follow the chat
+   window's tokens when its design is on, with neutral fallbacks. */
+.qcld-mc { display: block; max-width: 100%; }
+.qcld-mc-text { margin: 8px 2px 2px; }
+.qcld-mc-text:first-child { margin-top: 0; }
+.qcld-mc-opener { display: none !important; }
+
+/* Video */
+.qcld-mc-stage { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 12px; overflow: hidden; cursor: pointer; background: linear-gradient( 135deg, #2c2f36, #4b5563 ); }
+.qcld-mc-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.qcld-mc-play-icon { position: relative; width: 56px; height: 56px; border-radius: 50%; background: rgba( 255, 255, 255, 0.92 ); box-shadow: 0 4px 16px rgba( 0, 0, 0, 0.25 ); }
+.qcld-mc-play-icon::after { content: ""; position: absolute; left: 22px; top: 17px; border-left: 17px solid var( --qcw-accent, #1f7a5a ); border-top: 11px solid transparent; border-bottom: 11px solid transparent; }
+.qcld-mc-stage:hover .qcld-mc-play-icon, .qcld-mc-stage:focus-visible .qcld-mc-play-icon { transform: scale( 1.06 ); }
+.qcld-mc-stage:focus-visible, .qcld-mc-round:focus-visible, .qcld-mc-file:focus-visible { outline: 2px solid var( --qcw-accent, #1f7a5a ); outline-offset: 2px; }
+.qcld-mc-time { position: absolute; right: 10px; bottom: 8px; padding: 2px 7px; border-radius: 8px; color: #fff; font-size: 12px; background: rgba( 0, 0, 0, 0.45 ); }
+.qcld-mc-frame { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 12px; background: #000; }
+.qcld-mc-media { display: block; width: 100%; max-height: 60vh; border-radius: 12px; background: #000; }
+audio.qcld-mc-media { height: 40px; background: transparent; }
+
+/* Music */
+.qcld-mc-bar { display: flex; align-items: center; gap: 10px; }
+.qcld-mc-round { flex: none; position: relative; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: var( --qcw-accent, #1f7a5a ); }
+.qcld-mc-round .qcld-mc-play-icon { position: absolute; inset: 0; width: auto; height: auto; background: transparent; box-shadow: none; }
+.qcld-mc-round .qcld-mc-play-icon::after { left: 14px; top: 11px; border-left: 11px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
+.qcld-mc-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.qcld-mc-time-s { flex: none; opacity: 0.75; }
+
+/* Images */
+.qcld-mc-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: 12px; }
+.qcld-mc-strip::-webkit-scrollbar { display: none; }
+.qcld-mc-shot { flex: 0 0 100%; scroll-snap-align: start; display: block; }
+.qcld-mc-gallery .qcld-mc-shot { flex-basis: 86%; }
+.qcld-mc-shot img { display: block; width: 100%; height: auto; max-height: 50vh; object-fit: cover; border-radius: 12px; }
+.qcld-mc-nav { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.qcld-mc-nav button { width: 30px; height: 30px; padding: 0; border: 1px solid var( --qcw-border, rgba( 0, 0, 0, 0.15 ) ); border-radius: 50%; cursor: pointer; font-size: 18px; line-height: 1; color: inherit; background: transparent; }
+
+/* Download */
+.qcld-mc-file { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var( --qcw-border, rgba( 0, 0, 0, 0.12 ) ); border-radius: 12px; color: inherit !important; text-decoration: none !important; }
+.qcld-mc-file:hover { border-color: var( --qcw-accent, #1f7a5a ); }
+.qcld-mc-ext { flex: none; min-width: 38px; padding: 9px 6px; border-radius: 8px; color: #fff !important; font-size: 11px; font-weight: 700; text-align: center; background: var( --qcw-accent, #1f7a5a ); }
+.qcld-mc-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; color: var( --qcw-fg, inherit ) !important; }
+.qcld-mc-name small { display: block; font-weight: 400; opacity: 0.75; }
+
+@media ( prefers-reduced-motion: reduce ) {
+	.qcld-mc-strip { scroll-behavior: auto; }
+}

@@ -1473,7 +1473,7 @@ JS
 		// A key test sets up AI, so it runs while Off-grid mode is on.
 		$response = \QuantumCloud\Chatbot\Offgrid\Offgrid::setup_call(
 			static function () use ( $client, $request, $provider, $settings ) {
-				return $client::send( $provider, (string) $settings['model'], (string) $settings['key'], $request::make( 'You are a connection test.', 'Reply with OK.', array( 'max_tokens' => 16 ) ), (string) $settings['url'] );
+				return $client::send( $provider, (string) $settings['model'], (string) $settings['key'], $request::make( 'You are a connection test.', 'Reply with OK.', array( 'max_tokens' => 200 ) ), (string) $settings['url'] );
 			}
 		);
 		if ( is_wp_error( $response ) ) {

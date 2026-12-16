@@ -1,0 +1,49 @@
+/* "Create a menu item" in the start menu builder. WPBot Core's design tokens, with WordPress
+   fallbacks for the Off theme. */
+.qcld-mc-create-row { list-style: none; margin-top: 8px; }
+.qcld-mc-row { display: flex; align-items: center; gap: 6px; }
+.qcld-mc-row .qcld-mc-edit { margin-left: auto; font-size: 12px; }
+
+.qcld-mcd { width: min( 640px, calc( 100vw - 32px ) ); max-height: calc( 100vh - 48px ); padding: 0; border: 1px solid var( --wpb-line, #dcdcde ); border-radius: var( --wpb-radius, 8px ); color: var( --wpb-text, #1d2327 ); background: var( --wpb-bg, #fff ); box-shadow: 0 20px 60px rgba( 0, 0, 0, 0.25 ); }
+.qcld-mcd::backdrop { background: rgba( 0, 0, 0, 0.45 ); }
+.qcld-mcd-form { display: grid; gap: 14px; padding: 20px 22px; }
+.qcld-mcd h2 { margin: 0; font-size: 18px; color: inherit; }
+.qcld-mcd-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.qcld-mcd-field { display: block; min-width: 0; }
+.qcld-mcd-grow { flex: 1 1 220px; }
+.qcld-mcd-small { flex: 0 0 120px; }
+.qcld-mcd-auto { flex: 0 0 auto; }
+.qcld-mcd-field label { display: grid; gap: 6px; font-weight: 600; }
+.qcld-mcd input[type="text"], .qcld-mcd input[type="url"], .qcld-mcd input[type="number"], .qcld-mcd input[type="search"], .qcld-mcd select, .qcld-mcd textarea { width: 100%; max-width: 100%; font-weight: 400; }
+.qcld-mcd fieldset { margin: 0; padding: 0; border: 0; }
+.qcld-mcd legend { margin-bottom: 8px; font-weight: 600; }
+.qcld-mcd-types { display: grid; grid-template-columns: repeat( auto-fill, minmax( 170px, 1fr ) ); gap: 8px; }
+.qcld-mcd-types legend { grid-column: 1 / -1; }
+.qcld-mcd-type { position: relative; display: block; padding: 10px 12px; border: 1px solid var( --wpb-line, #dcdcde ); border-radius: var( --wpb-radius, 8px ); cursor: pointer; }
+.qcld-mcd-type input { position: absolute; opacity: 0; pointer-events: none; }
+.qcld-mcd-type b { display: block; font-size: 13px; }
+.qcld-mcd-type small { display: block; margin-top: 2px; color: var( --wpb-muted, #646970 ); font-size: 12px; line-height: 1.35; }
+.qcld-mcd-type.is-on { border-color: var( --wpb-accent, #2271b1 ); box-shadow: 0 0 0 1px var( --wpb-accent, #2271b1 ); }
+.qcld-mcd-type:focus-within { outline: 2px solid var( --wpb-accent, #2271b1 ); outline-offset: 2px; }
+.qcld-mcd-part { display: grid; gap: 10px; }
+.qcld-mcd-part[hidden], .qcld-mcd [hidden] { display: none !important; }
+.qcld-mcd-check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.qcld-mcd-previews { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.qcld-mcd-preview { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 8px; border: 1px solid var( --wpb-line, #dcdcde ); border-radius: var( --wpb-radius, 8px ); font-size: 12px; }
+.qcld-mcd-preview img { width: 32px; height: 32px; object-fit: cover; border-radius: 4px; }
+.qcld-mcd-preview span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+.qcld-mcd-more summary { cursor: pointer; font-weight: 600; }
+.qcld-mcd-list { display: grid; gap: 4px; max-height: 180px; margin-top: 8px; overflow: auto; }
+.qcld-mcd-pagesearch { margin-top: 8px; }
+.qcld-mcd-note { margin: 0; color: var( --wpb-muted, #646970 ); }
+.qcld-mcd-error { margin: 0; color: var( --wpb-err, #b32d2e ); font-weight: 600; }
+.qcld-mcd-actions { display: flex; align-items: center; gap: 8px; }
+.qcld-mcd-spacer { flex: 1; }
+.qcld-mcd-delete { color: var( --wpb-err, #b32d2e ) !important; }
+
+@media ( max-width: 600px ) {
+	.qcld-mcd-form { padding: 16px; }
+	.qcld-mcd-types { grid-template-columns: 1fr 1fr; }
+	.qcld-mcd-small { flex: 1 1 100%; }
+}
+.qcld-mc-create-wrap { margin-top: 12px; }

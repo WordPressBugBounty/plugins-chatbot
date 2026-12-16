@@ -49,6 +49,9 @@ final class Limiter {
 		'lead_to'      => array( 5, HOUR_IN_SECONDS ),
 		'live_start'   => array( 10, HOUR_IN_SECONDS ),
 		'live_message' => array( 600, HOUR_IN_SECONDS ),
+		// The AI's emoji reaction on a visitor's message (Window\Reaction_Ai).
+		'reaction'     => array( 60, HOUR_IN_SECONDS ),
+		'menu_media'   => array( 120, HOUR_IN_SECONDS ),
 	);
 
 	/**

@@ -1,0 +1,132 @@
+/* Start Menu > Context Aware settings (moved from WPBot Pro's settings page to the chatbot module, 0.95.0: every edition). */
+.qcld-ca .qcld-ca-sub {
+	margin: 16px 0 6px;
+	font-size: 14px;
+}
+
+.qcld-ca .qcld-sm-inline {
+	display: block;
+	margin: 8px 0;
+}
+
+.qcld-ca .qcld-ca-rule {
+	margin: 0 0 12px;
+	padding: 12px;
+	border: 1px solid #e3def5;
+	border-radius: 10px;
+	background: #fbfaff;
+}
+
+.qcld-ca .qcld-ca-rule-head,
+.qcld-ca .qcld-ca-cond {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 8px;
+}
+
+.qcld-ca .qcld-ca-conds {
+	margin-left: 14px;
+}
+
+.qcld-ca .qcld-ca-greeting {
+	display: block;
+	margin: 8px 0;
+}
+
+.qcld-ca .qcld-ca-greeting input {
+	display: block;
+	width: 100%;
+	max-width: 480px;
+}
+
+.qcld-ca .qcld-ca-keywords th {
+	padding: 4px 12px 4px 0;
+	text-align: left;
+	font-weight: 500;
+}
+
+.qcld-ca .qcld-ca-keywords {
+	width: 100%;
+	max-width: 1100px;
+	border-collapse: collapse;
+}
+
+.qcld-ca .qcld-ca-keywords td {
+	padding: 4px 8px 4px 0;
+	vertical-align: middle;
+}
+
+.qcld-ca .qcld-ca-keywords input {
+	width: 100%;
+	min-width: 160px;
+}
+
+.qcld-ca .qcld-ca-kw-state {
+	white-space: nowrap;
+	font-size: 12px;
+	color: var(--wpb-muted, #646970);
+}
+
+.qcld-ca .qcld-ca-kw-reset {
+	margin-left: 6px;
+}
+
+.qcld-ca .qcld-ca-ai-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+
+@media (max-width: 782px) {
+	.qcld-ca .qcld-ca-keywords thead {
+		display: none;
+	}
+
+	.qcld-ca .qcld-ca-keywords tr,
+	.qcld-ca .qcld-ca-keywords th,
+	.qcld-ca .qcld-ca-keywords td {
+		display: block;
+		width: 100%;
+	}
+
+	.qcld-ca .qcld-ca-keywords tr {
+		padding: 8px 0;
+		border-bottom: 1px solid var(--wpb-border, #dcdcde);
+	}
+}
+
+.qcld-ca .qcld-ca-preview-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 10px;
+}
+
+.qcld-ca .qcld-ca-preview-form label {
+	display: flex;
+	flex-direction: column;
+	font-weight: 500;
+}
+
+.qcld-ca .qcld-ca-preview-out {
+	margin-top: 12px;
+}
+
+.qcld-ca .qcld-ca-p-greeting {
+	font-style: italic;
+}
+
+
+/* Context Aware > Buttons after answers > Which buttons: greyed out until Context Aware is on. */
+.qcld-ca .qcld-ca-next {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	min-width: 0;
+}
+.qcld-ca .qcld-ca-next:disabled {
+	opacity: 0.55;
+}

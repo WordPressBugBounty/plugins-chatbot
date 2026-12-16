@@ -180,6 +180,23 @@ html.qcld-wpbot-ball-left .qcw.qcw-side-left {
 	line-height: 0 !important;
 	transform: none !important;
 }
+/*
+ * Close: an x on the window's top corner, set apart from the header's other buttons (owner,
+ * 15 December 2026: "I am mistakenly clicking on it to close the window", option C). It closes the
+ * window as before and keeps the conversation. A design moves it with --qcw-close-top and
+ * --qcw-close-end and keeps room for it with --qcw-close-room.
+ */
+.qcw #wp-chatbot-board-container .qcw-head #wp-chatbot-desktop-close {
+	position: absolute !important;
+	top: var(--qcw-close-top, 6px);
+	inset-inline-end: var(--qcw-close-end, 6px);
+	z-index: 4;
+	width: var(--qcw-close-size, 30px) !important;
+	height: var(--qcw-close-size, 30px) !important;
+}
+.qcw #wp-chatbot-board-container .qcw-head .qcw-btns {
+	margin-inline-end: var(--qcw-close-room, 36px);
+}
 .qcw .qcw-ib:hover,
 .qcw .qcw-ib:focus-visible {
 	opacity: 1;
@@ -2402,4 +2419,73 @@ html.qcw-x-lock body {
 }
 .qcw .qcw-count[hidden] {
 	display: none;
+}
+
+/* Emoji reactions on the visitor's messages (motion.react; owner, 15 December 2026): 👍 on thanks or
+   praise, a random emoji on other messages, on the bubble's inner corner, before the answer. */
+.qcw #wp-chatbot-messages-container .wp-chat-user-msg.qcw-reacted .wp-chatbot-paragraph {
+	position: relative;
+	overflow: visible !important;
+	margin-bottom: 12px !important;
+}
+.qcw #wp-chatbot-messages-container .wp-chat-user-msg.qcw-reacted .wp-chatbot-paragraph[data-qcw-react]::after {
+	content: attr(data-qcw-react);
+	content: attr(data-qcw-react) / "";
+	position: absolute;
+	inset-inline-start: -10px;
+	bottom: -13px;
+	min-width: 24px;
+	height: 24px;
+	padding: 0 4px;
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 999px;
+	border: 1px solid var(--qcw-border);
+	background: var(--qcw-bot, var(--qcw-bg));
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+	font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+	font-size: 14px;
+	font-style: normal;
+	font-weight: 400;
+	line-height: 1;
+	letter-spacing: 0;
+	text-transform: none;
+	pointer-events: none;
+	animation: qcw-react-pop 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.2s both;
+}
+/* Designs whose visitor line is full width, a terminal line, a cut shape or text with no bubble (Receipt,
+   Console, the GRID, Desk): the emoji follows the text instead of sitting on the bubble's corner. */
+.qcw.qcw-d-receipt #wp-chatbot-messages-container .wp-chat-user-msg.qcw-reacted .wp-chatbot-paragraph,
+.qcw.qcw-d-console #wp-chatbot-messages-container .wp-chat-user-msg.qcw-reacted .wp-chatbot-paragraph,
+.qcw.qcw-d-holo #wp-chatbot-messages-container .wp-chat-user-msg.qcw-reacted .wp-chatbot-paragraph,
+.qcw.qcw-d-desk #wp-chatbot-messages-container .wp-chat-user-msg.qcw-reacted .wp-chatbot-paragraph {
+	margin-bottom: 0 !important;
+}
+.qcw.qcw-d-receipt #wp-chatbot-messages-container .wp-chat-user-msg.qcw-reacted .wp-chatbot-paragraph[data-qcw-react]::after,
+.qcw.qcw-d-console #wp-chatbot-messages-container .wp-chat-user-msg.qcw-reacted .wp-chatbot-paragraph[data-qcw-react]::after,
+.qcw.qcw-d-holo #wp-chatbot-messages-container .wp-chat-user-msg.qcw-reacted .wp-chatbot-paragraph[data-qcw-react]::after,
+.qcw.qcw-d-desk #wp-chatbot-messages-container .wp-chat-user-msg.qcw-reacted .wp-chatbot-paragraph[data-qcw-react]::after {
+	position: static;
+	vertical-align: middle;
+	margin-inline-start: 8px;
+	min-width: 22px;
+	height: 22px;
+	box-shadow: none;
+}
+@keyframes qcw-react-pop {
+	from {
+		opacity: 0;
+		transform: scale(0.3);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.qcw #wp-chatbot-messages-container .wp-chat-user-msg.qcw-reacted .wp-chatbot-paragraph[data-qcw-react]::after {
+		animation: none;
+	}
 }

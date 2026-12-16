@@ -86,6 +86,8 @@ final class Window_Theme {
 		'motion.breathe',
 		'motion.scan',
 		'motion.stagger',
+		'motion.react',
+		'motion.reactAi',
 		'menu.new',
 		'menu.email',
 		'menu.download',

@@ -54,6 +54,32 @@ final class Launcher_Position {
 			return;
 		}
 		add_action( 'wp_head', array( __CLASS__, 'print_head' ), 3 );
+		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
+	}
+
+	/**
+	 * Whether the page puts the chat button on the left (the head prints the position CSS and the
+	 * side is left).
+	 *
+	 * @return bool
+	 */
+	public static function left() {
+		return ! Options::on( 'disable_wp_chatbot' ) && ! wp_is_json_request() && 'left' === self::side();
+	}
+
+	/**
+	 * `qcld-wpbot-pos-left` on <body> as well (support ticket 6552): a theme that overwrites <html>'s
+	 * class in the head cannot take the icon back to the right.
+	 *
+	 * @param string[] $classes Body classes.
+	 * @return string[]
+	 */
+	public static function body_class( $classes ) {
+		$classes = is_array( $classes ) ? $classes : array();
+		if ( self::left() ) {
+			$classes[] = 'qcld-wpbot-pos-left';
+		}
+		return $classes;
 	}
 
 	/**
@@ -142,9 +168,12 @@ final class Launcher_Position {
 		// The container the hosts place (not while they show the chat full screen on a phone).
 		$box  = 'html.%s #wp-chatbot-chat-container:not(.wp-chatbot-mobile-fs-open):not([style*="left: 0"])';
 		$ball = 'html.qcld-wpbot-lazy.%s #wp-chatbot-ball';
-		$css .= sprintf( $box, 'qcld-wpbot-pos-left' ) . ',' . sprintf( $ball, 'qcld-wpbot-pos-left' ) . '{left:var(--qcld-wpbot-px)!important;right:auto!important}';
+		// The same rules for <body> (equally specific), which a theme's script cannot wipe (ticket 6552).
+		$body_box  = 'body.qcld-wpbot-pos-left #wp-chatbot-chat-container:not(.wp-chatbot-mobile-fs-open):not([style*="left: 0"])';
+		$body_ball = 'body.qcld-wpbot-lazy.qcld-wpbot-pos-left #wp-chatbot-ball';
+		$css      .= sprintf( $box, 'qcld-wpbot-pos-left' ) . ',' . sprintf( $ball, 'qcld-wpbot-pos-left' ) . ',' . $body_box . ',' . $body_ball . '{left:var(--qcld-wpbot-px)!important;right:auto!important}';
 		// The hosts float the icon right inside its container (full width on phones in WPBot Pro).
-		$css .= 'html.qcld-wpbot-pos-left #wp-chatbot-ball .wp-chatbot-ball{float:left!important}';
+		$css .= 'html.qcld-wpbot-pos-left #wp-chatbot-ball .wp-chatbot-ball,body.qcld-wpbot-pos-left #wp-chatbot-ball .wp-chatbot-ball{float:left!important}';
 		// Live in the designer's preview: the distances follow the fields at once, on either side.
 		$css .= sprintf( $box, 'qcld-wpbot-pos-live:not(.qcld-wpbot-pos-left)' ) . ',' . sprintf( $ball, 'qcld-wpbot-pos-live:not(.qcld-wpbot-pos-left)' ) . '{right:var(--qcld-wpbot-px)!important;left:auto!important}';
 		$css .= sprintf( $box, 'qcld-wpbot-pos-live' ) . ',' . sprintf( $ball, 'qcld-wpbot-pos-live' ) . '{bottom:var(--qcld-wpbot-py)!important;top:auto!important}';
@@ -163,7 +192,7 @@ final class Launcher_Position {
 			return;
 		}
 		echo '<style id="qcld-wpbot-position-css">' . self::css() . '</style>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- whole numbers and fixed text.
-		if ( 'left' === self::side() ) {
+		if ( self::left() ) {
 			echo '<script>document.documentElement.classList.add("qcld-wpbot-pos-left");</script>' . "\n";
 		}
 	}

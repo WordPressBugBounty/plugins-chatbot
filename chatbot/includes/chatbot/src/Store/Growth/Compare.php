@@ -232,32 +232,63 @@ final class Compare {
 	}
 
 	/**
-	 * The products a typed request names (2-3, visible), in the order asked.
+	 * The products a request names (2-3, visible), in the order asked.
 	 *
-	 * @param string $phrase request().
+	 * Each name must point at one product with confidence: the product's whole title, or the only
+	 * product whose title holds every word of the name. A name that finds no product, or several
+	 * ("WoowBot Free and Pro" in a shop of WoowBot Pro editions), is not a comparison: the question
+	 * goes on to the AI or the knowledge base instead of a table of products nobody asked about.
+	 *
+	 * @param string        $phrase request().
+	 * @param callable|null $search fn( string $words, int $limit ): array[] products (the store by default).
 	 * @return array[]
 	 */
-	public static function find( $phrase ) {
-		$found = array();
-		$names = self::names( $phrase );
+	public static function find( $phrase, $search = null ) {
+		$search = is_callable( $search ) ? $search : static function ( $words, $limit ) {
+			return self::search( $words, $limit );
+		};
+		$names  = self::names( $phrase );
 		if ( count( $names ) >= 2 ) {
-			foreach ( $names as $name ) {
-				$hit = self::search( $name, 1 );
-				if ( $hit && ! isset( $found[ $hit[0]['id'] ] ) ) {
-					$found[ $hit[0]['id'] ] = $hit[0];
-				}
-			}
-		}
-		if ( count( $found ) < 2 ) {
-			// No clear separators: the products whose whole title is in the request.
 			$found = array();
-			foreach ( self::search( $phrase, 10 ) as $p ) {
-				if ( self::named( $p['title'], $phrase ) && ! isset( $found[ $p['id'] ] ) ) {
-					$found[ $p['id'] ] = $p;
+			foreach ( $names as $name ) {
+				$pick = self::pick( $name, (array) call_user_func( $search, $name, 5 ) );
+				if ( null === $pick || isset( $found[ $pick['id'] ] ) ) {
+					return array();
 				}
+				$found[ $pick['id'] ] = $pick;
+			}
+			return array_slice( array_values( $found ), 0, 3 );
+		}
+		// No clear separators: the products whose whole title is in the request.
+		$found = array();
+		foreach ( (array) call_user_func( $search, $phrase, 10 ) as $p ) {
+			if ( self::named( $p['title'], $phrase ) && ! isset( $found[ $p['id'] ] ) ) {
+				$found[ $p['id'] ] = $p;
 			}
 		}
 		return array_slice( array_values( $found ), 0, 3 );
+	}
+
+	/**
+	 * The one product a name points at, or null (pure): a product whose title is exactly the name's
+	 * words, else the only product whose title holds every word of the name.
+	 *
+	 * @param string  $name Name as typed.
+	 * @param array[] $hits Search results.
+	 * @return array|null
+	 */
+	public static function pick( $name, array $hits ) {
+		$holding = array();
+		foreach ( $hits as $p ) {
+			if ( ! self::named( $name, $p['title'] ) ) {
+				continue;
+			}
+			if ( self::named( $p['title'], $name ) ) {
+				return $p;
+			}
+			$holding[ $p['id'] ] = $p;
+		}
+		return 1 === count( $holding ) ? reset( $holding ) : null;
 	}
 
 	/**

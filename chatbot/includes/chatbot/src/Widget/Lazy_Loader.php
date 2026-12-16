@@ -64,6 +64,13 @@ final class Lazy_Loader {
 	private static $off = false;
 
 	/**
+	 * The launcher was printed on this page.
+	 *
+	 * @var bool
+	 */
+	private static $launched = false;
+
+	/**
 	 * Hook, when the host gives its widget assets and the feature is on.
 	 *
 	 * @param object|null $host Host adapter.
@@ -85,6 +92,7 @@ final class Lazy_Loader {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'take' ), PHP_INT_MAX );
 		add_action( 'wp_head', array( __CLASS__, 'print_head' ), 1 );
 		add_action( 'wp_print_footer_scripts', array( __CLASS__, 'print_launcher' ), 1 );
+		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
 		// "Delay JavaScript execution" (WP Rocket and the like) must not hold back the launcher:
 		// the visitor's first click on the icon is often the interaction that starts the delayed
 		// scripts, so the click would be lost before the launcher bound it. Keep them running.
@@ -213,12 +221,47 @@ final class Lazy_Loader {
 	}
 
 	/**
+	 * Whether the launcher waits for the widget on this page (the head printed its CSS).
+	 *
+	 * @return bool
+	 */
+	public static function waiting() {
+		return ! self::$off && (bool) self::$deferred['scripts'];
+	}
+
+	/**
+	 * Whether the launcher was printed on this page (it keeps the classes on <html> itself).
+	 *
+	 * @return bool
+	 */
+	public static function launched() {
+		return self::$launched;
+	}
+
+	/**
+	 * `qcld-wpbot-lazy` on <body> as well (support ticket 6552): the launcher CSS also matches it, so the
+	 * icon stays fixed to the screen when a theme overwrites <html>'s class in the head and before the
+	 * launcher script has put the class back (or when an optimizer runs it late). The launcher takes
+	 * it off with the html class once the widget has loaded.
+	 *
+	 * @param string[] $classes Body classes.
+	 * @return string[]
+	 */
+	public static function body_class( $classes ) {
+		$classes = is_array( $classes ) ? $classes : array();
+		if ( self::waiting() ) {
+			$classes[] = 'qcld-wpbot-lazy';
+		}
+		return $classes;
+	}
+
+	/**
 	 * In the head: hide the widget's markup except the icon until its styles load.
 	 *
 	 * @return void
 	 */
 	public static function print_head() {
-		if ( self::$off || ! self::$deferred['scripts'] ) {
+		if ( ! self::waiting() ) {
 			return;
 		}
 		$delay = self::icon_delay();
@@ -285,12 +328,16 @@ final class Lazy_Loader {
 		// Widget assets enqueued late (add-ons in wp_footer).
 		$config = array(
 			'mode'     => self::mode(),
-			'trigger'  => '#wp-chatbot-ball-container, #wp-chatbot-ball, .wp-chatbot-ball, .wp-chatbot-notification-container, .wpbot-click-chat, .wpbot-floating-icon',
+			'trigger'  => '#wp-chatbot-ball-container, #wp-chatbot-ball, .wp-chatbot-ball, .wp-chatbot-notification-container, .wpbot-click-chat, .wpbot-floating-icon, [data-wpbot-item]',
 			'open'     => '.wp-chatbot-ball',
 			'prefetch' => self::prefetch_delay(),
 			'notify'   => self::notify_config(),
 			'logo'     => Launcher_Design::live_logo(),
 			'still'    => Launcher_Theme::logo_still_url(),
+			// Classes on <html> the launcher keeps when a theme overwrites the attribute (ticket 6552),
+			// and how long the icon waits (the head's qcld-wpbot-icon-wait).
+			'keep'     => Html_Classes::expected(),
+			'wait'     => self::icon_delay(),
 			'styles'   => self::manifest( wp_styles(), self::$deferred['styles'], 'style' ),
 			'scripts'  => self::manifest( wp_scripts(), self::$deferred['scripts'], 'script' ),
 		);
@@ -303,6 +350,7 @@ final class Lazy_Loader {
 
 		echo '<script type="application/json" id="qcld-wpbot-launcher-config"' . self::skip_attrs() . '>' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON with < and & escaped.
 		echo '<script id="qcld-wpbot-launcher-js"' . self::skip_attrs() . '>' . self::script() . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the module's own file.
+		self::$launched = true;
 	}
 
 	/**
@@ -564,7 +612,8 @@ final class Lazy_Loader {
 			// The icon keeps this place until the widget has loaded: the widget's stylesheet arrives
 			// before its scripts and moved the icon (and let the page cover it) in between (owner,
 			// 17 November 2026), so the place is kept with !important.
-			. 'html.qcld-wpbot-lazy #wp-chatbot-ball{position:fixed!important;right:' . $x . $unit . '!important;bottom:' . $y . $unit . '!important;left:auto!important;top:auto!important;margin:0!important;z-index:999999!important;visibility:visible!important}'
+			// The same rule for <body>, which a theme's script cannot wipe (ticket 6552), equally specific.
+			. 'html.qcld-wpbot-lazy #wp-chatbot-ball,body.qcld-wpbot-lazy #wp-chatbot-ball{position:fixed!important;right:' . $x . $unit . '!important;bottom:' . $y . $unit . '!important;left:auto!important;top:auto!important;margin:0!important;z-index:999999!important;visibility:visible!important}'
 			. '.qcld-wpbot-lazy #wp-chatbot-ball .wp-chatbot-ball{display:block;width:60px;height:60px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);overflow:hidden}'
 			. '.qcld-wpbot-lazy #wp-chatbot-ball img{display:block;width:60px;height:60px;border-radius:50%;object-fit:cover}'
 			. '.qcld-wpbot-lazy #wp-chatbot-ball .wp-chatbot-ball-animator{display:none}'

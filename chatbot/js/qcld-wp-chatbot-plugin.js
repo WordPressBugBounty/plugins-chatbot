@@ -1011,7 +1011,37 @@ function qcldPushAiContext(role, content) {
                 wpwMsg.single_nobg('<span class="qcld-chatbot-wildcard qcld_back_to_start"  data-wildcart="back">' + wpwKits.randomMsg(globalwpw.settings.obj.back_to_start) + '</span>');
             }
         },
+        // Image links in a bot text become images (every edition). Only bare links: a link inside an
+        // attribute (src, href) or inside a link's text stays as it is, and the match ends at the image's
+        // extension or its query, never running on across the text to a later ".png" (woowbot.pro,
+        // 15 December 2026). WebP, AVIF and SVG too.
+        imageLinks: function (html) {
+          if (typeof html !== "string" || html.indexOf("http") < 0) {
+            return html;
+          }
+          return html.replace(
+            /https?:\/\/[^\s<>"']+?\.(?:png|jpe?g|gif|webp|avif|svg|tiff?)(?:[?#][^\s<>"']*?)?(?=[.,!?;:)]*(?:[\s<>"']|$))/gi,
+            function (url, offset, str) {
+              var prev = str.charAt(offset - 1);
+              if (prev === '"' || prev === "'" || prev === "=") {
+                return url;
+              }
+              var before = str.slice(0, offset).toLowerCase();
+              if (before.lastIndexOf("<a ") > before.lastIndexOf("</a>")) {
+                return url;
+              }
+              return "<img src='" + url.replace(/'/g, "%27") + "' class='wpbot_auto_image' alt='' />";
+            }
+          );
+        },
         videohandler:function () {
+            $(globalwpw.settings.messageLastChild + " .wp-chatbot-paragraph").each(function () {
+                var html = $(this).html();
+                var withImages = html.indexOf("<img") < 0 ? wpwKits.imageLinks(html) : html;
+                if (withImages !== html) {
+                    $(this).html(withImages);
+                }
+            });
             $(globalwpw.settings.messageLastChild+' .wp-chatbot-paragraph').html(function(i, html) {
                 // Security: embed only a valid 11-character video id over https, and leave URLs that sit
                 // inside an attribute (e.g. a link's href) alone, so crafted text can't break out of src.

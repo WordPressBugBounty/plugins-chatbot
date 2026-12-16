@@ -40,22 +40,97 @@ final class Actions {
 	const NOT_STARTED = 'No action has been started in this chat. Start one only when the user asks for it by name or clearly asks to do what it is for right now. A question, or a description of their own site, business or needs, is not a request to start an action: answer it. Never ask an action\'s questions unless that action was started.';
 
 	/**
-	 * The question of an AI Action the AI asked although no action runs, or ''. A question line of a
-	 * form action's instructions whose words (four letters or more) are mostly in one of the reply's
-	 * questions (website session review, 8 December 2026, session 45506).
+	 * Told to the AI when it called a form Action's tool, with answers missing, while that Action is
+	 * not running (wpbot.pro website session, 14 December 2026: "I have 200 client sites. Which
+	 * licence do I need?" got the "Is WPBot right for me?" quiz's question 2 instead of an answer).
+	 * %s: the Action's name.
+	 */
+	const NOT_RUNNING = 'The user has not started "%s", so it does not run now: do not ask its questions and do not call its tool again in this reply. Answer the user\'s last message yourself now, fully, from the VERIFIED KNOWLEDGE and your other tools (call product_search when they want to see, find or buy products). If it would help them, you may say in one short sentence that they can start "%s".';
+
+	/**
+	 * Words left out when a reply's question is compared with an Action's question: who is asked
+	 * ("What do they want?" in the owner's instructions is "What do you want?" in the reply) and
+	 * fillers (wpbot.pro website session, 14 December 2026).
+	 */
+	const LEAK_IGNORED = array( 'they', 'them', 'their', 'theirs', 'your', 'yours', 'yourself', 'user', 'users', 'visitor', 'visitors', 'customer', 'customers', 'right', 'please', 'currently', 'today' );
+
+	/**
+	 * The question of an AI Action the AI asked although no action runs, or ''. A question of a form
+	 * action's instructions (every question of a line, not only the first) whose words (four letters
+	 * or more; plural and singular alike; not who is asked, LEAK_IGNORED) are mostly in one of the
+	 * reply's questions (website session review, 8 December 2026, session 45506). Reworded questions
+	 * count: "What is the biggest problem they want to solve right now?" asked as "What's the biggest
+	 * problem you want WPBot to solve for your agency?" (wpbot.pro website session, 14 December 2026).
 	 *
 	 * @param string  $reply   The AI's reply.
 	 * @param array[] $actions Available actions.
 	 * @return string The action's name, or ''.
 	 */
 	public static function leaked_question( $reply, array $actions ) {
+		$found = self::leaked( $reply, $actions );
+		return null !== $found ? $found['action'] : '';
+	}
+
+	/**
+	 * The reply without the questions it leaked from an AI Action that does not run (leaked_question()),
+	 * cut where each such question's sentence starts. '' when nothing else is left.
+	 *
+	 * @param string  $reply   The AI's reply.
+	 * @param array[] $actions Available actions.
+	 * @return string
+	 */
+	public static function without_leaked( $reply, array $actions ) {
+		$reply = (string) $reply;
+		$parts = preg_split( '/(?<=\?)/u', $reply );
+		$kept  = '';
+		$drop  = false;
+		foreach ( $parts as $part ) {
+			if ( $drop ) {
+				// The choices that followed a dropped question ("[for example, …]") go with it.
+				$part = (string) preg_replace( '/^\s*[\[(][^\])]*[\])]/u', '', $part );
+				$drop = false;
+			}
+			if ( false !== strpos( $part, '?' ) && null !== self::leaked( $part, $actions ) ) {
+				// Drop the question's own sentence; what came before it in this piece stays.
+				$question = substr( $part, 0, strrpos( $part, '?' ) );
+				$start    = 0;
+				if ( preg_match_all( '/(\R|[.!:](?=\s))/u', $question, $m, PREG_OFFSET_CAPTURE ) ) {
+					$last  = end( $m[0] );
+					$start = $last[1] + strlen( $last[0] );
+				}
+				$kept .= substr( $part, 0, $start );
+				$drop  = true;
+				continue;
+			}
+			$kept .= $part;
+		}
+		$kept = trim( (string) preg_replace( "/\n{3,}/", "\n\n", $kept ) );
+		return '' !== trim( wp_strip_all_tags( $kept ) ) ? $kept : '';
+	}
+
+	/**
+	 * The Action whose question a reply asks, and that question, or null.
+	 *
+	 * @param string  $reply   The AI's reply.
+	 * @param array[] $actions Available actions.
+	 * @return array{action:string,question:string}|null
+	 */
+	private static function leaked( $reply, array $actions ) {
 		$reply = strtolower( wp_strip_all_tags( (string) $reply ) );
 		if ( false === strpos( $reply, '?' ) ) {
-			return '';
+			return null;
 		}
 		$words = static function ( $text ) {
 			preg_match_all( '/[\p{L}\p{N}]{4,}/u', strtolower( (string) $text ), $m );
-			return array_unique( $m[0] );
+			$out = array();
+			foreach ( $m[0] as $word ) {
+				if ( in_array( $word, self::LEAK_IGNORED, true ) ) {
+					continue;
+				}
+				// "websites" and "website" are the same word here.
+				$out[] = strlen( $word ) > 4 && 's' === substr( $word, -1 ) && 'ss' !== substr( $word, -2 ) ? substr( $word, 0, -1 ) : $word;
+			}
+			return array_values( array_unique( $out ) );
 		};
 		$asked = array();
 		foreach ( preg_split( '/(?<=\?)/', $reply ) as $part ) {
@@ -70,18 +145,63 @@ final class Actions {
 				if ( false === strpos( $line, '?' ) ) {
 					continue;
 				}
-				$need = $words( substr( $line, 0, strpos( $line, '?' ) + 1 ) );
-				if ( count( $need ) < 3 ) {
-					continue;
-				}
-				foreach ( $asked as $got ) {
-					if ( count( array_intersect( $need, $got ) ) / count( $need ) >= 0.75 ) {
-						return (string) $action['name'];
+				// Every question of the line: some owners write several on one line.
+				foreach ( preg_split( '/(?<=\?)/', $line ) as $question ) {
+					if ( false === strpos( $question, '?' ) ) {
+						continue;
+					}
+					$need = $words( substr( $question, max( 0, strlen( $question ) - 240 ) ) );
+					if ( count( $need ) < 3 ) {
+						continue;
+					}
+					foreach ( $asked as $got ) {
+						if ( count( array_intersect( $need, $got ) ) / count( $need ) >= 0.75 ) {
+							return array(
+								'action'   => (string) $action['name'],
+								'question' => trim( $question ),
+							);
+						}
 					}
 				}
-			}
+			}//end foreach
+		}//end foreach
+		return null;
+	}
+
+	/**
+	 * A form Action's tool was called with answers missing ("Not finished", or no answers: the result
+	 * would ask its next question) while that Action does not run: the visitor did not start it (the
+	 * widget names the running Action, and the start menu or typing its name starts it). Its questions
+	 * are not asked then; the AI answers the visitor's message instead (wpbot.pro website session,
+	 * 14 December 2026: the quiz's tool, called with "200 client sites", made the AI ask the quiz's
+	 * next question instead of answering "Which licence do I need?"). A call with every answer saves
+	 * as before (a contact form filled in from one message, for example): only the waiting outcome is
+	 * replaced, and it saves nothing.
+	 *
+	 * @param array   $outcome Actions::run() outcome (wait, action).
+	 * @param array[] $actions The Actions offered.
+	 * @param Message $message Message (extra ai_action: the running Action, text).
+	 * @return array The outcome, or the refusal (not_started) that tells the AI to answer.
+	 */
+	public static function unless_running( array $outcome, array $actions, Message $message ) {
+		if ( empty( $outcome['wait'] ) || empty( $outcome['action'] ) ) {
+			return $outcome;
 		}
-		return '';
+		foreach ( $actions as $action ) {
+			if ( ! is_array( $action ) || empty( $action['form'] ) || ! isset( $action['id'] ) || (string) $action['id'] !== (string) $outcome['action'] ) {
+				continue;
+			}
+			$name    = (string) $action['name'];
+			$running = trim( $message->extra( 'ai_action' ) );
+			if ( ( '' !== $running && 0 === strcasecmp( trim( $name ), $running ) ) || Action_State::mentions( $message->text, $name ) ) {
+				return $outcome;
+			}
+			$clean                  = sanitize_text_field( $name );
+			$refused                = self::outcome( false, sprintf( self::NOT_RUNNING, $clean, $clean ), $action );
+			$refused['not_started'] = true;
+			return $refused;
+		}
+		return $outcome;
 	}
 
 	/**

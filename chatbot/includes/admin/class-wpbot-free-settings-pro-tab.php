@@ -5,8 +5,8 @@
  * Messenger, Telegram, tickets, white label, embed, activity hours, notifications, retargeting,
  * voice, CRM, extended search, multi-language), and the Pro list on the Performance tab
  * (owner, 12 November 2026). It also adds the WPBot Pro entries of the ChatBot settings menu as locked
- * teasers (Chat Icon Messages, Context Aware, Embed & share: lead capture plan, step 3; Site search left the
- * menu, owner, 10 December 2026).
+ * teasers (Chat Icon Messages, Embed & share: lead capture plan, step 3; Site search left the menu, owner,
+ * 10 December 2026; Context Aware is in WPBot Free since chat module 0.95.0, owner, 15 December 2026).
  *
  * @package Chatbot
  */
@@ -58,12 +58,6 @@ if ( ! class_exists( 'QCLD_WPBot_Free_Settings_Pro_Tab' ) ) {
 					'group'   => '',
 					'feature' => 'notification_builder',
 					'icon'    => 'dashicons-format-chat',
-				),
-				'context'      => array(
-					'label'   => __( 'Context Aware', 'chatbot' ),
-					'group'   => '',
-					'feature' => 'context_aware',
-					'icon'    => 'dashicons-location-alt',
 				),
 				'app'          => array(
 					'label'   => __( 'Embed & Click to Chat', 'chatbot' ),

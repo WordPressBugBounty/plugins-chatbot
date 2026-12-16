@@ -4,16 +4,16 @@ Donate link: https://www.wpbot.pro/
 Tags: chatbot, AI chatbot, AI marketing, SEO analyzer, social media marketing
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 9.9.4
+Stable tag: 9.9.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI chatbot trained on your Website. Answers 24/7, captures leads, hands off when unsure. Includes AI SEO, AI Writer, Social & Email and Outreach.
+A Native AI ChatBot for WordPress. 24/7 Live Chat & Customer Support, Lead Capture, Conversions. Adds AI SEO, AI Writer, Social Media, Email Outreach
 
 == Description ==
 
-**WPBot** is an AI chatbot for WordPress that answers your visitors from your own website content, day and night. It captures leads, hands visitors to you when it isn't sure, and learns from every question it couldn't answer.
+**WPBot** is an AI chatbot for WordPress that answers your visitors from your own website content, day and night. It captures leads, hands visitors to you when it isn't sure, and learns from every question it couldn't answer. The ChatBot also, **works without AI.**
 
 Around the AI chatbot sits a full Growth Suite: SEO & AI Search, AI Writer, Social Media scheduling, Email and Outreach for AI marketing and email marketing, and Site Insight heatmaps. Every feature works on its own, and each one shares what it learns with the others, so your AI chatbot and your website get better over time.
 
@@ -42,8 +42,8 @@ Questions the AI chatbot couldn't answer are grouped and ranked by how often the
 * **AI Actions.** Your AI chatbot collects details step by step, with choice and range fields, answer buttons and conditions, then replies in full from the visitor's answers, for example recommending the right plan. Start from the Product Advisor template.
 * **Lead capture.** Leads your AI chatbot collects join your Email and Outreach email lists, so every conversation can become a subscriber.
 * **Handoff buttons.** When the AI chatbot isn't sure, visitors can leave a message, email you or ask for a call back, so nobody leaves without a way forward.
-* **A rule-based chatbot too.** Simple Text Responses, FAQ, site search, email us, call me back and feedback need no AI, so your chatbot keeps working even without an AI key.
-* **Chat Sessions.** Every AI chatbot conversation is saved, so you can see what people really ask. Conversations are included in WordPress's personal data export and erase tools.
+* **A rule-based chatbot too, and it works without AI.** Simple Text Responses, FAQ, site search, email us, call me back and feedback need no AI, so your chatbot keeps working even without an AI key. Turn on **Off-grid mode** and the chatbot answers from your own site with no AI, no API key and no cost: it finds the best answer in your FAQ, knowledge base and pages, quotes the matching sentences with a "Read more" link and understands word forms, synonyms and typos. Connected to an AI, Off-grid mode steps in as the backup if your AI provider fails.
+* **Chat Sessions.** Every AI chatbot conversation is saved, so you can see what people really ask.
 
 = Design your AI chatbot =
 
@@ -51,13 +51,13 @@ A modern chatbot widget and chat window in two designs, Classic and Front desk, 
 
 = A fast AI chatbot with costs you can see =
 
-* **Fast pages.** Only the chat icon loads with the page; the AI chatbot's scripts, styles and fonts load the first time a visitor touches it. In our phone tests, the time until a page's main content appeared went from 5.8 s to 0.57 s with the chat closed.
+* **Fast pages.** Optmized for minimal page load and the fastest response from AI.
 * **See every cent.** The cost of each AI chatbot reply is shown in AI Settings and Chat Sessions.
 * **Limits for visitors.** 60 AI chatbot answers per guest a day by default, plus rate limits per user role and time frame.
 
 = Choose the AI behind your AI chatbot =
 
-Use your own key with OpenAI (GPT models), Anthropic Claude, Google Gemini, xAI Grok, Mistral, DeepSeek or OpenRouter. For a self-hosted chatbot, connect your own Ollama server, so the AI runs on a server you control. You pay your AI provider directly at their price.
+You pay your AI provider directly at their price for the model most suitable for you with no middle man.
 
 **AI chatbot integrations:** OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Mistral, DeepSeek and OpenRouter for answers; OpenAI, Gemini, Mistral and Voyage AI for knowledge base search; WooCommerce products; Email and Outreach lists; webhooks; WordPress Abilities and MCP; WordPress privacy tools.
 
@@ -342,6 +342,19 @@ Some parts of the plugin's features and code were inspired by other people's wor
 24. The Chat window menu.
 
 == Changelog ==
+
+= 9.9.5 =
+# Added Create a menu item: start menu buttons that play a video or music (YouTube or Media Library), show images, offer a download, send a message, ask the AI, show products, open a form or open a link.
+# Added page buttons can open the chat at a start menu item (data-wpbot-item).
+# Added emoji reactions: the chatbot reacts to the visitor's message with a matching emoji, picked by the AI in any language. It can be turned off in the chat window designer.
+# Added Context Aware start menu is now free: show different start menu items on different pages.
+# Changed the close button is an × on the chat window's corner.
+# Changed image links in chatbot texts show as images, WebP, AVIF and SVG included.
+# Fixed a question during or after an AI Action gets an answer, not the Action's next question.
+# Fixed one click on the chat icon no longer opens and closes the chat.
+# Fixed the chat icon stays in its corner when a theme rewrites the page's html classes.
+# Fixed background jobs no longer run on top of each other.
+# Fixed store buttons leave the start menu when WooCommerce is turned off.
 
 = 9.9.4 =
 # Added Off-grid mode: the chatbot answers from your own site (FAQ, knowledge base and pages) with no AI, no key and no cost. It also steps in when your AI provider fails.

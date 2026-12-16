@@ -1,4 +1,11 @@
 jQuery(function ($) {
+    // The widget's front script binds its handlers once (website session, 15 December 2026): run a
+    // second time (a JS optimiser or theme that adds it again), each click on the icon toggled the chat
+    // twice, so it opened and closed at once.
+    if (window.qcldWpbotFrontBound) {
+        return;
+    }
+    window.qcldWpbotFrontBound = true;
     //Global object passed by admin
     var wpChatBotVar = wp_chatbot_obj;
 
@@ -185,6 +192,13 @@ jQuery(function ($) {
             };
 
             $(document).on('click', '#wp-chatbot-ball', function (event) {
+                // One click, one toggle: a second toggle within 400 ms (a theme's fast-click script or another
+                // plugin firing the same click again) closed the chat as it opened (15 December 2026).
+                var wpbotToggleNow = Date.now();
+                if (wpbotToggleNow - (window.qcldWpbotToggleAt || 0) < 400) {
+                    return;
+                }
+                window.qcldWpbotToggleAt = wpbotToggleNow;
 				
 				if($('.active-chat-board').length>0){
                     if(wpChatBotVar.template=='template-06' || wpChatBotVar.template=='template-07'){

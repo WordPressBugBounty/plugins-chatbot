@@ -137,6 +137,7 @@ final class Module {
 		Widget\Image_Fallback::init();
 		Widget\Launcher_Preview::init();
 		Widget\Launcher_Position::init();
+		Widget\Html_Classes::init();
 		Admin\Window_Settings::preview_init();
 		Window\Window::init();
 		Window\Embed_Shortcode::init();
@@ -145,10 +146,14 @@ final class Module {
 		// Voice: Dictate and Read aloud (voice rebuild, 2 December 2026).
 		Voice\Voice::init();
 		Window\Window_Guidance::init();
+		Window\Reaction_Ai::init();
 		add_action( 'init', array( Window\Window_Theme::class, 'ensure_stored' ), 5 );
 		add_action( 'init', array( Window\Window_Theme::class, 'upgrade_height' ), 6 );
 		Legacy\Shortcodes::init();
 		Menu\Menu_Items::init();
+		Menu\Menu_Custom::init();
+		Menu\Menu_Conditions::init();
+		Menu\Menu_Context_Admin::init();
 		Menu\Menu_Behaviour::init();
 		Menu\Menu_Rules::init();
 		Menu\Menu_Profiles::init();

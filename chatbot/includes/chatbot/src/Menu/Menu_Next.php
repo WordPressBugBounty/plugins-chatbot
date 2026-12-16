@@ -305,7 +305,8 @@ final class Menu_Next {
 				'json'       => true,
 				'context'    => $context,
 				'feature'    => self::FEATURE,
-				'max_tokens' => 80,
+				// Room for reasoning models, which spend part of the limit thinking (billed by use).
+				'max_tokens' => 250,
 			)
 		);
 		remove_filter( 'http_request_args', $limit, 99 );

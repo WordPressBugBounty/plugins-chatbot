@@ -4,7 +4,7 @@
  * Plugin URI: https://www.wpbot.pro/
  * Description: ChatBot is a native WordPress ChatBot plugin to provide live chat support and lead generation
  * Donate link: https://www.wpbot.pro/
- * Version: 9.9.4
+ * Version: 9.9.5
  * @author    QuantumCloud
  * Author: ChatBot for WordPress - WPBot
  * Author URI: https://www.wpbot.pro/
@@ -99,7 +99,7 @@ if ( 'woowbot' === QCLD_WPBOT_BRAND && file_exists( __DIR__ . '/woowbot/woowbot.
 }
 
 if ( ! defined( 'QCLD_wpCHATBOT_VERSION' ) ) {
-    define('QCLD_wpCHATBOT_VERSION', '9.9.4');
+    define('QCLD_wpCHATBOT_VERSION', '9.9.5');
 }
 if ( ! defined( 'QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION' ) ) {
     define('QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION', 2.2);
@@ -1366,6 +1366,11 @@ class qcld_wb_Chatbot_free
             'current_product_id' => is_singular('product') ? get_the_ID() : 0,
 			
         );  
+        // Context Aware page rules (every edition since chat module 0.95.0): the greeting of a matching
+        // rule replaces the line above the start menu on that page, as in WPBot Pro.
+        if ( class_exists( '\\QuantumCloud\\Chatbot\\Menu\\Menu_Rules' ) && '' !== \QuantumCloud\Chatbot\Menu\Menu_Rules::greeting() ) {
+            $wp_chatbot_obj['wildcard_msg'] = array( \QuantumCloud\Chatbot\Menu\Menu_Rules::greeting() );
+        }
         $user_font = get_option('wp_chatbot_user_font') != '' ? get_option('wp_chatbot_user_font') : '';
         if($user_font != '' ){
             $parts = explode(':', $user_font);
@@ -5278,7 +5283,7 @@ function wpbot_help_page_callback_func(){
                   </div>
                   <div id="faqcollapseeleven" class="panel-collapse collapse" role="tabpanel" aria-labelledby="faqeleven">
                      <div class="panel-body"> 
-                        <?php echo esc_html_e('Images, GIFs and Youtube Videos are supprted in the pro version. Pro version also includes a handy giphy floating search feature for easy embed in the language center.', 'chatbot'); ?>
+                        <?php esc_html_e('Paste an image link (JPG, PNG, GIF, WebP, AVIF or SVG) or a YouTube link into any chat text: the chat shows the image or plays the video. To add a video, music, an image or a download as its own start menu button, use Create a menu item in the start menu.', 'chatbot'); ?>
                      </div>
                   </div>
                </div>

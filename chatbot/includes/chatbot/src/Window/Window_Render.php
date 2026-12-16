@@ -97,7 +97,7 @@ final class Window_Render {
 			$classes[] = 'qcw-hb-' . $theme['holo']['replies'];
 			$classes[] = 'qcw-hs-' . $theme['holo']['send'];
 		}
-		foreach ( array( 'breathe', 'scan', 'stagger' ) as $flag ) {
+		foreach ( array( 'breathe', 'scan', 'stagger', 'react' ) as $flag ) {
 			if ( $theme['motion'][ $flag ] ) {
 				$classes[] = 'qcw-' . $flag;
 			}

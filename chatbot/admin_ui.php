@@ -65,6 +65,7 @@ if ( ! function_exists( 'esc_url' ) ) {
               <?php esc_html_e( 'Customize ChatBot Icons', 'chatbot' ); ?>
               </span> </a></li>
             <li tab-data="startmenu" data-group="<?php esc_attr_e( 'Start Menu', 'chatbot' ); ?>" data-section="#section-flip-6"><a href="<?php echo esc_url($action).'&tab=startmenu' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-menu"></span> </span> <span class="wpwbot-admin-tab-name"><?php esc_html_e('Items', 'chatbot'); ?></span> </a></li>
+            <li tab-data="context" data-section="#section-flip-context"><a href="<?php echo esc_url( $action ) . '&tab=context'; ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-location-alt"></span> </span> <span class="wpwbot-admin-tab-name"><?php esc_html_e( 'Context Aware', 'chatbot' ); ?></span> </a></li>
             <?php // Button Configurations: its chat window buttons moved to Customize ChatBot Design (owner, 21 November 2026). ?>
             <li data-retired-tab="social" class="qcld-menu-retired" hidden data-section="#section-flip-51"><a href="<?php echo esc_url($action) .'&tab=social' ?>"> <span class="wpwbot-admin-tab-icon"> <span class="dashicons dashicons-image-filter"></span> </span> <span class="wpwbot-admin-tab-name">
               <?php esc_html_e('Button Configurations', 'chatbot'); ?>
@@ -1792,6 +1793,14 @@ if ( ! function_exists( 'esc_url' ) ) {
                                                         <?php
                                                     }
                                                     ?>
+                          <p><?php esc_html_e( 'Your menu items', 'chatbot' ); ?></p>
+                          <ul class="qcld-mc-list">
+                            <?php
+                            // "Create a menu item" and the items made with it (video, music, image, download,
+                            // message, ask the AI, products, form, link): the chatbot module prints them.
+                            do_action( 'qcld_wpbot_chat/start_menu_builder_items', '' );
+                            ?>
+                          </ul>
                         </div>
                       </div>
 
@@ -1940,6 +1949,10 @@ if ( ! function_exists( 'esc_url' ) ) {
             </div>
           <?php qcld_wpbot_free_pro_lists( 'start_menu_pro', array( 'compact' => true ) ); ?>
           </section>
+          <?php
+          // Start Menu > Context Aware (every edition since chat module 0.95.0; owner, 15 December 2026).
+          do_action( 'qcld_wpbot_chat/context_aware_section' );
+          ?>
           <section id="section-flip-7">
             <!-- <div class="<?php // esc_attr_e( 'cxsc-settings-blocks-notic" style="<?php // echo esc_attr('background: #2271B1'); ?>">
               <p class="<?php // esc_attr_e( 'd-ib"><?php // esc_html_e('New horizontal/wide template is now available. Select from Icons and Themes', 'chatbot'); ?>

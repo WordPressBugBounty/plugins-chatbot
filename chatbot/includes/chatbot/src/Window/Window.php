@@ -106,6 +106,8 @@ final class Window {
 			'click' => function_exists( 'rest_url' ) ? esc_url_raw( rest_url( \QuantumCloud\Chatbot\Rest\Routes::NS . '/window/click' ) ) : '',
 			'page'  => function_exists( 'get_queried_object_id' ) ? (int) get_queried_object_id() : 0,
 			'max'   => \QuantumCloud\Chatbot\Conversation\Message_Limit::get(),
+			// Emoji reactions on the visitor's messages (motion.react; the script checks the window's qcw-react class).
+			'react' => Reactions::data(),
 		);
 	}
 

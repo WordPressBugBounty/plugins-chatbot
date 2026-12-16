@@ -21,6 +21,39 @@
 	var replay = null;
 	var waiting = [];
 
+	function now() {
+		return window.performance && performance.now ? performance.now() : 0;
+	}
+
+	// Themes that set <html>'s class attribute outright in the head (Salient with WPBakery:
+	// root.setAttribute( "class", "js" )) wiped the classes added before them, and the waiting icon sat
+	// at the end of the page (support ticket 6552). Put back qcld-wpbot-lazy until the widget has
+	// loaded, the icon's wait, and the classes in cfg.keep (design, left side), and keep them.
+	var waitEnd = parseInt( cfg.wait, 10 ) || 0;
+	function keep() {
+		var want = ( cfg.keep || [] ).slice();
+		if ( state < 2 ) {
+			want.push( 'qcld-wpbot-lazy' );
+		}
+		if ( waitEnd && now() < waitEnd ) {
+			want.push( 'qcld-wpbot-icon-wait' );
+		}
+		want.forEach( function ( c ) {
+			if ( c && ! root.classList.contains( c ) ) {
+				root.classList.add( c );
+			}
+		} );
+	}
+	keep();
+	if ( waitEnd > now() ) {
+		setTimeout( function () {
+			root.classList.remove( 'qcld-wpbot-icon-wait' );
+		}, waitEnd - now() );
+	}
+	if ( window.MutationObserver ) {
+		new MutationObserver( keep ).observe( root, { attributes: true, attributeFilter: [ 'class' ] } );
+	}
+
 	function inline( code ) {
 		if ( ! code ) {
 			return;
@@ -229,6 +262,7 @@
 			state = 2;
 			glide( function () {
 				root.classList.remove( 'qcld-wpbot-lazy', 'qcld-wpbot-loading' );
+				document.body.classList.remove( 'qcld-wpbot-lazy' );
 			} );
 			document.dispatchEvent( new CustomEvent( 'qcld_wpbot_chat_loaded' ) );
 			if ( replay ) {
@@ -382,6 +416,11 @@
 				return;
 			}
 			var hit = e.target && e.target.closest ? e.target.closest( cfg.trigger ) : null;
+			// A page button that opens the chat at a start menu item: the chat starts it once loaded.
+			var item = hit && hit.closest( '[data-wpbot-item]' );
+			if ( item ) {
+				window.qcldWpbotItem = item.getAttribute( 'data-wpbot-item' );
+			}
 			if ( hit && heldEngine() ) {
 				// The asset cache holds the engine: it starts on this click and replays it itself.
 				load();

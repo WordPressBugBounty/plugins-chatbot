@@ -92,8 +92,14 @@ final class Ai_Step implements Step {
 		$outcomes   = array();
 		$tools      = $actions ? array(
 			'tools'     => Actions::tools( $actions ),
-			'run_tool'  => static function ( $name, $arguments ) use ( $message, &$outcomes ) {
-				$outcome    = Actions::run( (string) $name, (array) $arguments, $message );
+			'run_tool'  => static function ( $name, $arguments ) use ( $message, &$outcomes, $actions ) {
+				$outcome = Actions::run( (string) $name, (array) $arguments, $message );
+				if ( 'web' === $message->channel ) {
+					// A form Action the visitor did not start, called with answers missing: no questions of
+					// it, the AI answers the message instead (wpbot.pro website session, 14 December 2026).
+					// The widget names the running Action; messaging channels start Actions through the AI.
+					$outcome = Actions::unless_running( $outcome, $actions, $message );
+				}
 				$outcomes[] = $outcome;
 				return $outcome['result'];
 			},
@@ -180,6 +186,8 @@ final class Ai_Step implements Step {
 			};
 		}
 		$reply = Ai_Client::reply( $message->text, $args, $on_text );
+		// A refused call of an Action the visitor did not start ran nothing: as if no tool ran.
+		$outcomes = self::ran( $outcomes );
 		if ( null !== $flush ) {
 			$flush();
 		}
@@ -237,21 +245,29 @@ final class Ai_Step implements Step {
 			}
 		}
 		if ( ! $in_action && $actions && ! $outcomes && null === $form['form'] && ( '' !== $leaked || ( null === $on_text && '' !== Actions::leaked_question( (string) $form['text'], $actions ) ) ) ) {
-			$again_args             = $args;
-			$again_args['context'] .= "\n\n" . Actions::NOT_STARTED . ' Answer the user\'s last message itself now.';
-			$again                  = Ai_Client::reply( $message->text, $again_args, null );
+			// Asked again without the form Actions (their tools and instructions), so the answer cannot be
+			// one of their questions again (wpbot.pro website session, 14 December 2026); a lookup such as
+			// product_search stays.
+			$again_args = $this->without_forms( $args, $message, $context, $settings, $actions, $tool_mode );
+			$again      = Ai_Client::reply( $message->text, $again_args, null );
+			$outcomes   = self::ran( $outcomes );
 			if ( ! is_wp_error( $again ) && ! \QuantumCloud\Chatbot\Spend\Fallback::is_limit( $again ) ) {
 				list( $form, $next, $safe ) = $parse( (string) $again['text'] );
 				foreach ( array( 'tokens_in', 'tokens_out', 'cost' ) as $sum ) {
 					$reply[ $sum ] = ( isset( $reply[ $sum ] ) ? $reply[ $sum ] : 0 ) + ( isset( $again[ $sum ] ) ? $again[ $sum ] : 0 );
 				}
 			}
+			if ( '' !== Actions::leaked_question( (string) $form['text'], $actions ) ) {
+				// Still one of their questions: it is left out, the rest of the answer stays.
+				$left         = Actions::without_leaked( (string) $form['text'], $actions );
+				$form['text'] = '' !== $left ? $left : $form['text'];
+			}
 			if ( null !== $context->on_text && '' !== trim( $form['text'] ) ) {
 				// Held back above: the new answer goes out in one piece.
 				call_user_func( $context->on_text, $form['text'] );
 				$streamed = true;
 			}
-		}
+		}//end if
 		if ( $safe['not_sure'] && ( $in_action || $outcomes ) ) {
 			// The visitor's reply was an answer to a running AI Action, not a knowledge question: never
 			// a knowledge gap (website session review, 7 December 2026: the quiz's last answer got
@@ -538,6 +554,56 @@ final class Ai_Step implements Step {
 		 */
 		$parts = (array) apply_filters( 'qcld_wpbot_chat/ai_context', $parts, $message );
 		return implode( "\n\n", array_filter( array_map( 'strval', $parts ), 'strlen' ) );
+	}
+
+	/**
+	 * The outcomes of the tools that ran: a refused call of an Action the visitor did not start
+	 * (Actions::unless_running()) ran nothing.
+	 *
+	 * @param array[] $outcomes Outcomes.
+	 * @return array[]
+	 */
+	public static function ran( array $outcomes ) {
+		return array_values(
+			array_filter(
+				$outcomes,
+				static function ( $outcome ) {
+					return is_array( $outcome ) && empty( $outcome['not_started'] );
+				}
+			)
+		);
+	}
+
+	/**
+	 * The AI request again without the form Actions (no tools, no instructions, no questions of
+	 * theirs) and with the rule that none was started: for an answer that asked an Action's question
+	 * although no Action runs. Other tools, such as product_search, stay.
+	 *
+	 * @param array   $args      The request's arguments.
+	 * @param Message $message   Message.
+	 * @param Context $context   Context.
+	 * @param array   $settings  Provider settings.
+	 * @param array[] $actions   The Actions offered.
+	 * @param bool    $tool_mode Whether the Actions were offered as tools.
+	 * @return array
+	 */
+	public function without_forms( array $args, Message $message, Context $context, array $settings, array $actions, $tool_mode ) {
+		$plain = array_values(
+			array_filter(
+				$actions,
+				static function ( $action ) {
+					return is_array( $action ) && empty( $action['form'] );
+				}
+			)
+		);
+		// An empty list (not null) keeps the delimiter path's form instructions out too.
+		$args['context'] = $this->context( $message, $context, $settings, $plain ) . "\n\n" . Actions::NOT_STARTED . ' Answer the user\'s last message itself now.';
+		if ( $tool_mode && $plain ) {
+			$args['tools'] = Actions::tools( $plain );
+		} else {
+			unset( $args['tools'], $args['run_tool'], $args['tool_wait'] );
+		}
+		return $args;
 	}
 
 	/**

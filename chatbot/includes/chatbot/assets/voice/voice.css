@@ -93,7 +93,8 @@
 	transition: transform 0.08s linear;
 }
 
-/* Speaker under an answer. */
+/* Speaker on the answer (owner, 15 December 2026, option B of the position mock-ups): a small round
+   button on the bubble's border at the bottom right, so it takes no row of its own. */
 .qcw .qcw-say {
 	display: inline-flex;
 	align-items: center;
@@ -102,9 +103,10 @@
 	height: 26px;
 	margin: 4px 0 0;
 	padding: 0;
-	border: 0;
-	border-radius: 7px;
-	background: transparent;
+	border: 1px solid var(--qcw-border, rgba(0, 0, 0, 0.12));
+	border-radius: 50%;
+	background: var(--qcw-bot, var(--qcw-bg, #fff));
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
 	color: color-mix(in srgb, var(--qcw-fg, #222) 50%, var(--qcw-bg, #fff));
 	cursor: pointer;
 	vertical-align: middle;
@@ -126,6 +128,42 @@
 }
 .qcw .qcw-say.is-on svg path:last-child {
 	animation: qcw-say 1s ease-in-out infinite alternate;
+}
+/* On the border: the answer bubble holds it (voice.js marks the bubble qcw-has-say). The bubble keeps
+   room under it, so the button does not cover the next row. */
+.qcw #wp-chatbot-messages-container .wp-chatbot-paragraph.qcw-has-say {
+	position: relative;
+	overflow: visible !important;
+	margin-bottom: 14px !important;
+}
+.qcw #wp-chatbot-messages-container .wp-chatbot-paragraph.qcw-has-say > .qcw-say {
+	position: absolute;
+	right: 12px;
+	bottom: -13px;
+	margin: 0;
+	z-index: 1;
+}
+[dir="rtl"] .qcw #wp-chatbot-messages-container .wp-chatbot-paragraph.qcw-has-say > .qcw-say {
+	right: auto;
+	left: 12px;
+}
+/* Designs whose answer is a full-width line, a terminal line, a cut shape or text with no bubble
+   (Receipt, Console, the GRID, Desk): the speaker sits inside, at the end of the answer, where a
+   border button would be clipped or cover the text. */
+.qcw.qcw-d-receipt #wp-chatbot-messages-container .wp-chatbot-paragraph.qcw-has-say,
+.qcw.qcw-d-console #wp-chatbot-messages-container .wp-chatbot-paragraph.qcw-has-say,
+.qcw.qcw-d-holo #wp-chatbot-messages-container .wp-chatbot-paragraph.qcw-has-say,
+.qcw.qcw-d-desk #wp-chatbot-messages-container .wp-chatbot-paragraph.qcw-has-say {
+	margin-bottom: 0 !important;
+}
+.qcw.qcw-d-receipt #wp-chatbot-messages-container .wp-chatbot-paragraph.qcw-has-say > .qcw-say,
+.qcw.qcw-d-console #wp-chatbot-messages-container .wp-chatbot-paragraph.qcw-has-say > .qcw-say,
+.qcw.qcw-d-holo #wp-chatbot-messages-container .wp-chatbot-paragraph.qcw-has-say > .qcw-say,
+.qcw.qcw-d-desk #wp-chatbot-messages-container .wp-chatbot-paragraph.qcw-has-say > .qcw-say {
+	position: static;
+	display: flex;
+	margin: 6px 0 0 auto;
+	box-shadow: none;
 }
 @keyframes qcw-say {
 	from { opacity: 0.3; }

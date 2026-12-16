@@ -105,8 +105,11 @@
 .wpbot-hc__content pre{background:#0c0c0d;color:#e4e4e7;border:1px solid #26262a;border-radius:10px;padding:18px 20px;font-size:13.5px;line-height:1.75;overflow-x:auto}
 .wpbot-hc__content pre code{background:none;padding:0;color:inherit}
 .wpbot-hc__content table{border-collapse:collapse;width:100%;font-size:15px;display:block;overflow-x:auto}
-.wpbot-hc__content th{font-family:var(--hc-mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hc-muted);text-align:start;border-bottom:1px solid var(--hc-line-strong);padding:8px 12px 8px 0}
-.wpbot-hc__content td{border-bottom:1px solid var(--hc-line);padding:12px 12px 12px 0}
+/* Row lines only. One more element in each selector than WordPress's table block (.wp-block-table td: 0,1,1), so its borders on every side and its padding never show through, whatever loads first (wpbot.pro, 14 December 2026). */
+.wpbot-hc__content table thead,.wpbot-hc__content table tfoot,.wpbot-hc__content table th,.wpbot-hc__content table td{border:0}
+.wpbot-hc__content table th{font-family:var(--hc-mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hc-muted);text-align:start;border-bottom:1px solid var(--hc-line-strong);padding:8px 20px 8px 0;vertical-align:bottom}
+.wpbot-hc__content table td{border-bottom:1px solid var(--hc-line);padding:12px 20px 12px 0;vertical-align:top}
+.wpbot-hc__content table th:last-child,.wpbot-hc__content table td:last-child{padding-right:0}
 .wpbot-hc__toc{font-size:13px}
 .wpbot-hc__toc ul{list-style:none;margin:0;padding:0}
 .wpbot-hc__toc li a{display:flex;align-items:center;gap:8px;padding:5px 0;color:var(--hc-muted);text-decoration:none}

@@ -946,6 +946,130 @@
 			} );
 			arrived( li );
 		}
+		/* ---------- emoji reactions on the visitor's messages (owner, 15 December 2026) ---------- */
+		// "When customer says thanks or anything positive the chatbot should thumb up his comments", then
+		// "use emojis … to acknowledge his message before showing responses" and "don't add to each
+		// message. it should be intentional and match the response". A message the visitor typed gets one
+		// small emoji on its bubble a moment after it shows, before the answer, only when it clearly says
+		// something the answer will match (Window\Reactions): 👍 thanks or praise, 👋 a greeting, 🛍️
+		// products, 🛒 the cart, 📦 an order, 🚚 shipping, 🔄 a return, 🛠️ a problem, 🙋 a person. Any
+		// other message, a start menu button the visitor clicks and a restored conversation get nothing.
+		// The chat window designer's Motion tab turns it off (motion.react, the window's qcw-react class).
+		var R = ( window.qcwData || {} ).react || null;
+		var typed = { text: '', at: 0 };
+		function norm( s ) {
+			return String( s || '' ).toLowerCase().replace( /\s+/g, ' ' ).trim();
+		}
+		function noteTyped() {
+			var ed = root.querySelector( '#wp-chatbot-editor' );
+			if ( ed && ed.value && ed.value.trim() ) {
+				typed = { text: norm( ed.value ), at: Date.now() };
+			}
+		}
+		root.addEventListener( 'keydown', function ( e ) {
+			if ( 'Enter' === e.key && ! e.shiftKey && e.target && 'wp-chatbot-editor' === e.target.id ) {
+				noteTyped();
+			}
+		}, true );
+		root.addEventListener( 'click', function ( e ) {
+			if ( e.target && e.target.closest && e.target.closest( '#wp-chatbot-send-message' ) ) {
+				noteTyped();
+			}
+		}, true );
+		// Latin words match whole words; other scripts and emoji match anywhere in the message.
+		function hasWord( text, padded, w ) {
+			return /^[a-z0-9'’ ]+$/.test( w ) ? -1 !== padded.indexOf( ' ' + w + ' ' ) : -1 !== text.indexOf( w );
+		}
+		function hasAny( text, padded, list ) {
+			return ( list || [] ).some( function ( w ) {
+				return hasWord( text, padded, w );
+			} );
+		}
+		// The emoji a message gets ('' = none).
+		function reaction( raw ) {
+			// "No problem", "no worries" are not a problem and not a "no".
+			var text = norm( raw ).replace( /\bno (problems?|issues?|worries|rush)\b/g, 'ok' );
+			if ( ! R || ! text ) {
+				return '';
+			}
+			var padded = ' ' + text.replace( /[.,!¡¿;:()\[\]"“”…~*_\-]+/g, ' ' ).replace( /\s+/g, ' ' ).trim() + ' ';
+			var words = padded.trim().split( ' ' ).length;
+			var question = /[?？؟]/.test( text ) || ( R.ask || [] ).some( function ( w ) {
+				return 0 === padded.indexOf( ' ' + w + ' ' );
+			} );
+			var turned = /n['’]t\b/.test( text ) || hasAny( text, padded, R.not );
+			if ( ! question && ! turned && ( ( words <= 12 && hasAny( text, padded, R.thanks ) ) || ( words <= 5 && hasAny( text, padded, R.praise ) ) ) ) {
+				return R.like || '👍';
+			}
+			var intents = R.intents || [];
+			for ( var i = 0; i < intents.length; i++ ) {
+				var it = intents[ i ];
+				if ( words <= it.max && ! ( it.negate && turned ) && hasAny( text, padded, it.words ) ) {
+					return it.emoji;
+				}
+			}
+			return '';
+		}
+		// For tests and add-ons: the emoji a text gets ('' = none).
+		window.qcwReaction = reaction;
+		function react( li ) {
+			if ( ! R || ! root.classList.contains( 'qcw-react' ) || li.classList.contains( 'qcw-reacted' ) ) {
+				return;
+			}
+			var para = li.querySelector( '.wp-chatbot-paragraph' );
+			var text = norm( para ? para.textContent : li.textContent );
+			if ( ! para || ! text || ! typed.text || Date.now() - typed.at > 4000 || ( text !== typed.text && 0 !== text.indexOf( typed.text ) ) ) {
+				return;
+			}
+			typed = { text: '', at: 0 };
+			// Shown with the bot's answer, not before it (owner, 15 December 2026: "show the emojis after
+			// the chatbot response"): held until the answer arrives (showReaction()), dropped if the visitor
+			// sends another message first.
+			pending = { li: li, para: para, text: text };
+		}
+		var pending = null;
+		function put( p, emoji ) {
+			if ( emoji && p.li.isConnected && ! p.li.classList.contains( 'qcw-reacted' ) ) {
+				p.para.setAttribute( 'data-qcw-react', emoji );
+				p.li.classList.add( 'qcw-reacted' );
+			}
+		}
+		function showReaction( li ) {
+			if ( ! pending ) {
+				return;
+			}
+			if ( li.classList.contains( 'wp-chat-user-msg' ) ) {
+				if ( li !== pending.li ) {
+					pending = null;
+				}
+				return;
+			}
+			var answer = ( li.textContent || '' ).replace( /\s+/g, ' ' ).trim();
+			if ( ! answer || ! pending.li.isConnected ) {
+				return;
+			}
+			var p = pending;
+			pending = null;
+			// The AI picks the emoji in any language, from the visitor's message and the answer
+			// (Window\Reaction_Ai, owner: "use AI to classify user response"); the word lists decide when
+			// there is no AI, Off-grid, or the call fails.
+			if ( ! R.ai || ! window.fetch ) {
+				put( p, reaction( p.text ) );
+				return;
+			}
+			window.fetch( R.ai, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify( { text: p.para.textContent || p.text, answer: answer.slice( 0, 400 ) } )
+			} ).then( function ( r ) {
+				return r.ok ? r.json() : { by: 'fallback' };
+			} ).then( function ( d ) {
+				put( p, d && 'fallback' !== d.by ? String( d.emoji || '' ) : reaction( p.text ) );
+			} ).catch( function () {
+				put( p, reaction( p.text ) );
+			} );
+		}
 		function arrived( li ) {
 			if ( 1 !== li.nodeType || 'LI' !== li.tagName ) {
 				return;
@@ -955,6 +1079,10 @@
 				return;
 			}
 			li.classList.add( 'qcw-new' );
+			if ( li.classList.contains( 'wp-chat-user-msg' ) ) {
+				react( li );
+			}
+			showReaction( li );
 			if ( root.classList.contains( 'qcw-stagger' ) ) {
 				Array.prototype.forEach.call( li.querySelectorAll( '[class*="qcld-chatbot-"]' ), function ( b, i ) {
 					b.style.setProperty( '--qcw-i', Math.min( i, 12 ) );

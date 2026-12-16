@@ -140,8 +140,27 @@ final class Ai_Settings {
 	 * @return string
 	 */
 	public static function prompt( $saved ) {
-		$saved = trim( (string) $saved );
+		$saved = trim( self::without_raw_tool_rule( (string) $saved ) );
 		return '' !== $saved ? $saved : self::default_prompt();
+	}
+
+	/**
+	 * A prompt without the "return ONLY the raw tool call payload" rule of the presets before 0.92.4.
+	 * It told the AI to give no text with a tool call, against the chat's own design (one or two
+	 * sentences with the product cards under them, AI Actions that answer), and prompts saved from a
+	 * preset kept it (wpbot.pro website session, 14 December 2026). Only that sentence goes; the saved
+	 * prompt is not changed.
+	 *
+	 * @param string $prompt Prompt.
+	 * @return string
+	 */
+	public static function without_raw_tool_rule( $prompt ) {
+		$prompt = (string) $prompt;
+		if ( false === stripos( $prompt, 'raw tool call payload' ) ) {
+			return $prompt;
+		}
+		$prompt = (string) preg_replace( '/^[ \t]*(?:[-*][ \t]*)?If a background tool or function is triggered, return ONLY the raw tool call payload[^\n]*(?:\r?\n|$)/mi', '', $prompt );
+		return $prompt;
 	}
 
 	/**
