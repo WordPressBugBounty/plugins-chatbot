@@ -1,0 +1,93 @@
+/* Live chat in the chat window (chatbot module; moved from WPBot Pro's start-menu-chips.css): the offer, notes, the bar above the message box, rating. */
+#wp-chatbot-messages-container .qcld-wpbot-live-offer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+#wp-chatbot-messages-container .qcld-wpbot-live-offer-title {
+	flex-basis: 100%;
+	margin: 0 0 2px;
+	font-weight: 600;
+}
+
+#wp-chatbot-messages-container .qcld-live-note {
+	list-style: none;
+	margin: 6px auto;
+	padding: 4px 10px;
+	max-width: 90%;
+	text-align: center;
+	font-size: 12px;
+	opacity: 0.8;
+}
+
+#wp-chatbot-messages-container .qcld-live-note.qcld-live-error {
+	color: #b32d2e;
+	opacity: 1;
+}
+
+#wp-chatbot-messages-container .qcld-live-typing {
+	font-style: italic;
+}
+
+.qcld-live-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 6px 12px;
+	font-size: 12px;
+	background: rgba(0, 0, 0, 0.04);
+	border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.qcld-live-bar .qcld-live-end {
+	padding: 3px 10px;
+	border: 1px solid currentColor;
+	border-radius: 12px;
+	background: transparent;
+	color: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+#wp-chatbot-messages-container .qcld-live-rate {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+
+#wp-chatbot-messages-container .qcld-live-rate-q {
+	flex-basis: 100%;
+}
+
+.qcld-live-bar .qcld-live-notify {
+	padding: 3px 10px;
+	border: 0;
+	border-radius: 12px;
+	background: rgba(0, 0, 0, 0.06);
+	color: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.qcld-live-bar .qcld-live-notify[disabled] {
+	cursor: default;
+	opacity: 0.8;
+}
+
+/* Live chat only (owner, 17 December 2026): no bot in the window. The bot's greeting, menus and
+   suggestions are hidden; the team's messages, the visitor's live messages, notes and offers stay. */
+html.qcld-live-only #wp-chatbot-messages-container > li:not(.qcld-live-msg):not(.qcld-live-note):not(.qcld-live-offer-msg):not(.qcld-live-rate) {
+	display: none !important;
+}
+
+html.qcld-live-only .wp-chatbot-start-container,
+html.qcld-live-only .qcld-wpbot-try-asking,
+html.qcld-live-only .qcld-window-suggestions,
+html.qcld-live-only .qcw-tip,
+html.qcld-live-only .qcw-allitems {
+	display: none !important;
+}

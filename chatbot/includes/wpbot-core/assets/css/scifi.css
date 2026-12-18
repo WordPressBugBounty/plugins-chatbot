@@ -91,7 +91,7 @@ html.qa-theme.qa-scifi[data-qa-theme] body.wpbot-design {
  * Exo 2 for the text of WPBot pages (icons, code and the live chat preview keep their fonts). Parts
  * that want the heading or the readout font set --wpb-sf-face on themselves (it is inherited).
  */
-html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content *:not(i):not(.dashicons):not(.dashicons-before):not(.fa):not(.fas):not(.far):not(.fab):not([class^="fa-"]):not([class*=" fa-"]):not([class*="icon"]):not(code):not(pre):not(kbd):not(samp):not(#wp-chatbot-chat-container):not(#wp-chatbot-chat-container *),
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content *:not(i):not(.dashicons):not(.dashicons-before):not(.fa):not(.fas):not(.far):not(.fab):not([class^="fa-"]):not([class*=" fa-"]):not([class*="icon"]):not(code):not(pre):not(kbd):not(samp):not(#wp-chatbot-chat-container):not(#wp-chatbot-chat-container *):where(:not(#screen-meta *, #screen-meta-links *)),
 html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band,
 html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band *:not(svg):not(path):not(kbd),
 html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpfooter {
@@ -204,6 +204,8 @@ html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-pagehead .button
 
 html.qa-scifi body.wpbot-design .wpb-band {
 	margin: 14px 20px 0 0;
+	box-sizing: border-box;
+	max-width: var(--wpb-page-max);
 	padding: 14px 22px;
 	box-shadow: none;
 }
@@ -941,7 +943,7 @@ html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band .qa-switch_
 }
 
 /* Select arrows in cyan on WPBot pages (design.css draws them for Default). */
-html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]) {
+html.qa-scifi body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]):where(:not(#screen-meta *, #screen-meta-links *)) {
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2338e1f5' stroke-width='1.6'/%3E%3C/svg%3E") !important;
 	background-repeat: no-repeat !important;
 	background-position: right 12px center !important;

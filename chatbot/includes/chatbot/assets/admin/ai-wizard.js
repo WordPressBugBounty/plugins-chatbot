@@ -1,5 +1,8 @@
 /* Setup wizard (owner, 4 and 13 December 2026): pick how the chatbot answers (Off-grid mode or
- * Connect AI), say what the bot should know (AI only), choose the extra tools, try the bot. */
+ * Connect AI), say what the bot should know (AI only), choose the extra tools, try the bot.
+ * Owner, 17 December 2026: it starts with the four ways to use WPBot (Live chat only, AI chatbot
+ * only, AI chatbot + live chat, Menu-based chatbot + live chat); the AI steps show only for the two
+ * AI ways. "Connect AI →" still opens straight on Connect AI. */
 (function () {
 	'use strict';
 
@@ -13,7 +16,10 @@
 	var ORDER = Object.keys( C.providers );
 
 	var S = {
-		step: 'mode',
+		step: 'connect' === C.start ? 'mode' : 'way',
+		// The four ways come first, except when "Connect AI →" opened the wizard.
+		ways: 'connect' !== C.start,
+		way: 'connect' === C.start ? '' : ( C.way || '' ),
 		mode: 'connect' === C.start ? 'ai' : C.mode,
 		tools: C.tools.map( function ( t ) {
 			return { id: t.id, label: t.label, help: t.help, on: t.on, needsAi: t.needsAi };
@@ -95,7 +101,57 @@
 
 	// Off-grid path: 3 steps; Connect AI path: 4.
 	function flow() {
-		return 'ai' === S.mode ? [ 'mode', 'know', 'tools', 'ready' ] : [ 'mode', 'tools', 'ready' ];
+		if ( ! S.ways ) {
+			return 'ai' === S.mode ? [ 'mode', 'know', 'tools', 'ready' ] : [ 'mode', 'tools', 'ready' ];
+		}
+		return 'ai' === S.way || 'ai_live' === S.way ? [ 'way', 'mode', 'know', 'tools', 'ready' ] : [ 'way', 'tools', 'ready' ];
+	}
+
+	/* ---------- step 1: the four ways to use WPBot (AI chatbot + live chat is recommended) ---------- */
+	var WAYS = [ 'live_only', 'ai', 'ai_live', 'menu_live' ];
+	function stepWay() {
+		var cards = WAYS.map( function ( id ) {
+			var on = id === S.way;
+			var ai = 'ai' === id || 'ai_live' === id;
+			return '<button type="button" role="radio" aria-checked="' + ( on ? 'true' : 'false' ) + '" class="qcwz-mode qcwz-way' + ( on ? ' is-on' : '' ) + '" data-way="' + id + '">' +
+				( 'ai_live' === id ? '<em class="qcwz-tag qcwz-rec">' + esc( T.recommended ) + '</em>' : '' ) +
+				'<span class="qcwz-mode-h"><b>' + esc( T[ 'way_' + id ] ) + '</b><em class="qcwz-tag' + ( ai ? '' : ' is-ok' ) + '">' + esc( ai ? T.needsKey : T.noKey ) + '</em></span>' +
+				'<strong>' + esc( T[ 'way_' + id + 'L' ] ) + '</strong></button>';
+		} ).join( '' );
+		return head( T.title ) +
+			'<div class="qcwz-body"><h3>' + esc( T.wayH ) + '</h3><p class="qcwz-lead">' + esc( T.wayLead ) + '</p>' +
+			'<div class="qcwz-modes qcwz-ways" role="radiogroup" aria-label="' + esc( T.wayH ) + '">' + cards + '</div>' +
+			( S.error ? '<p class="qcwz-err" role="alert">' + esc( S.error ) + '</p>' : '' ) + '</div>' +
+			'<div class="qcwz-foot"><button type="button" class="qcwz-btn is-ghost" data-do="later">' + esc( T.notNow ) + '</button><span class="qcwz-sp"></span>' +
+			'<button type="button" class="qcwz-btn is-main" data-do="way"' + ( S.busy || ! S.way ? ' disabled' : '' ) + '>' + esc( T.continue ) + '</button></div>';
+	}
+
+	function saveWay() {
+		S.busy = true;
+		S.error = '';
+		render();
+		post( 'way', { way: S.way } ).then( function ( res ) {
+			S.busy = false;
+			if ( ! res || ! res.success ) {
+				S.error = message( res );
+				render();
+				return;
+			}
+			S.changed = true;
+			if ( 'ai' === S.way || 'ai_live' === S.way ) {
+				S.mode = 'ai';
+				S.step = 'mode';
+			} else {
+				S.mode = 'live_only' === S.way ? 'live' : 'offgrid';
+				S.step = 'tools';
+			}
+			render();
+			focusFirst();
+		} ).catch( function () {
+			S.busy = false;
+			S.error = T.failed;
+			render();
+		} );
 	}
 	function head( title ) {
 		var steps = flow();
@@ -153,8 +209,8 @@
 				fields += '<p class="qcwz-note">' + esc( T.noEmbedHelp ) + '</p>';
 			}
 		}
-		var off = 'offgrid' === S.mode;
-		var modes = '<div class="qcwz-modes" role="radiogroup" aria-label="' + esc( T.modeH ) + '">' +
+		var off = 'offgrid' === S.mode && ! S.ways;
+		var modes = S.ways ? '' : '<div class="qcwz-modes" role="radiogroup" aria-label="' + esc( T.modeH ) + '">' +
 			'<button type="button" role="radio" aria-checked="' + ( off ? 'true' : 'false' ) + '" class="qcwz-mode' + ( off ? ' is-on' : '' ) + '" data-mode="offgrid">' +
 			'<span class="qcwz-mode-h"><b>' + esc( T.offgrid ) + '</b><em class="qcwz-tag is-ok">' + esc( T.worksNow ) + '</em></span>' +
 			'<strong>' + esc( T.offgridLine ) + '</strong>' +
@@ -221,7 +277,7 @@
 		var rows = '<div class="qcwz-src qcwz-tool"><b>' + esc( T.chatbot ) + '</b><span class="qcwz-n">' + esc( T.chatbotHelp ) + '</span><span class="qcwz-on">' + esc( T.alwaysOn ) + '</span></div>' +
 			S.tools.map( function ( t, i ) {
 				return '<div class="qcwz-src qcwz-tool"><b>' + esc( t.label ) + '</b><span class="qcwz-n">' + esc( t.help ) + '</span>' +
-					( t.needsAi && 'offgrid' === S.mode ? '<em class="qcwz-tag is-warn">' + esc( T.needsAi ) + '</em>' : '' ) +
+					( t.needsAi && ( 'offgrid' === S.mode || 'live' === S.mode ) ? '<em class="qcwz-tag is-warn">' + esc( T.needsAi ) + '</em>' : '' ) +
 					'<button type="button" role="switch" aria-checked="' + ( t.on ? 'true' : 'false' ) + '" class="qcwz-sw" data-tool="' + i + '" aria-label="' + esc( t.label ) + '"></button></div>';
 			} ).join( '' );
 		return head( T.title ) +
@@ -253,7 +309,21 @@
 			'<div class="qcwz-foot"><button type="button" class="qcwz-btn" data-do="back">' + esc( T.back ) + '</button><span class="qcwz-sp"></span><button type="button" class="qcwz-btn is-main" data-do="done">' + esc( T.done ) + '</button></div>';
 	}
 
+	function stepReadyLive() {
+		return head( T.title ) +
+			'<div class="qcwz-body"><h3>' + esc( T.readyH ) + '</h3><p class="qcwz-lead">' + esc( T.readyLiveLead ) + '</p>' +
+			'<ul class="qcwz-next qcwz-live-next"><li>' + esc( T.readyLive1 ) + '</li><li>' + esc( T.readyLive2 ) + '</li><li>' + esc( T.readyLive3 ) + '</li></ul>' +
+			'<p class="qcwz-train-links">' + ( C.liveInbox ? '<a class="qcwz-btn is-small" href="' + esc( C.liveInbox ) + '">' + esc( T.openInbox ) + ' →</a>' : '' ) +
+			( C.liveSet ? '<a href="' + esc( C.liveSet ) + '">' + esc( T.liveSettings ) + ' →</a>' : '' ) + '</p>' +
+			'<div class="qcwz-src qcwz-show"><b>' + esc( T.showH ) + '</b><button type="button" role="switch" aria-checked="' + ( S.visible ? 'true' : 'false' ) + '" class="qcwz-sw" data-visible="1" aria-label="' + esc( T.showH ) + '"></button></div>' +
+			'<p class="qcwz-help">' + esc( T.showHelp ) + '</p></div>' +
+			'<div class="qcwz-foot"><button type="button" class="qcwz-btn" data-do="back">' + esc( T.back ) + '</button><span class="qcwz-sp"></span><button type="button" class="qcwz-btn is-main" data-do="done">' + esc( T.done ) + '</button></div>';
+	}
+
 	function stepReady() {
+		if ( 'live' === S.mode ) {
+			return stepReadyLive();
+		}
 		if ( 'offgrid' === S.mode ) {
 			return stepReadyOffgrid();
 		}
@@ -285,7 +355,7 @@
 		var caret = focusSel && typeof active.selectionStart === 'number' ? active.selectionStart : null;
 		var adv = dialog.querySelector( '.qcwz-adv' );
 		var advOpen = adv ? adv.open : false;
-		var html = 'mode' === S.step ? stepConnect() : 'know' === S.step ? stepKnow() : 'tools' === S.step ? stepTools() : stepReady();
+		var html = 'way' === S.step ? stepWay() : 'mode' === S.step ? stepConnect() : 'know' === S.step ? stepKnow() : 'tools' === S.step ? stepTools() : stepReady();
 		dialog.innerHTML = '<div class="qcwz-m">' + html + '</div>';
 		var adv2 = dialog.querySelector( '.qcwz-adv' );
 		if ( adv2 && advOpen ) {
@@ -646,7 +716,7 @@
 			root.appendChild( dialog );
 			bind();
 		}
-		S.step = 'mode';
+		S.step = S.ways ? 'way' : 'mode';
 		S.key = '';
 		S.error = '';
 		S.keyState = meta().mask ? 'saved' : '';
@@ -711,6 +781,17 @@
 				}
 				return;
 			}
+			var wayCard = e.target.closest( '[data-way]' );
+			if ( wayCard ) {
+				S.way = wayCard.getAttribute( 'data-way' );
+				S.error = '';
+				render();
+				var picked = dialog.querySelector( '[data-way="' + S.way + '"]' );
+				if ( picked ) {
+					picked.focus();
+				}
+				return;
+			}
 			var mode = e.target.closest( '[data-mode]' );
 			if ( mode ) {
 				S.mode = mode.getAttribute( 'data-mode' );
@@ -739,6 +820,9 @@
 			var go = e.target.closest( '[data-do="go-connect"]' );
 			if ( go ) {
 				e.preventDefault();
+				// From the no-AI ready step to Connect AI: the old two-way flow from here.
+				S.ways = false;
+				S.way = '';
 				S.mode = 'ai';
 				S.step = 'mode';
 				render();
@@ -757,6 +841,8 @@
 			} else if ( 'later' === what ) {
 				post( 'later', {} ).catch( function () {} );
 				close();
+			} else if ( 'way' === what ) {
+				saveWay();
 			} else if ( 'connect' === what ) {
 				connect();
 			} else if ( 'back' === what ) {
@@ -835,6 +921,8 @@
 	document.addEventListener( 'click', function ( e ) {
 		if ( e.target.closest && e.target.closest( '#wpbot-trigger-wizard' ) ) {
 			e.preventDefault();
+			// The header's "Setup wizard" starts with the four ways again.
+			S.ways = true;
 			open();
 		}
 	} );

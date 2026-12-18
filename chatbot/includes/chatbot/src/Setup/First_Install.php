@@ -13,6 +13,7 @@
  * - Start menu items from real pages: Contact, Shop and Track my order (WooCommerce), Book (a page
  *   with a booking form), shown while the owner has not saved a start menu.
  * - The setup wizard opens on AI / Settings the first time an administrator gets there.
+ * - Links in AI answers only to the site and the listed domains (Link_Guard) on.
  *
  * @package QuantumCloud\Chatbot
  */
@@ -123,6 +124,10 @@ final class First_Install {
 				// A site that can't be read now is read again on the weekly rebuild.
 			}
 		}
+
+		// Links in AI answers only to the site and the listed domains: on for new sites; existing
+		// sites have no saved value and keep it off (owner, 18 December 2026).
+		\QuantumCloud\Chatbot\Ai\Link_Guard::new_site();
 
 		update_option( self::PAGES, self::find_pages(), false );
 

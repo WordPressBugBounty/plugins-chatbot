@@ -9,7 +9,6 @@
 	--qcwc-primary-soft: var(--wpbot-shell-primary-soft, #efecfb);
 	--qcwc-muted: var(--wpbot-shell-muted, #6b6880);
 	--qcwc-radius: var(--wpbot-shell-radius, 16px);
-	max-width: 1080px;
 }
 
 .qcwc-bc__title {

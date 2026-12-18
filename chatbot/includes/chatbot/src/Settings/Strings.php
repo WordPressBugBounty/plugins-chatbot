@@ -34,9 +34,10 @@ final class Strings {
 		$string  = String_Registry::get( $key );
 		if ( '' !== $matched ) {
 			$value = $map[ $matched ];
-			if ( $string && self::is_stock( $value, $string['default'] ) ) {
-				// Still WPBot's English default: the translation files' version for this language.
-				$value = self::translated_default( $key, $value, $locale );
+			if ( $string && ( self::is_stock( $value, $string['default'] ) || self::is_site_stock( $key, $value, $string['default'], $locale ) ) ) {
+				// Still WPBot's default (in English, or in the site's language as the installer stored
+				// it): the translation files' version for this language.
+				$value = self::translated_default( $key, $string['default'], $locale );
 			}
 		} elseif ( ! $with_default ) {
 			$value = '';
@@ -108,6 +109,42 @@ final class Strings {
 	}
 
 	/**
+	 * Whether a stored value is WPBot's own default (in English, or as the installer stored it in the
+	 * site's language), not the owner's own text.
+	 *
+	 * @param string $key   Option key.
+	 * @param mixed  $value Stored value.
+	 * @return bool
+	 */
+	public static function is_default_text( $key, $value ) {
+		$string = String_Registry::get( $key );
+		if ( ! $string ) {
+			return false;
+		}
+		$current = function_exists( 'determine_locale' ) ? determine_locale() : 'en_US';
+		return self::is_stock( $value, $string['default'] ) || self::is_stock( $value, self::translated_default( $key, $string['default'], $current ) );
+	}
+
+	/**
+	 * Whether a stored value is WPBot's default in the site's language (the installer stored it
+	 * translated), asked for in another language.
+	 *
+	 * @param string $key     Option key.
+	 * @param mixed  $value   Stored value.
+	 * @param mixed  $english Registered (English) default.
+	 * @param string $locale  Locale asked for.
+	 * @return bool
+	 */
+	private static function is_site_stock( $key, $value, $english, $locale ) {
+		$current = function_exists( 'determine_locale' ) ? determine_locale() : ( function_exists( 'get_locale' ) ? get_locale() : 'en_US' );
+		if ( 'en' === Locale::base( $current ) || Locale::base( $current ) === Locale::base( $locale ) ) {
+			return false;
+		}
+		$site = self::translated_default( $key, $english, $current );
+		return $site !== $english && self::is_stock( $value, $site );
+	}
+
+	/**
 	 * A default text in the visitor's language, from the translation files, when WordPress
 	 * speaks that language on this request; otherwise the English default.
 	 *
@@ -118,8 +155,21 @@ final class Strings {
 	 */
 	private static function translated_default( $key, $english, $locale ) {
 		$current = function_exists( 'determine_locale' ) ? determine_locale() : ( function_exists( 'get_locale' ) ? get_locale() : 'en_US' );
-		if ( 'en' === Locale::base( $locale ) || Locale::base( $current ) !== Locale::base( $locale ) ) {
+		if ( 'en' === Locale::base( $locale ) ) {
 			return $english;
+		}
+		if ( Locale::base( $current ) !== Locale::base( $locale ) ) {
+			// A visitor's language other than the site's (owner, 17 December 2026): the chat's own
+			// translation file for that language, when one ships.
+			if ( ! Visitor_Translations::available( $locale ) ) {
+				return $english;
+			}
+			return Visitor_Translations::with(
+				$locale,
+				static function () use ( $key, $english ) {
+					return self::from_defaults( Core_Strings::translated_defaults(), $key, $english );
+				}
+			);
 		}
 		static $cache = array();
 		$defaults     = isset( $cache[ $current ] ) ? $cache[ $current ] : Core_Strings::translated_defaults();
@@ -127,6 +177,18 @@ final class Strings {
 			// Translation files load on init: keep only what was read after it.
 			$cache[ $current ] = $defaults;
 		}
+		return self::from_defaults( $defaults, $key, $english );
+	}
+
+	/**
+	 * A default text from a list of translated defaults, else the Ui_Texts default, else English.
+	 *
+	 * @param array  $defaults Translated defaults (key => text).
+	 * @param string $key      Option key.
+	 * @param mixed  $english  English default.
+	 * @return mixed
+	 */
+	private static function from_defaults( array $defaults, $key, $english ) {
 		$translated = isset( $defaults[ $key ] ) ? $defaults[ $key ] : null;
 		if ( null === $translated && 0 === strpos( $key, Ui_Texts::PREFIX ) ) {
 			$translated = Ui_Texts::english( substr( $key, strlen( Ui_Texts::PREFIX ) ) );

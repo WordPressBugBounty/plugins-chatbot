@@ -203,7 +203,49 @@ function qcldPushAiContext(role, content) {
         }
     }
 
-    // A visitor asking for a person (owner, 3 December 2026). The pattern comes from the chatbot module
+    // A reply's JSON when something printed before it (a PHP notice, another plugin's markup on
+// admin-ajax.php): the text from the first { or [ that parses to the end. Other text is returned as it
+// came (curbinfo.com, 17 December 2026: "Unexpected token '<', "<div id="e"... is not valid JSON").
+function qcldCleanJsonText(raw) {
+    if (typeof raw !== 'string') {
+        return raw;
+    }
+    var head = raw.replace(/^[\s\uFEFF]+/, '').charAt(0);
+    if (head === '' || head === '{' || head === '[' || head === '"' || /[0-9-]/.test(head)) {
+        return raw;
+    }
+    var at = raw.search(/[\{\[]/);
+    for (var tries = 0; at !== -1 && tries < 25; tries++) {
+        var candidate = raw.slice(at);
+        var end = Math.max(candidate.lastIndexOf('}'), candidate.lastIndexOf(']'));
+        if (end > 0) {
+            try {
+                JSON.parse(candidate.slice(0, end + 1));
+                return candidate.slice(0, end + 1);
+            } catch (e) {}
+        }
+        var next = raw.slice(at + 1).search(/[\{\[]/);
+        at = next === -1 ? -1 : at + 1 + next;
+    }
+    return raw;
+}
+
+// A search reply as an object; one that is not JSON at all counts as "nothing found", so the chat
+// goes on to site search or the AI instead of stopping with a script error.
+function qcldParseJson(response) {
+    if (response && typeof response === 'object') {
+        return response;
+    }
+    try {
+        var parsed = JSON.parse(qcldCleanJsonText(String(response)));
+        if (parsed && typeof parsed === 'object') {
+            return parsed;
+        }
+    } catch (e) {}
+    return { status: 'fail', data: 'not-json' };
+}
+
+// A visitor asking for a person (owner, 3 December 2026). The pattern comes from the chatbot module
     // (window.qcldWpbotPersonRequest); this copy of its default is used when the page has none.
     function qcldAsksForPerson(msg) {
         if (typeof msg !== 'string' || '' === msg.trim()) {
@@ -820,7 +862,9 @@ function qcldPushAiContext(role, content) {
             if (data && data.action && /(_response|^qcld_stream_[a-z]+)$/.test(data.action) && !data.session_id) {
                 data.session_id = localStorage.getItem("botsessionid") || "";
             }
-            return jQuery.post(globalwpw.settings.obj.ajax_url, data);
+            // dataFilter: a reply with HTML printed before its JSON (a PHP notice, or another plugin's markup on
+            // admin-ajax.php) still parses (curbinfo.com, 17 December 2026).
+            return jQuery.ajax({ type: "POST", url: globalwpw.settings.obj.ajax_url, data: data, dataFilter: qcldCleanJsonText });
         },
 		dailogAIOAction:function(text){
             if(globalwpw.settings.obj.df_api_version=='v1'){
@@ -1556,7 +1600,7 @@ function qcldPushAiContext(role, content) {
                                 
 								var data = {'action':'wpbo_search_response','name':globalwpw.hasNameCookie,'keyword':msg};
 								wpwKits.ajax(data).done(function (respond) {
-									var json=$.parseJSON(respond);
+									var json=qcldParseJson(respond);
 									if(json.status=='success'){
 										if(typeof(json.category)!=="undefined" && json.category){
 											var question='';
@@ -2752,7 +2796,9 @@ function qcldPushAiContext(role, content) {
                     wpwAction.bot(personMsg);
                     globalwpw.personChecked = false;
                 };
-                wpwKits.ajax({'action':'qcld_wpbot_chat_person_request','text':msg,'question':qcldPreviousQuestion(msg),'ai_action':(globalwpw.active_ai_action||'')}).done(function(r){
+                wpwKits.ajax({'action':'qcld_wpbot_chat_person_request','text':msg,'question':qcldPreviousQuestion(msg),'ai_action':(globalwpw.active_ai_action||''),
+                    // The team gets an email and a dashboard alert with a link to this chat (owner, 18 December 2026).
+                    'session_id':(localStorage.getItem('botsessionid')||''),'name':(globalwpw.shopperUserName||(jQuery.cookie?jQuery.cookie('shopper'):'')||''),'page_url':window.location.href,'page_title':document.title}).done(function(r){
                     try { r = typeof r === 'string' ? JSON.parse(r) : r; } catch(e){ r = null; }
                     if(r && r.handled && r.html){
                         wpwMsg.single(r.html);
@@ -2824,9 +2870,13 @@ function qcldPushAiContext(role, content) {
                         localStorage.setItem("wildCard",  globalwpw.wildCard);
                         localStorage.setItem("supportStep",  globalwpw.supportStep);
                     }
-                    if( globalwpw.settings.obj.sys_key_livechat && msg.toLowerCase()==globalwpw.settings.obj.sys_key_livechat.toLowerCase()){
+                    if( globalwpw.settings.obj.sys_key_livechat && msg.toLowerCase()==String(globalwpw.settings.obj.sys_key_livechat).toLowerCase()){
                         wpwKits.enableEditor(wpwKits.randomMsg(globalwpw.settings.obj.send_a_msg));
-                        if(globalwpw.settings.obj.is_livechat_active){
+                        // Live chat (chatbot module): the trigger word asks for a person by name, so it starts a
+                        // live chat in every mode while live chat is on (as in WPBot Pro, owner, 23 November 2026).
+                        if(window.qcldLiveChat && window.qcldLive){
+                            window.qcldLiveChat.start('keyword');
+                        }else if(globalwpw.settings.obj.is_livechat_active){
                             if(globalwpw.settings.obj.disable_livechat_operator_offline==1){
                                 if(globalwpw.settings.obj.is_operator_online==1){
                                     $(globalwpw.settings.messageWrapper).html(qcldSanitizeHtml(localStorage.getItem("wpwHitory")));
@@ -2877,7 +2927,7 @@ function qcldPushAiContext(role, content) {
                         $(globalwpw.settings.messageContainer).append(wpwKits.botPreloader());
                     }
                     wpwKits.ajax(data).done(function (response) {
-                        var json=$.parseJSON(response);
+                        var json=qcldParseJson(response);
                         if(json.status=='success'){
                             wpwMsg.single(json.html);
                             var serviceOffer=wpwKits.randomMsg(globalwpw.settings.obj.wildcard_msg);
@@ -2929,7 +2979,7 @@ function qcldPushAiContext(role, content) {
                                 }
                             }
                             wpwKits.ajax(data).done(function (response) {
-                                var json=$.parseJSON(response);
+                                var json=qcldParseJson(response);
                                 
                                 if(json.status=='fail' && json.data !==''){
 
@@ -3159,7 +3209,7 @@ function qcldPushAiContext(role, content) {
             var data = {'action':'wpbo_search_response','name':globalwpw.hasNameCookie,'strid':id, 'language':globalwpw.settings.obj.language}; 
             
             wpwKits.ajax(data).done(function (response) {
-                var json=$.parseJSON(response);
+                var json=qcldParseJson(response);
                 if(json.status=='success'){
                     if(typeof(json.data)!=="undefined" && json.data){
                         var question='';
@@ -3213,6 +3263,10 @@ function qcldPushAiContext(role, content) {
         globalwpw.settings=settings;
         //updating the helpkeywords
         globalwpw.wildcardsHelp=[globalwpw.settings.obj.sys_key_help.toLowerCase(),globalwpw.settings.obj.sys_key_product.toLowerCase(),globalwpw.settings.obj.sys_key_catalog.toLowerCase(),globalwpw.settings.obj.sys_key_support.toLowerCase(),globalwpw.settings.obj.sys_key_order.toLowerCase(),globalwpw.settings.obj.sys_key_reset.toLowerCase(),globalwpw.settings.obj.sys_key_email.toLowerCase()]
+        // Live chat's trigger word (Live Chat > Settings > When to offer a person; set only while live chat is on).
+        if(globalwpw.settings.obj.sys_key_livechat){
+            globalwpw.wildcardsHelp.push(String(globalwpw.settings.obj.sys_key_livechat).toLowerCase());
+        }
         //updating wildcards
         globalwpw.wildcards='';
 		if(globalwpw.settings.obj.start_menu!=''){

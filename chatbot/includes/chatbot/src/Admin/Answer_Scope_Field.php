@@ -58,7 +58,7 @@ final class Answer_Scope_Field {
 		$help    = self::help();
 		$decline = trim( (string) get_option( Answer_Scope::DECLINE_OPTION, '' ) );
 		?>
-		<div class="qcld-wpbot-answer-scope my-4" id="qcld-wpbot-answer-scope" style="max-width:760px">
+		<div class="qcld-wpbot-answer-scope my-4" id="qcld-wpbot-answer-scope">
 			<h5 style="margin-bottom:4px;"><?php esc_html_e( 'Answer scope', 'chatbot' ); ?></h5>
 			<p class="description" style="margin-top:0;"><?php esc_html_e( 'What the AI may answer, for every AI provider. Added to your system prompt. When a question about your business is not covered by your content, the AI says it is not sure and suggests contacting you; it never guesses.', 'chatbot' ); ?></p>
 			<?php foreach ( Answer_Scope::choices() as $value => $label ) : ?>
@@ -100,6 +100,16 @@ final class Answer_Scope_Field {
 			</div>
 			<div style="margin-top:12px;">
 				<label style="display:block;">
+					<input type="checkbox" id="qcld_wpbot_link_guard" value="1" <?php checked( \QuantumCloud\Chatbot\Ai\Link_Guard::enabled() ); ?> />
+					<strong><?php esc_html_e( 'Links in AI answers: only to your site and these domains', 'chatbot' ); ?></strong>
+					<span class="description" style="display:block;color:#646970;margin-left:24px;"><?php esc_html_e( 'The AI can make up web addresses. With this on, a link or web address to any other domain is removed from AI answers before visitors see them (the link text stays). Your own site, its subdomains and addresses written in your knowledge base are always allowed. Each removal is listed in Train > Changes.', 'chatbot' ); ?></span>
+				</label>
+				<label for="qcld_wpbot_link_domains" style="display:block;font-weight:600;margin:8px 0 0 24px;"><?php esc_html_e( 'Other allowed domains', 'chatbot' ); ?></label>
+				<textarea class="form-control" rows="3" id="qcld_wpbot_link_domains" style="margin-left:24px;width:calc(100% - 24px);" placeholder="<?php echo esc_attr__( 'login.yourbank.com', 'chatbot' ); ?>"><?php echo esc_textarea( implode( "\n", \QuantumCloud\Chatbot\Ai\Link_Guard::domains() ) ); ?></textarea>
+				<span class="description" style="display:block;color:#646970;margin-left:24px;"><?php echo esc_html( sprintf( /* translators: %d: most domains. */ __( 'One per line, up to %d. Their subdomains are allowed too.', 'chatbot' ), \QuantumCloud\Chatbot\Ai\Link_Guard::MAX_DOMAINS ) ); ?></span>
+			</div>
+			<div style="margin-top:12px;">
+				<label style="display:block;">
 					<input type="checkbox" id="qcld_wpbot_citations" value="1" <?php checked( \QuantumCloud\Chatbot\Conversation\Steps\Knowledge_Step::citations_enabled() ); ?> />
 					<strong><?php esc_html_e( 'Show source links under answers', 'chatbot' ); ?></strong>
 					<span class="description" style="display:block;color:#646970;margin-left:24px;"><?php esc_html_e( 'When an answer comes from your knowledge base, the pages it used are listed under it. One setting for every AI provider.', 'chatbot' ); ?></span>
@@ -136,6 +146,8 @@ final class Answer_Scope_Field {
 				body.append( 'not_sure_reply', box.querySelector( '#qcld_wpbot_not_sure_reply' ).value );
 				body.append( 'strict_rules', box.querySelector( '#qcld_wpbot_strict_rules' ).value );
 				body.append( 'citations', box.querySelector( '#qcld_wpbot_citations' ).checked ? '1' : '0' );
+				body.append( 'link_guard', box.querySelector( '#qcld_wpbot_link_guard' ).checked ? '1' : '0' );
+				body.append( 'link_domains', box.querySelector( '#qcld_wpbot_link_domains' ).value );
 				body.append( 'handoff_sent', '1' );
 				box.querySelectorAll( 'input[name="qcld_wpbot_handoff_items[]"]:checked' ).forEach( function ( el ) { body.append( 'handoff[]', el.value ); } );
 				var handoffMax = box.querySelector( '#qcld_wpbot_handoff_max' );
@@ -242,6 +254,12 @@ final class Answer_Scope_Field {
 		}
 		$citations = isset( $_POST['citations'] ) && '0' === sanitize_key( wp_unslash( $_POST['citations'] ) ) ? '0' : '1';
 		update_option( \QuantumCloud\Chatbot\Conversation\Steps\Knowledge_Step::CITATIONS_OPTION, $citations, false );
+		if ( isset( $_POST['link_guard'] ) ) {
+			update_option( \QuantumCloud\Chatbot\Ai\Link_Guard::ON_OPTION, '0' === sanitize_key( wp_unslash( $_POST['link_guard'] ) ) ? '0' : '1', false );
+		}
+		if ( isset( $_POST['link_domains'] ) ) {
+			\QuantumCloud\Chatbot\Ai\Link_Guard::save_domains( sanitize_textarea_field( wp_unslash( $_POST['link_domains'] ) ) );
+		}
 		if ( isset( $_POST['handoff_sent'] ) ) {
 			$labels  = array_keys( \QuantumCloud\Chatbot\Ai\Safe_Answer::menu_items() );
 			$chosen  = isset( $_POST['handoff'] ) && is_array( $_POST['handoff'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['handoff'] ) ) : array();

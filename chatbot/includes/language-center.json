@@ -1165,9 +1165,9 @@
       "qlcd_wp_chatbot_we_have_found": "Vi har fundet disse resultater",
       "qlcd_wp_email_subscription_offer": "Indhold af tilbud om e-mailabonnement.",
       "qlcd_wp_email_unsubscription": "Afmeld",
-      "qlcd_wp_chatbot_asking_search_keyword": "Voer een zoekwoord in",
-      "qlcd_wp_chatbot_found_result": "We hebben de volgende resultaten gevonden",
-      "qlcd_wp_chatbot_product_fail": ["Sorry, ik heb niets gevonden."]
+      "qlcd_wp_chatbot_asking_search_keyword": "Indtast venligst dit søgeord",
+      "qlcd_wp_chatbot_found_result": "Vi har fundet disse resultater",
+      "qlcd_wp_chatbot_product_fail": ["Beklager, jeg fandt intet."]
     },
     "dutch": {
       "qlcd_wp_chatbot_host": "Onze Website",
@@ -1598,7 +1598,10 @@
       "qlcd_wp_chatbot_callback_email_sub": "WPBot Support Mail Request for Callback",
       "qlcd_wp_chatbot_we_have_found": "We have found these results",
       "qlcd_wp_email_subscription_offer": "Email Subscription Offer Content.",
-      "qlcd_wp_email_unsubscription": "Unsubscribe"
+      "qlcd_wp_email_unsubscription": "Unsubscribe",
+      "qlcd_wp_chatbot_asking_search_keyword": "Please enter your keyword for searching",
+      "qlcd_wp_chatbot_found_result": "We have found these results",
+      "qlcd_wp_chatbot_product_fail": ["Sorry, I found nothing"]
     },
     "estonian": {
       "qlcd_wp_chatbot_host": "Meie veebileht",
@@ -6317,7 +6320,13 @@
       "qlcd_wp_chatbot_asking_search_keyword": "සෙවීම සඳහා මූල පදයක් ඇතුළත් කරන්න",
       "qlcd_wp_chatbot_found_result": "අපි මෙම ප්‍රතිඵල සොයා ගත්තා",
       "qlcd_wp_chatbot_product_fail": ["සමාවන්න, කිසිවක් හමු නොවීය."]
-
+,
+      "qlcd_wp_chatbot_did_you_mean": ["ඔබ අදහස් කළේ මෙයද?"],
+      "qlcd_wp_chatbot_asking_msg": ["ස්තූතියි! කරුණාකර දැන් ඔබේ පණිවිඩය ලියන්න."],
+      "qlcd_wp_chatbot_wildcard_product": ["නිෂ්පාදන සෙවීම"],
+      "qlcd_wp_chatbot_wildcard_catalog": ["නාමාවලිය"],
+      "qlcd_wp_chatbot_featured_products": ["විශේෂාංගගත නිෂ්පාදන"],
+      "qlcd_wp_email_unsubscription": "දායකත්වයෙන් ඉවත් වන්න"
     },
     "spanish": {
       "qlcd_wp_chatbot_host": "Nuestro Sitio Web",
@@ -6913,7 +6922,13 @@
       ],
       "qlcd_wp_chatbot_asking_search_keyword": "กรุณาใส่คำค้นหา",
       "qlcd_wp_chatbot_found_result": "เราพบผลลัพธ์เหล่านี้",
-      "qlcd_wp_chatbot_product_fail": ["ขออภัย ไม่พบข้อมูล"]
+      "qlcd_wp_chatbot_product_fail": ["ขออภัย ไม่พบข้อมูล"],
+      "qlcd_wp_chatbot_did_you_mean": ["คุณหมายถึงสิ่งนี้หรือไม่?"],
+      "qlcd_wp_chatbot_asking_msg": ["ขอบคุณ! กรุณาเขียนข้อความของคุณตอนนี้"],
+      "qlcd_wp_chatbot_wildcard_product": ["ค้นหาสินค้า"],
+      "qlcd_wp_chatbot_wildcard_catalog": ["แคตตาล็อก"],
+      "qlcd_wp_chatbot_featured_products": ["สินค้าแนะนำ"],
+      "qlcd_wp_email_unsubscription": "ยกเลิกการสมัครรับข้อมูล"
     },
     "turkish": {
       "qlcd_wp_chatbot_host": "Web Sitemiz",

@@ -2452,7 +2452,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
 
 
- function qcld_wpbot_languageChange_from_center(langCode) {
+ /**
+  * Change Language: fills the texts below with a language's texts. onlyDefaults (the site's
+  * language preselected when the page opens, owner, 17 December 2026): only texts still in WPBot's
+  * English (or empty) change, nothing is saved, and a note asks to save.
+  */
+ function qcld_wpbot_languageChange_from_center(langCode, onlyDefaults) {
         switch (langCode) {
             case "not_mine":
                 setTimeout(() => {
@@ -2471,6 +2476,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     data: {
                         'action': 'qcld_change_language_from_center',
                         'language'  : langCode,
+                        'only_defaults': onlyDefaults ? 1 : 0,
                         'nonce': qcld_gemini_admin_data.ajax_nonce, // Include nonce for security
                     },// Expecting JSON response from PHP
                 })
@@ -2478,18 +2484,46 @@ document.addEventListener('DOMContentLoaded', function() {
                     // If PHP returns a JSON object
                     if (response.success === false || response.error) {
                     } else {
+                        var english = ( onlyDefaults && response.data.english ) ? response.data.english : null;
+                        // In onlyDefaults mode a field changes only while it is empty or WPBot's English.
+                        var mayFill = function ( field, englishText ) {
+                            if ( ! english ) {
+                                return true;
+                            }
+                            var now = String( jQuery( field ).val() || '' ).trim();
+                            return '' === now || ( 'string' === typeof englishText && now === englishText.trim() );
+                        };
+                        var filled = 0;
                         jQuery.each( response.data.data, function(key, value) {
+                            if ( english && 'qlcd_wp_chatbot_host' === key ) {
+                                return;
+                            }
+                            var en = english ? english[ key ] : undefined;
                             if (Array.isArray( value )) {
                                 const textareas = jQuery('.wp-chatbot-lng-items').find('input[name="' + key + '[]"]');
                                 textareas.each(function(index) {
-                                    if (index < value.length) {
-                                        jQuery(this).val(value[index]);
+                                    // More boxes than the language has variants: repeat its variants, so no box
+                                    // keeps the language picked before.
+                                    if (value.length && mayFill( this, Array.isArray( en ) ? en[ index ] : undefined )) {
+                                        jQuery(this).val(value[index % value.length]);
+                                        filled++;
                                     }
                                 });
                             }else{
-                                jQuery('input[name="' + key + '"]').val(value);
+                                jQuery('input[name="' + key + '"]').each( function () {
+                                    if ( mayFill( this, en ) ) {
+                                        jQuery( this ).val( value );
+                                        filled++;
+                                    }
+                                } );
                             }
                         });
+                        if ( english ) {
+                            if ( filled ) {
+                                jQuery( '#qcld-lc-site-note' ).prop( 'hidden', false );
+                            }
+                            return;
+                        }
                         jQuery("#submit-language").click();
                     //   processResponse(response.data); 
                     }
@@ -2499,5 +2533,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
         }
     }
- 
 
+// Change Language: nothing chosen yet and the site is not in English: the site's language is
+// selected, and the texts still in WPBot's English are filled in from it (saved by the owner).
+jQuery( function () {
+    var select = document.getElementById( 'qcld_language_center_select' );
+    var site = select ? select.getAttribute( 'data-site-language' ) : '';
+    if ( site ) {
+        qcld_wpbot_languageChange_from_center( site, true );
+    }
+} );

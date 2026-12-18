@@ -1,35 +1,67 @@
-=== WPBot - AI Chatbot & Growth Suite ===
+=== WPBot - AI ChatBot & Live Chat ===
 Contributors: quantumcloud
 Donate link: https://www.wpbot.pro/
-Tags: chatbot, AI chatbot, AI marketing, SEO analyzer, social media marketing
+Tags: chatbot, AI chatbot, live chat, customer support, lead generation
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 9.9.5
+Stable tag: 9.9.6
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A Native AI ChatBot for WordPress. 24/7 Live Chat & Customer Support, Lead Capture, Conversions. Adds AI SEO, AI Writer, Social Media, Email Outreach
+Native AI ChatBot & Live Chat for WordPress. 24/7 AI answers, handoff to your team, lead capture. Works without AI. Plus AI SEO, Writer & Outreach.
 
 == Description ==
 
-**WPBot** is an AI chatbot for WordPress that answers your visitors from your own website content, day and night. It captures leads, hands visitors to you when it isn't sure, and learns from every question it couldn't answer. The ChatBot also, **works without AI.**
+**WPBot** is an AI chatbot and live chat plugin for WordPress, in one chat window. The AI chatbot answers your visitors from your own website content, day and night, and your team steps in with live chat when a person is needed. It captures leads, learns from every question it couldn't answer, and **also works without AI.**
 
-Around the AI chatbot sits a full Growth Suite: SEO & AI Search, AI Writer, Social Media scheduling, Email and Outreach for AI marketing and email marketing, and Site Insight heatmaps. Every feature works on its own, and each one shares what it learns with the others, so your AI chatbot and your website get better over time.
-
-> 🔥 <strong>for more Advanced Features Upgrade to [ChatBot for WordPress WPBot Pro](https://www.wpbot.pro/) now!</strong>
+> 🔥 <strong>for more Advanced Features, upgrade to [ChatBot for WordPress WPBot Pro](https://www.wpbot.pro/) now!</strong>
 > 🎨 <strong>Try it live: [Design your ChatBot](https://www.wpbot.pro/chatbot-design/)</strong> in your brand colours, then chat with it. Nothing to install.
 > 
 > 💬 [Support, Bug Report, Feature Requests](https://wordpress.org/support/plugin/chatbot/)
 
 
+= Four ways to use WPBot =
+
+Pick one in the setup wizard and change it any time:
+
+1. **Live chat only.** Your team answers every chat from the Inbox in WordPress. No AI and no API key needed.
+2. **AI chatbot only.** Fully automated customer support, 24/7, from your own content.
+3. **AI chatbot + live chat.** The AI chatbot answers first and hands the chat to a person when it matters.
+4. **Menu-based chatbot + live chat.** Buttons, FAQ and answers from your site, with your team one click away, and no AI costs.
+
+= Free live chat, right inside WordPress =
+
+WPBot Free includes live chat. Visitors talk to your team in the same window as the AI chatbot, and nobody starts over: your agent sees the whole bot conversation and replies in the same message list. There are no per-agent fees and no outside live chat service to sign up for.
+
+**Bot first, people when it matters.** Most questions don't need a person, so the AI chatbot answers first. You choose when WPBot offers your team:
+
+* **Bot first:** when the bot isn't sure, or when a visitor gives an answer a thumbs down.
+* **Only when the bot can't answer.**
+* **Always available:** a "Chat with our team" button in the start menu.
+* **Live chat only:** the chat window opens straight into a live chat, with no bot and no AI.
+
+Visitors can also ask for a person at any time with a trigger word, in every mode.
+
+**An Inbox in your WordPress dashboard.** Agents see waiting and active chats with counts, take a chat, reply, see when the visitor is typing, and close it. Each chat shows the bot conversation before the handoff, the page it came from and why the visitor asked for a person. Set yourself Online or Away, and hear a sound and get notifications while the Inbox is open.
+
+**No limit on agents.** Give team members the Live chat agent role so that they can answer chats without access to the rest of your site.
+
+**Never a dead end.** When nobody is online, the chat window offers "Leave a message", so every visitor still gets a reply. In Live chat only mode, the window can ask for the visitor's name and email before the chat starts.
+
+**For your visitors.** A chime plays for every reply from a person, so visitors notice it even in another tab.
+
+**Works without AI.** Live chat needs no AI key and costs nothing to run. On a site without AI, the "Chat with our team" button shows from the start.
+
+**Light on your server.** Live chat adds nothing to an ordinary page view: it loads only when a visitor opens the chat.
+
 = An AI chatbot trained on your website =
 
-The WPBot AI chatbot reads your pages, posts, products and custom post types, and answers in plain, friendly language, like a conversational AI chat assistant that knows your site. You don't write scripts or decision trees: switch on the knowledge base and the AI chatbot is ready. It works as a RAG chatbot (retrieval-augmented generation): it finds the most relevant passages in your knowledge base and answers from them, so replies stay grounded in your own content.
+The WPBot AI chatbot reads your pages, posts, products, and custom post types, and answers in plain, friendly language, like a conversational AI chat assistant that knows your site. You don't write scripts or decision trees: switch on the knowledge base and the AI chatbot is ready. It works as a RAG chatbot (retrieval-augmented generation): it finds the most relevant passages in your knowledge base and answers from them, so replies stay grounded in your own content.
 
 * **A knowledge base that keeps itself up to date.** Pages, posts, products and custom post types sync when you save them, so the AI chatbot never quotes an old price or a closed offer. Add PDF, CSV and XML files, web pages and database tables for everything that isn't on your site.
-* **Answers people can trust.** Each AI chatbot answer can link to the page it came from. Choose what the AI chatbot may talk about: only your site's topics, your topics first, or anything.
-* **No made-up answers.** With Answer scope set to Business first (the default) or Business only, a question your content doesn't cover gets "I'm not sure" and your contact details instead of a guess.
+* **Answers people can trust.** Each AI chatbot answer can link to the page it came from. Choose what the AI chatbot can discuss: only your site's topics, your topics first, or anything.
+* **No made-up answers.** With Answer scope set to Business first (the default) or Business only, a question your content doesn't cover gets "I'm not sure" and a way to reach your team instead of a guess.
 * **It knows the page it's on.** With "Use the current page" on, the AI chatbot sees the page the visitor is reading.
 * **Full formatting.** AI chatbot replies show links, lists, quotes, tables and code.
 
@@ -37,132 +69,129 @@ The WPBot AI chatbot reads your pages, posts, products and custom post types, an
 
 Questions the AI chatbot couldn't answer are grouped and ranked by how often they come up, together with answers that got a thumbs down and requests to talk to a person. For each one, add an answer, write an article about it with AI Writer, or ignore it. Every gap you close makes your AI chatbot and your site more useful.
 
-= An AI chatbot for lead generation and sales =
+= Customer support and lead generation =
 
-* **AI Actions.** Your AI chatbot collects details step by step, with choice and range fields, answer buttons and conditions, then replies in full from the visitor's answers, for example recommending the right plan. Start from the Product Advisor template.
+* **AI Actions.** Your AI chatbot collects details step by step, with choice and range fields, answer buttons and conditions, then replies in full based on the visitor's answers, for example, recommending the right plan. Start from the Product Advisor template.
 * **Lead capture.** Leads your AI chatbot collects join your Email and Outreach email lists, so every conversation can become a subscriber.
-* **Handoff buttons.** When the AI chatbot isn't sure, visitors can leave a message, email you or ask for a call back, so nobody leaves without a way forward.
-* **A rule-based chatbot too, and it works without AI.** Simple Text Responses, FAQ, site search, email us, call me back and feedback need no AI, so your chatbot keeps working even without an AI key. Turn on **Off-grid mode** and the chatbot answers from your own site with no AI, no API key and no cost: it finds the best answer in your FAQ, knowledge base and pages, quotes the matching sentences with a "Read more" link and understands word forms, synonyms and typos. Connected to an AI, Off-grid mode steps in as the backup if your AI provider fails.
+* **A way forward, always.** When the AI chatbot isn't sure, visitors can chat with your team, leave a message, email you or ask for a call back.
 * **Chat Sessions.** Every AI chatbot conversation is saved, so you can see what people really ask.
 
-= Design your AI chatbot =
+= A chatbot that works without AI =
 
-A modern chatbot widget and chat window in two designs, Classic and Front desk, with full colour control, light and dark, glass, motion and a live preview. Put the chat button left or right, build your own start menu, change every icon and message, and run your AI chatbot in any language, including right-to-left. A Help Center for your visitors, built from your own content, is one switch away.
+Simple Text Responses, FAQ, site search, email us, call me back, feedback and live chat need no AI, so your chatbot works even without an AI key. Turn on **Off-grid mode** and the chatbot answers from your own site with no AI, no API key and no cost: it finds the best answer in your FAQ, knowledge base and pages, quotes the matching sentences with a "Read more" link and understands word forms, synonyms and typos. Connected to an AI, Off-grid mode steps in as the backup if your AI provider fails.
 
-= A fast AI chatbot with costs you can see =
+= Design your chat window =
 
-* **Fast pages.** Optmized for minimal page load and the fastest response from AI.
+A modern chatbot widget and chat window in two designs, Classic and Front desk, with full colour control, light and dark, glass, motion and a live preview. Put the chat button left or right, build your own start menu, change every icon and message, and run your chatbot in any language, including right-to-left. The chat window's texts come in 30 languages and follow each visitor's language. A Help Center for your visitors, built from your own content, is one switch away.
+
+= Fast, with costs you can see =
+
+* **Fast pages.** Only the chat icon loads with the page; the chat window, the AI chatbot and live chat load when a visitor opens it.
 * **See every cent.** The cost of each AI chatbot reply is shown in AI Settings and Chat Sessions.
 * **Limits for visitors.** 60 AI chatbot answers per guest a day by default, plus rate limits per user role and time frame.
 
 = Choose the AI behind your AI chatbot =
 
-You pay your AI provider directly at their price for the model most suitable for you with no middle man.
+You pay your AI provider directly at their price for the model most suitable for you with no middle man. For a self-hosted chatbot, connect your own Ollama server, so the AI runs on a server you control.
 
 **AI chatbot integrations:** OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Mistral, DeepSeek and OpenRouter for answers; OpenAI, Gemini, Mistral and Voyage AI for knowledge base search; WooCommerce products; Email and Outreach lists; webhooks; WordPress Abilities and MCP; WordPress privacy tools.
 
-= More than an AI chatbot: the WPBot Growth Suite =
+= Why WPBot =
 
-Most sites stitch their growth together from five or six plugins that never talk to each other. Your chatbot hears what visitors ask, but your content never answers it. Your forms collect emails, but nobody follows up. WPBot closes that loop:
+* **AI chatbot and live chat in one window.** The bot and your team share one conversation, one Inbox and one knowledge base.
+* **Native to WordPress.** No outside dashboard or account. Chats, leads and settings are stored in your own WordPress database.
+* **No caps.** No limits on AI chatbot conversations or live chat agents.
+* **Your AI, your key, your price.** Or no AI at all, with Off-grid mode or live chat only.
+* **Works with what you already use.** WooCommerce, WPForms, Yoast SEO, Rank Math and popular caching plugins.
 
-1. **Get found.** SEO & AI Search shows what to fix and what to write next. AI Writer writes the articles, and WPBot Social posts them.
-2. **Answer and engage.** The AI chatbot answers visitors around the clock, collects their details and hands them to you when it isn't sure.
-3. **Stay in touch.** Email and Outreach turns AI chatbot leads and form entries into email subscribers.
-4. **Learn and repeat.** Site Insight shows where visitors get stuck, and Train turns the questions your AI chatbot couldn't answer into new answers and new articles.
+= Who uses WPBot =
 
-= SEO & AI Search: AI SEO analyzer and audit =
+WPBot is built for any website that wants to answer people and reach them:
 
-An AI SEO analyzer that gives you a clear to-do list, ordered by what will bring the most visitors, to get found on Google and cited in AI answers from ChatGPT, Gemini and Google AI Overviews. It replaces WPBot's old SEO Analyzer.
-
-* **Opportunities from day one:** a page audit, a technical scan and a Topic Map, with no AI key needed.
-* **One-click AI fixes** for titles, descriptions, alt text, FAQ and introductions, each reviewed by you and easy to undo.
-* **Keyword research:** an unlimited Keyword Vault, Keyword Map, Topic Map and competitor gaps, with free keyword data from Bing Webmaster Tools.
-* **AI search readiness and llms.txt**, plus **Get cited by AI**: the threads AI assistants learn from, with a helpful, disclosed draft for each that you post yourself.
-* **Technical and Local SEO:** indexing, sitemaps, broken links, structured data, redirects, Google Business Profile and AI review replies you approve.
-* **Proof it worked:** before-and-after results at 14, 28 and 90 days.
-
-**Integrations:** Google Search Console, Google Analytics, Google Ads, Google Business Profile, Google PageSpeed Insights, YouTube Data API, Bing Webmaster Tools, DataForSEO, Keywords Everywhere, Semrush, Yoast SEO, Rank Math, All in One SEO and WooCommerce.
-
-= AI Writer and AI Content Generator =
-
-Articles, pages, WooCommerce product descriptions and social posts in your voice, from your real facts, including your AI chatbot's knowledge base. It replaces the old AI Content Generator.
-
-* **Topic Finder and content calendar.** Ideas from your site searches, Search Console, your store, RSS feeds and seasons, planned on a drag-and-drop calendar. Questions your AI chatbot couldn't answer open in AI Writer with one click from Train.
-* **Guided writing.** A brief, an outline you approve, then section by section into native blocks, with FAQ and images.
-* **Ten article formats**, from listicles and how-to guides to comparisons and case studies (some in WPBot Pro).
-* **Quick write:** 14 templates for emails, ads, product copy, social posts and review replies.
-
-**Integrations:** Pexels, Pixabay, Openverse and Unsplash images; Google Search Console; RSS feeds; WooCommerce; Yoast SEO, Rank Math and All in One SEO; the block editor and the Classic Editor.
-
-= Social Media Marketing: schedule and auto post =
-
-Social media automation from WordPress: write posts with AI for each network, schedule them on a calendar and auto post to Facebook Pages, Instagram, Threads, Google Business Profile and Telegram, with tracked links. No account limits in the free version.
-
-= Email and Outreach: AI marketing, email marketing and automation =
-
-Email and Outreach (formerly AI Outreach and AI Marketing) is AI marketing and email marketing that turns visitors into subscribers and customers, right from WordPress. Email is the one channel you own: no algorithm decides who sees your message.
-
-* **Lists and tags** for contacts from your AI chatbot, WPForms, WooCommerce customers, WordPress users and a sign-up form.
-* **Campaigns and journeys.** Campaigns with a sending queue, scheduled sends and automated journeys that welcome, follow up and remind.
-* **AI writing help** for email templates, subject lines and preview text, plus a check for spam-trigger words.
-* **Open and click tracking** built in, so Email and Outreach shows you which emails and topics work.
-
-**Email and Outreach integrations:** WPBot AI chatbot leads, WPForms, WooCommerce customers, WordPress users, a sign-up shortcode, CSV import and export, and WordPress email (works with any SMTP plugin).
-
-= Site Insight: heatmaps and session recordings =
-
-Session recordings and click and scroll heatmaps, stored on your own server, with rage clicks, dead clicks and JavaScript errors marked on the replay. Form inputs are masked in the browser, and Site Insight follows the WP Consent API, Do Not Track and Global Privacy Control.
-
-= Why WPBot ChatBot =
-
-* **No caps on features.** No limits on AI chatbot conversations, articles, keywords, scans or social accounts.
-* **Your AI, your key, your price.** Monthly budgets per feature, and a different model per feature if you like.
-* **Your data stays on your site.** Chats, leads, subscribers, recordings and heatmaps are stored in your own WordPress database.
-* **Works with what you already use.** Yoast SEO, Rank Math, All in One SEO, WooCommerce, WPForms and popular caching plugins.
-
-= Who uses the WPBot AI chatbot =
-
-* **Online stores:** product descriptions with AI Writer and Email and Outreach win-back emails. For a store chatbot, see [WoowBot](https://wordpress.org/plugins/woowbot-woocommerce-chatbot/), our chatbot made for WooCommerce.
-* **Bloggers, creators and publishers:** an AI chatbot that answers readers, plus topics, articles and an Email and Outreach subscriber list.
-* **Local and service businesses:** an AI chatbot for enquiries, plus local SEO and Google review replies.
-* **Agencies and freelancers:** one plugin for the AI chatbot, SEO, content and email on every client site.
-* **SaaS and membership sites:** an AI chatbot that qualifies sign-ups, books demos and answers support questions.
-* **Nonprofits, schools and communities:** an AI chatbot for common questions, plus sign-ups and member updates.
+* **Online stores:** answer product and order questions around the clock, hand buyers to your team before they leave, write product descriptions and win back customers by email. For product search and carts, see [WoowBot](https://wordpress.org/plugins/woowbot-woocommerce-chatbot/), our chatbot made for WooCommerce.
+* **Local and service businesses:** take enquiries straight from the chat, pass hot leads to a person on live chat, and reply to Google reviews.
+* **SaaS and membership sites:** answer support questions, qualify sign-ups and book demos, with your team on live chat for the rest.
+* **Agencies and freelancers:** an AI chatbot, live chat, SEO, content and email on every client site, from one plugin.
+* **Real estate:** answer listing and viewing questions day and night, capture buyer and seller leads and send new listings by email.
+* **Clinics and healthcare:** answer questions about hours, services and insurance, and take callback requests.
+* **Restaurants and hospitality:** answer menu, opening hours and booking questions, and bring guests back with offers.
+* **Travel and tourism:** answer trip questions in your visitors' language, collect enquiries and follow up by email.
+* **Law firms and consultants:** qualify enquiries, take callback requests and publish helpful articles that get found.
+* **Coaches and course creators:** answer student questions, point them to the right course and keep learners coming back.
+* **Bloggers and publishers:** answer readers, find topics, write articles and grow a subscriber list.
+* **Nonprofits and schools:** answer common questions, take sign-ups and keep members informed.
 
 = WPBot Pro =
 
-[WPBot Pro](https://www.wpbot.pro/) adds more for growing sites and agencies:
+[WPBot Pro](https://www.wpbot.pro/) adds more for growing teams and agencies.
 
-* **AI chatbot:** a WooCommerce and Easy Digital Downloads shopping assistant, live chat, Messenger, Instagram, WhatsApp and Telegram chatbots, a conversational form builder, voice, multi-language, model failover and AI budgets with alerts per bot and user role.
+**Live chat in WPBot Pro Master:**
+
+* **Watch the chatbot reply, and take over.** See every chat with the bot as it happens and take over with one click.
+* **Slack, Telegram and Microsoft Teams.** Your team answers visitors from the apps they already use.
+* **A phone app.** The Inbox as an app on agents' phones, installed from your site, with notifications when the Inbox is closed.
+* **WhatsApp, Messenger and Instagram** in the same Inbox.
+* **Departments, office hours and auto-assign**, transfers and private notes.
+* **AI assistant for agents:** suggest a reply, summarize the chat, make it shorter or friendlier, translate both ways.
+* **History, ratings and reports**, visitor notifications and replies by email.
+
+**Also in WPBot Pro:**
+
+* **AI chatbot:** a WooCommerce and Easy Digital Downloads shopping assistant, a conversational form builder, voice, multi-language, model failover and AI budgets with alerts per bot and user role.
 * **SEO & AI Search:** AI visibility tracking, alerts, bulk tools, competitor keywords, review request emails, multiple locations and white-label reports.
 * **AI Writer:** interview mode, bulk writing, campaigns, research from your own data, several voices and A/B tests.
 * **Social:** LinkedIn, X, Pinterest, TikTok, YouTube Shorts, Bluesky and more, plus trends, a social inbox, analytics and approvals.
 * **Site Insight:** funnels, goals, segments and WooCommerce events.
 * **Agencies:** white label and use on many sites.
 
-= Live Chat: your AI chatbot and your team in one conversation =
+= Also included: AI growth tools =
 
-WPBot Pro Live Chat brings a real person into the same chat window as your AI chatbot. The bot answers first, and when it can't help, it offers your team. Visitors never start over: the agent sees the whole bot conversation, with an AI summary at the top, and replies in the same message list.
+Around the chatbot, WPBot includes tools that grow your site, built on the same data. Questions your chatbot hears become articles, SEO fixes and emails. Each tool works on its own and can be switched off if you don't need it.
 
-**Bot first, people when it matters.** Most questions don't need a person. WPBot offers live chat when the bot isn't sure for a second time, when an answer gets a thumbs down, or when a visitor asks for a person and the bot's answer still doesn't help. You can also offer it from a start menu button or a trigger word. Outside office hours, or when nobody is free, the offer becomes "Leave a message", so every visitor still gets a reply.
+= SEO & AI Search: AI SEO analyzer and audit =
 
-**An Inbox built for agents.** Agents work from the Inbox in the WordPress dashboard, which also installs on a phone as an app. They claim chats from the queue or get them automatically by department, transfer a chat with a note, add internal notes and close the chat. Sound and browser notifications make sure nobody waits unseen, and saved replies handle the questions that come up every day. With WPBot Master, you can watch the bot's conversations as they happen and take one over.
+An AI SEO analyzer with a clear to-do list, ordered by what will bring the most visitors, to get found on Google and cited in AI answers from ChatGPT, Gemini and Google AI Overviews.
 
-**Live human chat from WordPress dashboard, Slack, Telegram or Microsoft Teams.** Each Live chat becomes a WordPress inbox, Slack thread, a Telegram topic or a Teams message, and agents' replies appear in the visitor's chat window. Departments and office hours work the same everywhere.
+* **Page audit, technical scan and Topic Map** from day one, with no AI key needed.
+* **One-click AI fixes** for titles, descriptions, alt text, FAQ and introductions, each reviewed by you and easy to undo.
+* **Keyword research:** an unlimited Keyword Vault, Keyword Map and competitor gaps, with free keyword data from Bing Webmaster Tools.
+* **AI search readiness and llms.txt**, Technical and Local SEO, and before-and-after results at 14, 28 and 90 days.
 
-**AI that helps your agents.** The AI assistant suggests a reply from your knowledge base, summarizes long conversations, rewrites a reply to make it shorter or friendlier, and translates both ways, so any agent can help visitors in any language. A good agent answer can go straight into Train, so the bot answers that question itself next time.
+**Integrations:** Google Search Console, Google Analytics, Google Business Profile, Bing Webmaster Tools, Yoast SEO, Rank Math, All in One SEO and WooCommerce.
 
-**Light on your server.** Live chat used to slow sites down. The new Live Chat adds nothing to an ordinary page view: its script loads only when a visitor asks for a person, and a waiting chat checks a tiny static file instead of running PHP.
+= AI Writer and AI Content Generator =
 
-**Ratings and reports.** Visitors rate the chat when it ends. Reports show how many conversations the bot solved on its own, how many it handed to your team, and why.
+Articles, pages, WooCommerce product descriptions and social posts in your voice, from your real facts, including your chatbot's knowledge base.
+
+* **Topic Finder and content calendar.** Ideas from your site searches, Search Console and your store. Questions your chatbot couldn't answer open in AI Writer with one click.
+* **Guided writing:** a brief, an outline you approve, then section by section into native blocks, with FAQ and images.
+* **Quick write:** templates for emails, ads, product copy, social posts and review replies.
+
+= Social Media Marketing: schedule and auto post =
+
+Write posts with AI for each network, schedule them on a calendar and auto post to Facebook Pages, Instagram, Threads, Google Business Profile and Telegram, with tracked links. No account limits in the free version.
+
+= Email and Outreach: AI marketing and email marketing =
+
+Turn chatbot leads and visitors into subscribers and customers, right from WordPress.
+
+* **Lists and tags** for contacts from your chatbot, WPForms, WooCommerce customers, WordPress users and a sign-up form.
+* **Campaigns and journeys** that welcome, follow up and remind, with AI help for subject lines and emails.
+* **Open and click tracking**, and WordPress email that works with any SMTP plugin.
+
+= Site Insight: heatmaps and session recordings =
+
+Session recordings and click and scroll heatmaps, stored on your own server, with rage clicks, dead clicks and JavaScript errors marked on the replay. Form inputs are masked, and Site Insight follows the WP Consent API, Do Not Track and Global Privacy Control.
 
 == Frequently Asked Questions ==
 
 = What is WPBot? =
-WPBot is a free AI chatbot for WordPress and an AI Growth Suite. Alongside the AI chatbot it includes SEO & AI Search, AI Writer, WPBot Social, Email and Outreach (AI marketing and email marketing) and Site Insight (heatmaps and session recordings), all sharing the same data in your WordPress dashboard.
+WPBot is a free AI chatbot and live chat for WordPress. The AI chatbot answers visitors from your website content, and your team takes over with live chat when a person is needed. It also includes growth tools that share the same data: SEO & AI Search, AI Writer, WPBot Social, Email and Outreach (AI marketing and email marketing) and Site Insight (heatmaps and session recordings).
+= Is WPBot a hosted chatbot service? =
+No. WPBot is native to WordPress: it runs inside your site, with no external dashboard or third-party account to sign up for. Conversations, leads and your knowledge base are stored in your own WordPress database. You connect your own AI key, or use Off-grid mode with no AI at all. For a fully self-hosted chatbot, connect your own Ollama server.
 
 = Is the WPBot AI chatbot free? Are there limits? =
-Yes. The AI chatbot and the whole suite are free, with no caps on AI chatbot conversations, articles, keywords, scans or social accounts. AI features use your own AI key, so you pay your AI provider directly for what you use. To protect your AI bill, guests get 60 AI chatbot answers a day by default; you can raise, lower or turn off that limit.
+Yes. The AI chatbot, live chat and the growth tools are free, with no caps on AI chatbot conversations, live chat agents, articles, keywords, scans or social accounts. AI features use your own AI key, so you pay your AI provider directly for what you use. To protect your AI bill, guests get 60 AI chatbot answers a day by default; you can raise, lower or turn off that limit.
 
 = How do I train the AI chatbot on my website content? =
 Turn on the knowledge base in WPBot > AI / Settings. The AI chatbot reads your pages, posts, products and custom post types and keeps them in sync when you edit them. You can also add PDF, CSV and XML files, web pages and database tables to the AI chatbot's knowledge base. Questions the AI chatbot couldn't answer appear under ChatBot > Train, where you can add an answer or write an article.
@@ -180,13 +209,15 @@ For product search, carts and store support, use [WoowBot](https://wordpress.org
 Yes. With AI Actions, the AI chatbot asks for details step by step, with answer buttons, choices and conditions, and replies in full once every question is answered, so it works as a lead generation and lead capture tool. Leads from the AI chatbot join your Email and Outreach lists, and Chat Sessions keeps every conversation.
 
 = Is WPBot a chat bot or a live chat? Can it hand off to a person? =
-WPBot is an AI chat bot: it answers visitors automatically from your content, day and night. In the free version, visitors can leave a message, email you or ask for a call back, and the AI chatbot offers these buttons when it isn't sure. WPBot Pro adds live chat with operators and Slack, so a person can take over from the AI chatbot.
+Both. The AI chatbot answers visitors automatically from your content, day and night, and hands the chat to your team when it isn't sure, when a visitor asks for a person, or always, as you choose. WPBot Free includes live chat with an Inbox in WordPress and no limit on agents; when nobody is online, visitors can leave a message. WPBot Pro adds Slack, Telegram and Microsoft Teams, a phone app, departments and office hours, an AI assistant for agents, and watching bot chats to take one over.
 
+= Can I use WPBot as a live chat only, without AI? =
+Yes. Choose Live chat only in the setup wizard: the chat window opens straight into a live chat with your team, and no AI key is needed. You can also combine live chat with a menu-based chatbot (no AI costs) or with the AI chatbot.
 = Which AI models does the AI chatbot work with? =
 OpenAI (GPT and ChatGPT models), Anthropic Claude, Google Gemini, xAI Grok, Mistral and DeepSeek, many more models through OpenRouter, or your own Ollama server. You choose the AI chatbot's provider and model in WPBot > AI / Settings.
 
 = Does the chatbot work without an AI key? =
-Yes. Simple Text Responses, FAQ, site search and lead capture work without AI, so the chatbot keeps helping visitors before you add a key. The SEO page audit and technical scans, llms.txt, social scheduling, email campaigns, heatmaps and session recordings also work without AI.
+Yes. Live chat, Simple Text Responses, FAQ, site search and lead capture work without AI, so the chatbot keeps helping visitors before you add a key. Off-grid mode answers from your own site with no AI at all. The SEO page audit and technical scans, llms.txt, social scheduling, email campaigns, heatmaps and session recordings also work without AI.
 
 = Can I show the AI chatbot only on some pages? =
 Yes. Show the AI chatbot on all pages or on selected pages only, turn it on or off for the home page, exclude post types, or turn it off on mobile devices. You can also hide the chat button and open the AI chatbot from your own link or button.
@@ -342,6 +373,18 @@ Some parts of the plugin's features and code were inspired by other people's wor
 24. The Chat window menu.
 
 == Changelog ==
+
+= 9.9.6 =
+# Added free live chat: your team answers visitors from the Inbox in WordPress, in the same chat window as the chatbot. When nobody answers, visitors can leave a message.
+# Added four ways to use WPBot, chosen in the Setup wizard: live chat only (no AI key), AI chatbot only, AI chatbot + live chat, or menu-based chatbot + live chat.
+# Added an email to your team and an alert in the WPBot dashboard as soon as a visitor asks for a person.
+# Added the chat speaks the visitor's language, in 30 languages. Your own texts can be translated automatically.
+# Added links in AI answers can be limited to your site and the domains you list.
+# Changed cleaner, wider admin pages.
+# Fixed AI answers cut at the answer length end at a full sentence.
+# Fixed every AI provider respects Max Context Documents (Top K).
+# Fixed Change Language shows every text in the chosen language.
+# Fixed the chat inside a page scrolls and fits on phones.
 
 = 9.9.5 =
 # Added Create a menu item: start menu buttons that play a video or music (YouTube or Media Library), show images, offer a download, send a message, ask the AI, show products, open a form or open a link.

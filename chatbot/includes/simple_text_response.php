@@ -129,8 +129,15 @@ global $wpdb;
 	<div class="wpbot-str-hero">
 		<div class="wpbot-str-hero-copy">
 			<h1><?php esc_html_e( 'Simple Text Responses', 'chatbot' ); ?></h1>
-			<p><?php esc_html_e( 'Create simple text responses and the ChatBot will use an advanced search algorithm to answer user questions. This is a simpler alternative to OpenAI or DialogFlow.', 'chatbot' ); ?></p>
-			<span class="wpbot-str-note"><?php esc_html_e( 'Requires MySQL client version 5.6+', 'chatbot' ); ?></span>
+			<p class="wpbot-str-lead"><?php esc_html_e( 'Create simple text responses to answer user questions. Even if AI is enabled, STRs get priority.', 'chatbot' ); ?></p>
+			<?php
+			// Full-text search needs MySQL 5.6 or later (MariaDB 10 reports 10.x): the note shows only on
+			// an older server (owner, 17 December 2026: "show the requirement only if MySQL version is less").
+			global $wpdb;
+			if ( version_compare( (string) $wpdb->db_version(), '5.6', '<' ) ) :
+				?>
+			<span class="wpbot-str-note"><?php esc_html_e( 'Requires MySQL version 5.6 or later', 'chatbot' ); ?></span>
+			<?php endif; ?>
 		</div>
 		<?php if ( class_exists( 'Qcld_str_pro' ) ) : ?>
 		<div class="wpbot-str-hero-actions">
@@ -140,8 +147,17 @@ global $wpdb;
 		</div>
 		<?php endif; ?>
 	</div>
-	<?php if ( ! class_exists( 'Qcld_str_pro' ) ) { qcld_wpbot_free_pro_lists( 'str', array( 'compact' => true ) ); } ?>
+	<?php
+	// Responses first, Settings on their own tab (owner, 17 December 2026).
+	$str_view = isset( $_GET['view'] ) && 'settings' === sanitize_key( wp_unslash( $_GET['view'] ) ) ? 'settings' : 'responses'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which tab to show.
+	$str_base = admin_url( 'admin.php?page=simple-text-response' );
+	?>
+	<nav class="nav-tab-wrapper wpbot-str-tabs wpb-sw-tabbar" aria-label="<?php esc_attr_e( 'Simple Text Responses', 'chatbot' ); ?>">
+		<a href="<?php echo esc_url( $str_base ); ?>" class="nav-tab wpb-sw-tab<?php echo 'responses' === $str_view ? ' nav-tab-active' : ''; ?>"<?php echo 'responses' === $str_view ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Responses', 'chatbot' ); ?></a>
+		<a href="<?php echo esc_url( add_query_arg( 'view', 'settings', $str_base ) ); ?>" class="nav-tab wpb-sw-tab<?php echo 'settings' === $str_view ? ' nav-tab-active' : ''; ?>"<?php echo 'settings' === $str_view ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Settings', 'chatbot' ); ?></a>
+	</nav>
 
+	<?php if ( 'settings' === $str_view ) : ?>
 	<div class="wpbot-str-card">
 		<div class="wpbot-str-card-head">
 			<div>
@@ -183,7 +199,7 @@ global $wpdb;
 				</div>
 			</div>
 
-			<div class="wpbot-str-extra" hidden>
+			<div class="wpbot-str-extra">
 				<?php
 				$current_user = wp_get_current_user();
 				if ( in_array( 'administrator', $current_user->roles, true ) ) :
@@ -208,7 +224,7 @@ global $wpdb;
 			</div>
 		</form>
 
-		<form class="wpbot-str-reindex wpbot-str-extra" method="post" action="" hidden>
+		<form class="wpbot-str-reindex wpbot-str-extra" method="post" action="">
 			<input name="str_nonce" type="hidden" value="<?php echo esc_attr( sanitize_key( wp_create_nonce( 'str-nonce' ) ) ); ?>" />
 			<div class="wpbot-str-reindex-copy">
 				<strong><?php esc_html_e( 'Re-index responses', 'chatbot' ); ?></strong>
@@ -217,12 +233,9 @@ global $wpdb;
 			<button type="submit" class="wpbot-str-btn" name="qc-re-index" id="re-index" value="1"><?php esc_html_e( 'Re-index', 'chatbot' ); ?></button>
 		</form>
 
-		<button type="button" class="wpbot-str-expand" aria-expanded="false">
-			<span class="wpbot-str-expand-label"><?php esc_html_e( 'Expand for More Options', 'chatbot' ); ?></span>
-			<span class="wpbot-str-expand-icon" aria-hidden="true">+</span>
-		</button>
 	</div>
 
+	<?php else : ?>
 	<div class="wpbot-str-card wpbot-str-list-card">
 		<div class="wpbot-str-list-head">
 			<div>
@@ -238,6 +251,8 @@ global $wpdb;
 			?>
 		</form>
 	</div>
+	<?php if ( ! class_exists( 'Qcld_str_pro' ) ) { qcld_wpbot_free_pro_lists( 'str', array( 'compact' => true ) ); } ?>
+	<?php endif; ?>
 </div>
 </div>
     <?php endif; ?>
@@ -443,6 +458,22 @@ body:has(.wpbot-str-page) .notice.qcbot-str-top-notic {
     color: var(--woobot-muted);
     font-size: 14px;
     line-height: 1.55;
+}
+
+/* The description is one line (owner, 17 December 2026); it wraps only on narrow screens. */
+.wpbot-str-hero p.wpbot-str-lead {
+    max-width: none;
+}
+
+@media (min-width: 1024px) {
+    .wpbot-str-hero p.wpbot-str-lead {
+        white-space: nowrap;
+    }
+}
+
+/* Responses and Settings: the page's own tabs. */
+.wpbot-str-page .wpbot-str-tabs {
+    margin: 0 0 16px;
 }
 
 .wpbot-str-note {
@@ -819,24 +850,3 @@ form.wpbot-str-reindex.wpbot-str-extra {
     }
 }
 	</style>
-<script>
-jQuery(function ($) {
-	$(document).on('click', '.wpbot-str-page .wpbot-str-expand', function () {
-		var $button = $(this);
-		var $card = $button.closest('.wpbot-str-card');
-		var isOpen = $button.attr('aria-expanded') === 'true';
-
-		if (isOpen) {
-			$card.find('.wpbot-str-extra').attr('hidden', 'hidden');
-			$button.attr('aria-expanded', 'false');
-			$button.find('.wpbot-str-expand-label').text('<?php echo esc_js( __( 'Expand for More Options', 'chatbot' ) ); ?>');
-			$button.find('.wpbot-str-expand-icon').text('+');
-		} else {
-			$card.find('.wpbot-str-extra').removeAttr('hidden');
-			$button.attr('aria-expanded', 'true');
-			$button.find('.wpbot-str-expand-label').text('<?php echo esc_js( __( 'Collapse Options', 'chatbot' ) ); ?>');
-			$button.find('.wpbot-str-expand-icon').text('\u2212');
-		}
-	});
-});
-</script>

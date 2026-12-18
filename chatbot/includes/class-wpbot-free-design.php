@@ -30,6 +30,7 @@ final class QCLD_WPBot_Free_Design {
 		add_filter( 'qcld_wpbot_core/design_links', array( __CLASS__, 'links' ) );
 		add_filter( 'qcld_wpbot_core/design_footer_links', array( __CLASS__, 'footer_links' ) );
 		add_filter( 'qcld_wpbot_core/design_logo', array( __CLASS__, 'logo' ) );
+		add_filter( 'qcld_wpbot_core/design_brand_mark', array( __CLASS__, 'brand_mark' ) );
 		add_filter( 'qcld_wpbot_core/design_version', array( __CLASS__, 'version' ) );
 		add_filter( 'qcld_wpbot_core/design_active_tab', array( __CLASS__, 'active_tab' ) );
 		add_action( 'qcld_wpbot_core/design_actions', array( __CLASS__, 'actions' ) );
@@ -164,6 +165,26 @@ final class QCLD_WPBot_Free_Design {
 	 */
 	public static function logo( $url ) {
 		return function_exists( 'qcld_wpbot_brand_logo_url' ) ? qcld_wpbot_brand_logo_url() : $url;
+	}
+
+	/**
+	 * WPBot's mark in the band: the 3D molecule of wpbot.pro, Light and Dark (owner, 17 December 2026:
+	 * "the logo was not replaced by the latest version"). Not for WoowBot or a White Label logo.
+	 *
+	 * @param array $mark Mark.
+	 * @return array
+	 */
+	public static function brand_mark( $mark ) {
+		$custom = function_exists( 'qcld_wpbot_brand_logo_is_custom' ) && qcld_wpbot_brand_logo_is_custom();
+		$brand  = function_exists( 'qcld_wpbot_brand' ) ? qcld_wpbot_brand() : 'wpbot';
+		if ( $custom || 'wpbot' !== $brand || ! defined( 'QCLD_wpCHATBOT_IMG_URL' ) ) {
+			return $mark;
+		}
+		$base = trailingslashit( QCLD_wpCHATBOT_IMG_URL );
+		return array(
+			'light' => $base . 'wpbot-mark.svg',
+			'dark'  => $base . 'wpbot-mark-dark.svg',
+		);
 	}
 
 	/**

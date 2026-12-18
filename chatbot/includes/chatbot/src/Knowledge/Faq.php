@@ -228,10 +228,39 @@ final class Faq {
 		if ( '' === $text ) {
 			return null;
 		}
-		$entries = self::entries( '' !== $language ? $language : \QuantumCloud\Chatbot\Settings\Options::locale() );
+		$wanted  = '' !== $language ? $language : \QuantumCloud\Chatbot\Settings\Options::locale();
+		$entries = self::entries( $wanted );
 		if ( ! $entries ) {
 			$entries = self::entries();
 		}
+		$best = self::best( $entries, $text, $words );
+		$site = \QuantumCloud\Chatbot\Settings\Locale::site_default();
+		if ( null === $best && strtolower( substr( $wanted, 0, 2 ) ) !== strtolower( substr( $site, 0, 2 ) ) ) {
+			// A visitor in another language may still ask in the site's (owner, 16 December 2026).
+			$site_entries = self::entries( $site );
+			if ( $site_entries && $site_entries !== $entries ) {
+				$best = self::best( $site_entries, $text, $words );
+			}
+		}
+		/**
+		 * FAQ entry that answers a visitor's question (null for none).
+		 *
+		 * @param array|null $best     Entry: id, locale, question, answer.
+		 * @param string     $text     Visitor's text.
+		 * @param string     $language Locale or language.
+		 */
+		return apply_filters( 'qcld_wpbot_chat/faq_match', $best, $text, $language );
+	}
+
+	/**
+	 * The entry that answers a text best, or null.
+	 *
+	 * @param array    $entries Entries.
+	 * @param string   $text    Visitor's text.
+	 * @param string[] $words   Its search terms.
+	 * @return array|null
+	 */
+	private static function best( array $entries, $text, array $words ) {
 		$plain = self::plain( $text );
 		$best  = null;
 		$score = 0.0;
@@ -253,14 +282,7 @@ final class Faq {
 				$best  = $entry;
 			}
 		}
-		/**
-		 * FAQ entry that answers a visitor's question (null for none).
-		 *
-		 * @param array|null $best     Entry: id, locale, question, answer.
-		 * @param string     $text     Visitor's text.
-		 * @param string     $language Locale or language.
-		 */
-		return apply_filters( 'qcld_wpbot_chat/faq_match', $best, $text, $language );
+		return $best;
 	}
 
 	/**
@@ -270,6 +292,11 @@ final class Faq {
 	 * @return string
 	 */
 	public static function answer_html( array $entry ) {
+		// The visitor's own language: the owner's entry translated once with AI (owner, 16 December 2026).
+		$locale = \QuantumCloud\Chatbot\Settings\Locale::from_request();
+		if ( '' !== $locale ) {
+			$entry = \QuantumCloud\Chatbot\Settings\Owner_Translator::faq( $entry, $locale );
+		}
 		return '<div class="wpb-faq-answer" role="group" aria-label="' . esc_attr( $entry['question'] ) . '">'
 			. '<p class="wpb-faq-answer__question"><strong>' . esc_html( $entry['question'] ) . '</strong></p>'
 			. '<div class="wpb-faq-answer__text">' . wp_kses_post( wpautop( $entry['answer'] ) ) . '</div>'

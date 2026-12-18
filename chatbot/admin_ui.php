@@ -569,47 +569,54 @@ if ( ! function_exists( 'esc_url' ) ) {
                           <!-- Language Selection Dropdown -->
                           <div class="cxsc-settings-blocks mb-6">
                             <div class="form-group">
+                              <?php
+                              // Nothing chosen yet: the WordPress site language (owner, 17 December 2026).
+                              $qcld_lc_saved  = (string) get_option( 'wp_chatbot_language_center_language' );
+                              $qcld_lc_choice = '' !== $qcld_lc_saved ? $qcld_lc_saved : ( function_exists( 'qcld_wpbot_free_preset_for_site' ) ? qcld_wpbot_free_preset_for_site() : '' );
+                              $qcld_lc_auto   = ( '' === $qcld_lc_saved && '' !== $qcld_lc_choice && 'english' !== $qcld_lc_choice ) ? $qcld_lc_choice : '';
+                              ?>
                               <label for="qcld_language_center_select" class="block text-sm font-medium text-gray-700 mb-2 qc-opt-language-title">
                                 <?php echo esc_html__( 'Select a Language:', 'chatbot'); ?>
                               </label>
-                              <select id="qcld_language_center_select" class="form-select" onchange="qcld_wpbot_languageChange_from_center(this.value)">
+                              <select id="qcld_language_center_select" class="form-select" onchange="qcld_wpbot_languageChange_from_center(this.value)" data-site-language="<?php echo esc_attr( $qcld_lc_auto ); ?>">
                                 <option value=""> <?php echo esc_html__( '-- Choose a language --', 'chatbot'); ?></option>
-                                <option value="arabic" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'arabic' ? 'selected' : '' ?>><?php echo esc_html__( 'Arabic (ar)', 'chatbot'); ?></option>
-                                <option value="bulgarian" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'bulgarian' ? 'selected' : '' ?>><?php echo esc_html__( 'Bulgarian (bg)', 'chatbot'); ?></option>
-                                <option value="chinese" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'chinese' ? 'selected' : '' ?>><?php echo esc_html__( 'Chinese (zh)', 'chatbot'); ?></option>
-                                <option value="chinese_mandarin" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'chinese_mandarin' ? 'selected' : '' ?>><?php echo esc_html__( 'Chinese Mandarin (cmn)', 'chatbot'); ?></option>
-                                <option value="danish" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'danish' ? 'selected' : '' ?>><?php echo esc_html__( 'Danish (da)', 'chatbot'); ?></option>
-                                <option value="dutch" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'dutch' ? 'selected' : '' ?>><?php echo esc_html__( 'Dutch (nl)', 'chatbot'); ?></option>
-                                <option value="english" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'english' ? 'selected' : '' ?>><?php echo esc_html__( 'English (en)', 'chatbot'); ?></option>
-                                <option value="estonian" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'estonian' ? 'selected' : '' ?>><?php echo esc_html__( 'Estonian (et)', 'chatbot'); ?></option>
-                                <option value="filipino" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'filipino' ? 'selected' : '' ?>><?php echo esc_html__( 'Filipino (fil)', 'chatbot'); ?></option>
-                                <option value="french" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'french' ? 'selected' : '' ?>><?php echo esc_html__( 'French (fr)', 'chatbot'); ?></option>
-                                <option value="german" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'german' ? 'selected' : '' ?>><?php echo esc_html__( 'German (de)', 'chatbot'); ?></option>
-                                <option value="greek" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'greek' ? 'selected' : '' ?>><?php echo esc_html__( 'Greek (el)', 'chatbot'); ?></option>
-                                <option value="hebrew" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'hebrew' ? 'selected' : '' ?>><?php echo esc_html__( 'Hebrew (he)', 'chatbot'); ?></option>
-                                <option value="hindi" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'hindi' ? 'selected' : '' ?>><?php echo esc_html__( 'Hindi (hi)', 'chatbot'); ?></option>
-                                <option value='hungarian' <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'hungarian' ? 'selected' : '' ?>><?php echo esc_html__( 'Hungarian (hu)', 'chatbot'); ?></option>
-                                <option value="indonesian" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'indonesian' ? 'selected' : '' ?>><?php echo esc_html__( 'Indonesian (id)', 'chatbot'); ?></option>
-                                <option value="italian" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'italian' ? 'selected' : '' ?>><?php echo esc_html__( 'Italian (it)', 'chatbot'); ?></option>
-                                <option value="japanese" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'japanese' ? 'selected' : '' ?>><?php echo esc_html__( 'Japanese (ja)', 'chatbot'); ?></option>
-                                <option value="korean" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'korean' ? 'selected' : '' ?>><?php echo esc_html__( 'Korean (ko)', 'chatbot'); ?></option>
-                                <option value="lithuanian" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'lithuanian' ? 'selected' : '' ?>><?php echo esc_html__( 'Lithuanian (lt)', 'chatbot'); ?></option>
-                                <option value="malay" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'malay' ? 'selected' : '' ?>><?php echo esc_html__( 'Malay (ms)', 'chatbot'); ?></option>
-                                <option value="norwegian" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'norwegian' ? 'selected' : '' ?>><?php echo esc_html__( 'Norwegian (no)', 'chatbot'); ?></option>
-                                <option value="persian" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'persian' ? 'selected' : '' ?>><?php echo esc_html__( 'Persian (fa)', 'chatbot'); ?></option>
-                                <option value="polish" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'polish' ? 'selected' : '' ?>><?php echo esc_html__( 'Polish (pl)', 'chatbot'); ?></option>
-                                <option value="portuguese" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'portuguese' ? 'selected' : '' ?>><?php echo esc_html__( 'Portuguese (pt)', 'chatbot'); ?></option>
-                                <option value="romanian" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'romanian' ? 'selected' : '' ?>><?php echo esc_html__( 'Romanian (ro)', 'chatbot'); ?></option>
-                                <option value="russian" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'russian' ? 'selected' : '' ?>><?php echo esc_html__( 'Russian (ru)', 'chatbot'); ?></option>
-                                <option value="sinhala" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'sinhala' ? 'selected' : '' ?>><?php echo esc_html__( 'Sinhala (si)', 'chatbot'); ?></option>
-                                <option value="spanish" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'spanish' ? 'selected' : '' ?>><?php echo esc_html__( 'Spanish (es)', 'chatbot'); ?></option>
-                                <option value="swedish" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'swedish' ? 'selected' : '' ?>><?php echo esc_html__( 'Swedish (sv)', 'chatbot'); ?></option>
-                                <option value="thai" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'thai' ? 'selected' : '' ?>><?php echo esc_html__( 'Thai (th)', 'chatbot'); ?></option>
-                                <option value="turkish" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'turkish' ? 'selected' : '' ?>><?php echo esc_html__( 'Turkish (tr)', 'chatbot'); ?></option>
-                                <option value="ukrainian" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'ukrainian' ? 'selected' : '' ?>><?php echo esc_html__( 'Ukrainian (uk)', 'chatbot'); ?></option>
-                                <option value="vietnamese" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'vietnamese' ? 'selected' : '' ?>><?php echo esc_html__( 'Vietnamese (vi)', 'chatbot'); ?></option>
-                                <option value="not_mine" <?php echo  (get_option('wp_chatbot_language_center_language') !== "") && get_option('wp_chatbot_language_center_language') === 'not_mine' ? 'selected' : '' ?>><?php echo esc_html__( 'My language is not here', 'chatbot'); ?></option>
+                                <option value="arabic" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'arabic' ? 'selected' : '' ?>><?php echo esc_html__( 'Arabic (ar)', 'chatbot'); ?></option>
+                                <option value="bulgarian" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'bulgarian' ? 'selected' : '' ?>><?php echo esc_html__( 'Bulgarian (bg)', 'chatbot'); ?></option>
+                                <option value="chinese" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'chinese' ? 'selected' : '' ?>><?php echo esc_html__( 'Chinese (zh)', 'chatbot'); ?></option>
+                                <option value="chinese_mandarin" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'chinese_mandarin' ? 'selected' : '' ?>><?php echo esc_html__( 'Chinese Mandarin (cmn)', 'chatbot'); ?></option>
+                                <option value="danish" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'danish' ? 'selected' : '' ?>><?php echo esc_html__( 'Danish (da)', 'chatbot'); ?></option>
+                                <option value="dutch" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'dutch' ? 'selected' : '' ?>><?php echo esc_html__( 'Dutch (nl)', 'chatbot'); ?></option>
+                                <option value="english" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'english' ? 'selected' : '' ?>><?php echo esc_html__( 'English (en)', 'chatbot'); ?></option>
+                                <option value="estonian" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'estonian' ? 'selected' : '' ?>><?php echo esc_html__( 'Estonian (et)', 'chatbot'); ?></option>
+                                <option value="filipino" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'filipino' ? 'selected' : '' ?>><?php echo esc_html__( 'Filipino (fil)', 'chatbot'); ?></option>
+                                <option value="french" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'french' ? 'selected' : '' ?>><?php echo esc_html__( 'French (fr)', 'chatbot'); ?></option>
+                                <option value="german" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'german' ? 'selected' : '' ?>><?php echo esc_html__( 'German (de)', 'chatbot'); ?></option>
+                                <option value="greek" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'greek' ? 'selected' : '' ?>><?php echo esc_html__( 'Greek (el)', 'chatbot'); ?></option>
+                                <option value="hebrew" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'hebrew' ? 'selected' : '' ?>><?php echo esc_html__( 'Hebrew (he)', 'chatbot'); ?></option>
+                                <option value="hindi" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'hindi' ? 'selected' : '' ?>><?php echo esc_html__( 'Hindi (hi)', 'chatbot'); ?></option>
+                                <option value='hungarian' <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'hungarian' ? 'selected' : '' ?>><?php echo esc_html__( 'Hungarian (hu)', 'chatbot'); ?></option>
+                                <option value="indonesian" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'indonesian' ? 'selected' : '' ?>><?php echo esc_html__( 'Indonesian (id)', 'chatbot'); ?></option>
+                                <option value="italian" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'italian' ? 'selected' : '' ?>><?php echo esc_html__( 'Italian (it)', 'chatbot'); ?></option>
+                                <option value="japanese" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'japanese' ? 'selected' : '' ?>><?php echo esc_html__( 'Japanese (ja)', 'chatbot'); ?></option>
+                                <option value="korean" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'korean' ? 'selected' : '' ?>><?php echo esc_html__( 'Korean (ko)', 'chatbot'); ?></option>
+                                <option value="lithuanian" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'lithuanian' ? 'selected' : '' ?>><?php echo esc_html__( 'Lithuanian (lt)', 'chatbot'); ?></option>
+                                <option value="malay" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'malay' ? 'selected' : '' ?>><?php echo esc_html__( 'Malay (ms)', 'chatbot'); ?></option>
+                                <option value="norwegian" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'norwegian' ? 'selected' : '' ?>><?php echo esc_html__( 'Norwegian (no)', 'chatbot'); ?></option>
+                                <option value="persian" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'persian' ? 'selected' : '' ?>><?php echo esc_html__( 'Persian (fa)', 'chatbot'); ?></option>
+                                <option value="polish" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'polish' ? 'selected' : '' ?>><?php echo esc_html__( 'Polish (pl)', 'chatbot'); ?></option>
+                                <option value="portuguese" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'portuguese' ? 'selected' : '' ?>><?php echo esc_html__( 'Portuguese (pt)', 'chatbot'); ?></option>
+                                <option value="romanian" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'romanian' ? 'selected' : '' ?>><?php echo esc_html__( 'Romanian (ro)', 'chatbot'); ?></option>
+                                <option value="russian" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'russian' ? 'selected' : '' ?>><?php echo esc_html__( 'Russian (ru)', 'chatbot'); ?></option>
+                                <option value="sinhala" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'sinhala' ? 'selected' : '' ?>><?php echo esc_html__( 'Sinhala (si)', 'chatbot'); ?></option>
+                                <option value="spanish" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'spanish' ? 'selected' : '' ?>><?php echo esc_html__( 'Spanish (es)', 'chatbot'); ?></option>
+                                <option value="swedish" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'swedish' ? 'selected' : '' ?>><?php echo esc_html__( 'Swedish (sv)', 'chatbot'); ?></option>
+                                <option value="thai" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'thai' ? 'selected' : '' ?>><?php echo esc_html__( 'Thai (th)', 'chatbot'); ?></option>
+                                <option value="turkish" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'turkish' ? 'selected' : '' ?>><?php echo esc_html__( 'Turkish (tr)', 'chatbot'); ?></option>
+                                <option value="ukrainian" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'ukrainian' ? 'selected' : '' ?>><?php echo esc_html__( 'Ukrainian (uk)', 'chatbot'); ?></option>
+                                <option value="vietnamese" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'vietnamese' ? 'selected' : '' ?>><?php echo esc_html__( 'Vietnamese (vi)', 'chatbot'); ?></option>
+                                <option value="not_mine" <?php echo  ($qcld_lc_choice !== "") && $qcld_lc_choice === 'not_mine' ? 'selected' : '' ?>><?php echo esc_html__( 'My language is not here', 'chatbot'); ?></option>
                               </select>
+                              <p id="qcld-lc-site-note" class="description" hidden><?php esc_html_e( 'Your site\'s language is selected. Texts still in WPBot\'s English were filled in from it; save the settings to keep them.', 'chatbot' ); ?></p>
                               <!-- Results Display Area -->
                               <div id="results-container" class="mt-8 p-4 flex items-center justify-center text-gray-600">
                                 <p id="initial-message">
@@ -1587,7 +1594,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                           ?>
                 <div class="row"> <span class="pull-right"> </span>
                   <div class="col-xs-12">
-                    <button type="button" class="btn btn-danger btn-sm wp-chatbot-remove-support pull-right"> <span class="dashicons dashicons-remove"></span></button>
+                    <button type="button" class="btn btn-danger btn-sm wp-chatbot-remove-support pull-right" aria-label="<?php esc_attr_e( 'Remove this question', 'chatbot' ); ?>" title="<?php esc_attr_e( 'Remove this question', 'chatbot' ); ?>"> <span class="dashicons dashicons-remove"></span></button>
                    
                     <div class="cxsc-settings-blocks cxsc-settings-faq-blocks">
                       <p>
@@ -1625,7 +1632,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                                         ?>
                 <div class="row"> <span class="pull-right"> </span>
                   <div class="col-xs-12">
-                    <button type="button" class="btn btn-danger btn-sm wp-chatbot-remove-support pull-right"> <span class="dashicons dashicons-remove"></span> </button>
+                    <button type="button" class="btn btn-danger btn-sm wp-chatbot-remove-support pull-right" aria-label="<?php esc_attr_e( 'Remove this question', 'chatbot' ); ?>" title="<?php esc_attr_e( 'Remove this question', 'chatbot' ); ?>"> <span class="dashicons dashicons-remove"></span> </button>
                   
 
 
@@ -1664,8 +1671,7 @@ if ( ! function_exists( 'esc_url' ) ) {
                 <div class="col-sm-6 text-right">
                   <button class="btn btn-success btn-sm" type="button"
                                                 id="add-more-support-query">
-               <span class="dashicons dashicons-plus"></span>
-
+               <span class="dashicons dashicons-plus" aria-hidden="true"></span> <?php esc_html_e( 'Add a question', 'chatbot' ); ?>
                   </button>
                 </div>
               </div>

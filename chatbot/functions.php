@@ -1827,6 +1827,8 @@ function qcld_wpbot_migrate_email_sent_text() {
 }
 add_action( 'init', 'qcld_wpbot_migrate_email_sent_text' );
 
+require_once __DIR__ . '/includes/change-language.php';
+
 if ( ! function_exists( 'qcld_change_language_from_center' ) ) {
 	add_action( 'wp_ajax_qcld_change_language_from_center', 'qcld_change_language_from_center' );
 	add_action( 'wp_ajax_nopriv_qcld_change_language_from_center', 'qcld_change_language_from_center' );
@@ -1845,7 +1847,10 @@ if ( ! function_exists( 'qcld_change_language_from_center' ) ) {
    		$json_string = file_get_contents( $json_file_path );
 		   if ( isset( $_POST['language'] ) ) {
 			    $language = sanitize_text_field( wp_unslash( $_POST['language'] ) );
-			    $language_array= json_decode($json_string)->$language;
+			    $all_packs = json_decode( $json_string );
+			    // The list's key for Filipino is "filipino (tagalog)".
+			    $pack_key       = isset( $all_packs->$language ) ? $language : ( 'filipino' === $language ? 'filipino (tagalog)' : $language );
+			    $language_array = isset( $all_packs->$pack_key ) ? $all_packs->$pack_key : null;
 			    // The company or website name is not a translation: keep the owner's, and replace a
 			    // language's placeholder ("Our Website", "Notre Site Web"...) with the site title.
 			    if ( is_object( $language_array ) ) {
@@ -1857,9 +1862,23 @@ if ( ! function_exists( 'qcld_change_language_from_center' ) ) {
 				    }
 				    $saved_host = trim( str_replace( '\\', '', (string) get_option( 'qlcd_wp_chatbot_host' ) ) );
 				    $language_array->qlcd_wp_chatbot_host = in_array( $saved_host, $placeholders, true ) ? qcld_wpbot_default_host_name() : $saved_host;
+				    $pack_keys = array();
+				    foreach ( (array) $all_packs as $pack ) {
+					    $pack_keys = array_merge( $pack_keys, array_keys( (array) $pack ) );
+				    }
+				    $pack_keys      = array_values( array_unique( $pack_keys ) );
+				    $language_array = qcld_wpbot_free_preset_texts( $language, json_decode( wp_json_encode( $language_array ), true ), $pack_keys );
 			    }
-                update_option( 'wp_chatbot_language_center_language', $language );
-			    wp_send_json_success( array( 'message' => true, 'data' => $language_array, 'language' => $language ) );
+			    // "Only defaults": the site's language filled in when the page opens, nothing chosen yet.
+			    // The owner saves it; nothing is stored until then.
+			    $only_defaults = ! empty( $_POST['only_defaults'] );
+			    $english       = null;
+			    if ( $only_defaults ) {
+				    $english = isset( $all_packs->english ) ? qcld_wpbot_free_preset_texts( 'english', json_decode( wp_json_encode( $all_packs->english ), true ), isset( $pack_keys ) ? $pack_keys : array() ) : array();
+			    } else {
+				    update_option( 'wp_chatbot_language_center_language', $language );
+			    }
+			    wp_send_json_success( array( 'message' => true, 'data' => $language_array, 'english' => $english, 'language' => $language ) );
 		    } else {
 			    wp_send_json_error( array( 'message' => 'Language not specified.' ) );
 

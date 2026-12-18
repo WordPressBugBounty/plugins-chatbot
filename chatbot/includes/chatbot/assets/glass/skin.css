@@ -71,6 +71,9 @@ html.qa-theme.qa-glass body.wpbot-design.qcld-glass-screen #wpbody {
 }
 
 html.qa-theme.qa-glass body.wpbot-design #wpbody-content {
+	/* Its own block formatting context, as WordPress's float gave it: otherwise a clearfix inside the
+	   page (.nav-tab-wrapper::after) clears the floated admin menu and the tab bar grows to its height. */
+	display: flow-root;
 	float: none;
 	width: auto;
 	padding-bottom: 0;

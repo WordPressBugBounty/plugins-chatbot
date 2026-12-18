@@ -7,7 +7,9 @@
  * "Leave a message".
  *
  * Modes: bot_first (default; all rules), cant_answer (not sure and thumbs down only), always (no
- * offers in replies: a live chat button in the start menu). The trigger word starts a live chat in
+ * offers in replies: a live chat button in the start menu), live_only (owner, 17 December 2026:
+ * "Live Chat Only – No AI or API key required"; no bot: the chat window opens into a live chat and
+ * the bot never answers, see Live_Only). The trigger word starts a live chat in
  * every mode (the hosts' chat script). A thumbs down that reaches the not-sure count offers a person
  * right away (POST /live/thumbs returns the offer).
  * Rules: not sure again (after N, default 2), a request for a person (deflected once), a thumbs
@@ -33,6 +35,11 @@ final class Escalation {
 	 * Settings option.
 	 */
 	const OPTION = 'qcld_wpbot_chat_live_escalation';
+
+	/**
+	 * How visitors reach a person.
+	 */
+	const MODES = array( 'bot_first', 'cant_answer', 'always', 'live_only' );
 
 	/**
 	 * Words that ask for a person (English; the AI tool request_human covers other languages).
@@ -69,7 +76,7 @@ final class Escalation {
 			),
 			is_array( $saved ) ? $saved : array()
 		);
-		$s['mode']           = in_array( $s['mode'], array( 'bot_first', 'cant_answer', 'always' ), true ) ? $s['mode'] : 'bot_first';
+		$s['mode']           = in_array( $s['mode'], self::MODES, true ) ? $s['mode'] : 'bot_first';
 		$s['not_sure_after'] = max( 1, min( 5, (int) $s['not_sure_after'] ) );
 		$s['min_turns']      = max( 0, min( 10, (int) $s['min_turns'] ) );
 		$s['topics']         = array_values( array_filter( array_map( 'trim', (array) $s['topics'] ) ) );
@@ -104,6 +111,9 @@ final class Escalation {
 	 */
 	public static function describe() {
 		$s = self::settings();
+		if ( 'live_only' === $s['mode'] ) {
+			return __( 'Live chat only: the chat window opens into a live chat with your team. The bot never answers, and no AI or API key is used.', 'chatbot' );
+		}
 		if ( 'always' === $s['mode'] ) {
 			return __( 'Always available: visitors can start a live chat from the start menu at any time. They may skip the bot.', 'chatbot' );
 		}
@@ -154,7 +164,7 @@ final class Escalation {
 	 */
 	public static function record( $session, $text, $not_sure ) {
 		$s = self::settings();
-		if ( '' === (string) $session || 'always' === $s['mode'] || ! Live::enabled() ) {
+		if ( '' === (string) $session || in_array( $s['mode'], array( 'always', 'live_only' ), true ) || ! Live::enabled() ) {
 			return '';
 		}
 		$c = self::counts( $session );
@@ -246,7 +256,7 @@ final class Escalation {
 	 */
 	public static function thumbs_down( $session ) {
 		$s = self::settings();
-		if ( '' === (string) $session || empty( $s['thumbs_down'] ) || 'always' === $s['mode'] || ! Live::enabled() ) {
+		if ( '' === (string) $session || empty( $s['thumbs_down'] ) || in_array( $s['mode'], array( 'always', 'live_only' ), true ) || ! Live::enabled() ) {
 			return '';
 		}
 		$c = self::counts( $session );
@@ -289,16 +299,26 @@ final class Escalation {
 	 */
 	public static function offer_html( $reason, $department = '' ) {
 		if ( ! Routing::available( $department ) ) {
-			// "Leave a message" is the Send us Email flow: not offered when the owner switched it off
-			// (lead capture plan, bug 10).
-			$leave = \QuantumCloud\Chatbot\Settings\Options::on( 'disable_wp_chatbot_feedback' ) ? '' : '<span class="qcld-chatbot-suggest-email">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'leave_message' ) ) . '</span>';
-			// And "Leave a voice message" when voice messages are on (owner, 4 December 2026).
-			$leave .= \QuantumCloud\Chatbot\Voice\Message_Assets::leave_html();
-			return '<div class="qcld-wpbot-live-offer qcld-wpbot-live-offline"><p class="qcld-wpbot-live-offer-title">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_away' ) ) . '</p>' . $leave . '</div>';
+			return self::away_html();
 		}
 		return '<div class="qcld-wpbot-live-offer"><p class="qcld-wpbot-live-offer-title">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_offer' ) ) . '</p>'
 			. '<span class="qcld-chatbot-live" data-live="start" data-reason="' . esc_attr( $reason ) . '">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_offer_yes' ) ) . '</span>'
 			. '<span class="qcld-chatbot-live" data-live="no">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_offer_no' ) ) . '</span></div>';
+	}
+
+	/**
+	 * "Our team is away right now" with "Leave a message" (and "Leave a voice message"), whoever is
+	 * online: what a visitor gets when nobody can answer, or nobody answered in time.
+	 *
+	 * @return string
+	 */
+	public static function away_html() {
+		// "Leave a message" is the Send us Email flow: not offered when the owner switched it off
+		// (lead capture plan, bug 10).
+		$leave = \QuantumCloud\Chatbot\Settings\Options::on( 'disable_wp_chatbot_feedback' ) ? '' : '<span class="qcld-chatbot-suggest-email">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'leave_message' ) ) . '</span>';
+		// And "Leave a voice message" when voice messages are on (owner, 4 December 2026).
+		$leave .= \QuantumCloud\Chatbot\Voice\Message_Assets::leave_html();
+		return '<div class="qcld-wpbot-live-offer qcld-wpbot-live-offline"><p class="qcld-wpbot-live-offer-title">' . esc_html( \QuantumCloud\Chatbot\Settings\Ui_Texts::get( 'live_away' ) ) . '</p>' . $leave . '</div>';
 	}
 
 	/**
@@ -332,6 +352,15 @@ final class Escalation {
 		}
 		$reason = self::record( $session, $text, ! empty( $reply->data['not_sure'] ) );
 		return '' === $reason ? $extra : $extra . self::offer_html( $reason );
+	}
+
+	/**
+	 * Whether the site runs "Live chat only": live chat on and no bot (owner, 17 December 2026).
+	 *
+	 * @return bool
+	 */
+	public static function live_only() {
+		return Live::enabled() && 'live_only' === self::settings()['mode'];
 	}
 
 	/**

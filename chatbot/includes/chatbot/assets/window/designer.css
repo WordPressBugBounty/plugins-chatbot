@@ -597,3 +597,10 @@ html.qa-still .qcw-designer .qcwd-frame-wrap {
 html.qa-still .qcw-designer .qcwd-loading {
 	background: color-mix(in srgb, var(--qcwd-bg) 70%, transparent);
 }
+
+/* The designer's page is wider than other WPBot pages (owner, 17 December 2026: "this window can be
+   wider than the usual so the preview is not zoomed in"): the band, the tabs and the body widen together
+   (WPBot Core's --wpb-page-max) while the designer shows (designer.js sets the class). */
+body.wpbot-design.qcwd-wide {
+	--wpb-page-max: 2000px;
+}

@@ -193,6 +193,21 @@ final class Lazy_Loader {
 	}
 
 	/**
+	 * The module's own chat window files (they sit outside the host's widget folder and need the
+	 * host's widget script): live chat.
+	 *
+	 * @return string[]
+	 */
+	public static function module_handles() {
+		/**
+		 * Handles of the module's chat window files that load with the widget.
+		 *
+		 * @param string[] $handles Handles.
+		 */
+		return (array) apply_filters( 'qcld_wpbot_chat/lazy_widget_handles', array( \QuantumCloud\Chatbot\Live\Widget::HANDLE ) );
+	}
+
+	/**
 	 * Take the widget's handles out of the queue (scripts and styles).
 	 *
 	 * @return void
@@ -208,7 +223,7 @@ final class Lazy_Loader {
 		) as $kind => $deps ) {
 			foreach ( $deps->queue as $handle ) {
 				$item = isset( $deps->registered[ $handle ] ) ? $deps->registered[ $handle ] : null;
-				if ( $item && is_string( $item->src ) && self::is_widget_asset( $item->src, self::$assets ) ) {
+				if ( $item && is_string( $item->src ) && ( self::is_widget_asset( $item->src, self::$assets ) || in_array( $handle, self::module_handles(), true ) ) ) {
 					self::$deferred[ $kind ][] = $handle;
 				}
 			}

@@ -18,6 +18,7 @@ namespace QuantumCloud\Chatbot\Admin;
 use QuantumCloud\Chatbot\Ai\Ai_Settings;
 use QuantumCloud\Chatbot\Ai\Answer_Scope;
 use QuantumCloud\Chatbot\Ai\Budget;
+use QuantumCloud\Chatbot\Ai\Link_Guard;
 use QuantumCloud\Chatbot\Ai\Prompt_Presets;
 use QuantumCloud\Chatbot\Ai\Provider_Settings;
 use QuantumCloud\Chatbot\Ai\Routing;
@@ -1034,6 +1035,11 @@ JS
 		}
 		echo '</div>';
 
+		// Links in AI answers (support ticket 6557: a made-up online-banking address).
+		echo '<div class="qcwp-card"><h2>' . esc_html__( 'Links in AI answers', 'chatbot' ) . '</h2>';
+		self::toggle( 'link_guard', Link_Guard::enabled(), __( 'Only to your site and these domains', 'chatbot' ), __( 'The AI can make up web addresses. With this on, a link or web address to any other domain is removed from AI answers before visitors see them (the link text stays). Your own site, its subdomains and addresses written in your knowledge base are always allowed. Each removal is listed in Train > Changes.', 'chatbot' ) );
+		echo '<label class="qcwp-label" for="qcwp-link-domains">' . esc_html__( 'Other allowed domains', 'chatbot' ) . '</label><textarea class="qcwp-textarea" rows="3" id="qcwp-link-domains" name="link_domains" placeholder="' . esc_attr__( 'login.yourbank.com', 'chatbot' ) . '">' . esc_textarea( implode( "\n", Link_Guard::domains() ) ) . '</textarea><p class="qcwp-help">' . esc_html( sprintf( /* translators: %d: most domains. */ __( 'One per line, up to %d. Their subdomains are allowed too.', 'chatbot' ), Link_Guard::MAX_DOMAINS ) ) . '</p></div>';
+
 		echo '<div class="qcwp-card"><h2>' . esc_html__( 'Knowledge and context', 'chatbot' ) . '</h2>';
 		self::toggle( 'knowledge_base', $set['knowledge_base'], __( 'Use the Knowledge Base', 'chatbot' ), __( 'Answers use your site content and documents first. Choose the sources on the Knowledge Base page.', 'chatbot' ) );
 		self::toggle( 'citations', Knowledge_Step::citations_enabled(), __( 'Show source links under answers', 'chatbot' ), __( 'The pages an answer came from are listed under it.', 'chatbot' ) );
@@ -1042,7 +1048,7 @@ JS
 
 		echo '<div class="qcwp-card"><h2>' . esc_html__( 'Reply style', 'chatbot' ) . '</h2><div class="qcwp-two">';
 		echo '<div><label class="qcwp-label" for="qcwp-temperature">' . esc_html__( 'Creativity (temperature)', 'chatbot' ) . '</label><input type="number" min="0" max="2" step="0.1" class="qcwp-input" style="width:120px" id="qcwp-temperature" name="temperature" value="' . esc_attr( null === $set['temperature'] ? '' : (string) $set['temperature'] ) . '" placeholder="' . esc_attr__( 'Default', 'chatbot' ) . '"><p class="qcwp-help">' . esc_html__( '0 = precise, 1 = creative. Empty = the provider\'s default.', 'chatbot' ) . '</p></div>';
-		echo '<div><label class="qcwp-label" for="qcwp-max">' . esc_html__( 'Longest answer (tokens)', 'chatbot' ) . '</label><input type="number" min="1" max="32000" class="qcwp-input" style="width:140px" id="qcwp-max" name="max_tokens" value="' . esc_attr( null === $set['max_tokens'] ? '' : (string) $set['max_tokens'] ) . '" placeholder="' . esc_attr__( 'Default', 'chatbot' ) . '"><p class="qcwp-help">' . esc_html__( 'A token is about 3/4 of a word. Empty = the provider\'s default.', 'chatbot' ) . '</p></div></div>';
+		echo '<div><label class="qcwp-label" for="qcwp-max">' . esc_html__( 'Longest answer (tokens)', 'chatbot' ) . '</label><input type="number" min="1" max="32000" class="qcwp-input" style="width:140px" id="qcwp-max" name="max_tokens" value="' . esc_attr( null === $set['max_tokens'] ? '' : (string) $set['max_tokens'] ) . '" placeholder="' . esc_attr__( 'Default', 'chatbot' ) . '"><p class="qcwp-help">' . esc_html__( 'A token is about 3/4 of a word. Empty = the provider\'s default.', 'chatbot' ) . '</p>' . ( \QuantumCloud\Chatbot\Ai\Cut_Reply::low( $set['max_tokens'] ) ? '<p class="wpb-strip qcwp-max-low">' . esc_html( sprintf( /* translators: %d: tokens */ __( 'Below %d tokens, answers often stop mid-sentence. The chat then ends them at the last full sentence. Leave it empty, or use 800 or more.', 'chatbot' ), \QuantumCloud\Chatbot\Ai\Cut_Reply::LOW ) ) . '</p>' : '' ) . '</div></div>';
 		self::toggle( 'stream', $set['stream'], __( 'Stream replies', 'chatbot' ), __( 'Words appear as the AI writes them.', 'chatbot' ) );
 		echo '</div>';
 
@@ -1343,6 +1349,12 @@ JS
 		}
 		update_option( 'qcld_wpbot_ai_error_text', mb_substr( sanitize_text_field( isset( $post['error_text'] ) ? (string) $post['error_text'] : '' ), 0, 500 ), false );
 		update_option( Knowledge_Step::CITATIONS_OPTION, empty( $post['citations'] ) ? '0' : '1', false );
+		if ( isset( $post['link_guard'] ) ) {
+			update_option( Link_Guard::ON_OPTION, empty( $post['link_guard'] ) ? '0' : '1', false );
+		}
+		if ( isset( $post['link_domains'] ) ) {
+			Link_Guard::save_domains( sanitize_textarea_field( (string) $post['link_domains'] ) );
+		}
 		if ( ! empty( $post['handoff_sent'] ) ) {
 			$labels = array_keys( Safe_Answer::menu_items() );
 			$chosen = isset( $post['handoff'] ) ? array_values( array_intersect( array_map( 'sanitize_text_field', (array) $post['handoff'] ), $labels ) ) : array();

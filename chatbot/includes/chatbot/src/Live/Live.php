@@ -1,8 +1,8 @@
 <?php
 /**
- * Live chat engine (live chat rebuild LC1). Off unless a host or WPBot Pro switches it on with
- * `qcld_wpbot_chat/live_chat_enabled` (owner, 19 November 2026: the rebuild is Pro; the engine is
- * kept here so Slack can come to Free later).
+ * Live chat engine (live chat rebuild LC1), with its switch, Inbox and settings (owner, 22 November
+ * 2026: live chat in WPBot Free). Off until an administrator switches it on (Settings); WPBot Pro
+ * switches it on by itself and adds its features through hooks.
  *
  * Performance budget (plan 3.3): nothing runs on an ordinary page view; the tables are created on
  * an admin page only when live chat is on; the visitor polls a static file.
@@ -29,9 +29,17 @@ final class Live {
 		add_action( 'admin_init', array( __CLASS__, 'install' ) );
 		add_action( Channels::HOOK, array( Channels::class, 'dispatch' ) );
 		Escalation::init();
+		Live_Only::init();
 		Person_Request::init();
+		Person_Alerts::init();
 		Assistant::init();
 		Push::init();
+		// The switch, the agent role and the Live Chat page (live chat in WPBot Free, 22 November 2026).
+		Settings::init();
+		if ( is_admin() ) {
+			Admin::init();
+			Inbox::init();
+		}
 	}
 
 	/**

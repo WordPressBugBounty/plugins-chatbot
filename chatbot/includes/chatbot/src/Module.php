@@ -92,6 +92,8 @@ final class Module {
 		Settings\String_Migration::init();
 		// Saving one language never deletes the others (settings screens post only theirs).
 		Settings\Language_Guard::init();
+		Settings\Language_Pack::init();
+		Settings\Owner_Translator::init();
 		add_action( 'init', array( Sessions\Schema::class, 'maybe_install' ), 5 );
 		// Visitor identity (C-1) and chat events (C-5), shared with the store and live chat.
 		Visitor\Visitor::init();
@@ -117,6 +119,7 @@ final class Module {
 		// The owner's own reply when the bot is not sure (a Language Center text).
 		Ai\Safe_Answer::init();
 		Ai\Strict_Rules::init();
+		Ai\Link_Guard::init();
 		// The old keyword-search "related pages" links: replaced by knowledge base source links.
 		Ai\Related_Pages::init();
 		Ai\Budget::init();
@@ -188,6 +191,7 @@ final class Module {
 			Diagnostics\Error_Alert::init();
 			Admin\Train_Page::init();
 			Admin\Leads_Page::init();
+			Admin\Visitor_Languages_Page::init();
 			Admin\Features_Page::init();
 			Admin\Suite_Features::init();
 			Admin\Connected_Sites_Teaser::init();

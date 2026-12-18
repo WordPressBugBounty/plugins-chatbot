@@ -1,0 +1,751 @@
+/* Live chat Inbox (LC3). Works from phone width up. */
+.qcld-inbox {
+	display: grid;
+	grid-template-columns: 300px 1fr;
+	gap: 16px;
+	min-height: 70vh;
+}
+
+.qcld-inbox-list,
+.qcld-inbox-chat {
+	background: var(--wpb-bg, #fff);
+	border: 1px solid var(--wpb-line, #ebebe8);
+	border-radius: 12px;
+	overflow: hidden;
+}
+
+.qcld-inbox-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 10px;
+	border-bottom: 1px solid var(--wpb-line, #ebebe8);
+}
+
+.qcld-inbox-filters {
+	display: flex;
+	flex: 1 1 100%;
+	flex-wrap: nowrap;
+	gap: 4px;
+	min-width: 0;
+	overflow-x: auto;
+}
+
+/* The tabs carry their counts, so they stay compact and on one row in the narrow list (owner,
+   17 December 2026: "broken buttons"). Still Water leaves this row alone (data-wpb-sw-skip). */
+.qcld-inbox-filter {
+	flex: 0 0 auto;
+	white-space: nowrap;
+	color: var(--wpb-text, #161616);
+	font-size: 13px;
+	line-height: 20px;
+	padding: 3px 10px;
+	border: 1px solid var(--wpb-line-strong, #d9d9d4);
+	border-radius: 14px;
+	background: var(--wpb-bg, #fff);
+	cursor: pointer;
+}
+
+.qcld-inbox-filter[aria-selected="true"],
+.qcld-inbox-filter.is-selected {
+	background: var(--wpb-accent, #15803d);
+	border-color: var(--wpb-accent, #15803d);
+	color: var(--wpb-on-accent, #fff);
+}
+
+.qcld-inbox-count:empty {
+	display: none;
+}
+
+.qcld-inbox-count {
+	font-variant-numeric: tabular-nums;
+	opacity: 0.8;
+}
+
+/* A count reads in its tab's own colour (the GRID coloured it apart, so it vanished on the selected tab). */
+.qcld-inbox-filter .qcld-inbox-count,
+.qcld-inbox-channel .qcld-inbox-count {
+	color: inherit !important;
+}
+
+.qcld-inbox-items {
+	margin: 0;
+	max-height: 70vh;
+	overflow-y: auto;
+}
+
+.qcld-inbox-item {
+	margin: 0;
+	border-bottom: 1px solid var(--wpb-line, #ebebe8);
+}
+
+.qcld-inbox-item-btn {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	width: 100%;
+	padding: 10px 12px;
+	border: 0;
+	background: none;
+	text-align: left;
+	cursor: pointer;
+}
+
+.qcld-inbox-item.is-open .qcld-inbox-item-btn,
+.qcld-inbox-item-btn:hover,
+.qcld-inbox-item-btn:focus-visible {
+	background: var(--wpb-accent-soft, #e9f6ee);
+}
+
+.qcld-inbox-item.is-queued {
+	box-shadow: inset 3px 0 0 var(--wpb-err, #d4483b);
+}
+
+.qcld-inbox-item.is-unread .qcld-inbox-item-name {
+	font-weight: 700;
+}
+
+.qcld-inbox-item-status,
+.qcld-inbox-item-page {
+	font-size: 12px;
+	color: var(--wpb-muted, #6d6d68);
+}
+
+.qcld-inbox-item-typing {
+	font-size: 12px;
+	font-style: italic;
+	color: var(--wpb-accent, #15803d);
+}
+
+.qcld-inbox-empty,
+.qcld-inbox-pick {
+	padding: 16px;
+	color: var(--wpb-muted, #6d6d68);
+}
+
+.qcld-inbox-chat {
+	display: flex;
+	flex-direction: column;
+}
+
+.qcld-inbox-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 12px 14px;
+	border-bottom: 1px solid var(--wpb-line, #ebebe8);
+}
+
+.qcld-inbox-meta {
+	font-size: 12px;
+	color: var(--wpb-muted, #6d6d68);
+}
+
+.qcld-inbox-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+
+.qcld-inbox-log {
+	flex: 1;
+	min-height: 300px;
+	max-height: 55vh;
+	overflow-y: auto;
+	padding: 12px 14px;
+	background: var(--wpb-soft, #f6f6f4);
+}
+
+.qcld-inbox-line {
+	max-width: 75%;
+	margin: 0 0 10px;
+	padding: 8px 12px;
+	border-radius: 12px;
+	background: var(--wpb-bg, #fff);
+	border: 1px solid var(--wpb-line, #ebebe8);
+}
+
+.qcld-inbox-line.is-agent {
+	margin-left: auto;
+	background: var(--wpb-accent, #15803d);
+	border-color: var(--wpb-accent, #15803d);
+	color: var(--wpb-on-accent, #fff);
+}
+
+.qcld-inbox-line.is-note {
+	margin-left: auto;
+	background: var(--wpb-warn-bg, #fdf6e7);
+	border-color: var(--wpb-warn-text, #7a4a06);
+}
+
+.qcld-inbox-line.is-history {
+	opacity: 0.7;
+}
+
+.qcld-inbox-line-meta {
+	margin-bottom: 2px;
+	font-size: 11px;
+	opacity: 0.8;
+}
+
+.qcld-inbox-line-text {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.qcld-inbox-divider {
+	margin: 8px 0;
+	font-size: 12px;
+	text-align: center;
+	color: var(--wpb-muted, #6d6d68);
+}
+
+.qcld-inbox-typing {
+	padding: 4px 14px;
+	font-size: 12px;
+	font-style: italic;
+	color: var(--wpb-accent, #15803d);
+}
+
+.qcld-inbox-compose {
+	padding: 10px 14px;
+	border-top: 1px solid var(--wpb-line, #ebebe8);
+}
+
+.qcld-inbox-compose textarea {
+	width: 100%;
+	resize: vertical;
+}
+
+.qcld-inbox-compose.is-note textarea {
+	background: var(--wpb-warn-bg, #fdf6e7);
+}
+
+.qcld-inbox-compose-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-top: 6px;
+}
+
+@media (max-width: 782px) {
+	.qcld-inbox {
+		grid-template-columns: 1fr;
+	}
+
+	.qcld-inbox-items {
+		max-height: 30vh;
+	}
+
+	.qcld-inbox-line {
+		max-width: 90%;
+	}
+}
+
+/* LC6: AI assistant, flags, flash. */
+.qcld-inbox-ai {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+	margin-bottom: 6px;
+	font-size: 12px;
+}
+
+.qcld-inbox-ai-status {
+	color: var(--wpb-muted, #6d6d68);
+}
+
+.qcld-inbox-flag {
+	align-self: flex-start;
+	padding: 0 6px;
+	border-radius: 8px;
+	font-size: 11px;
+	background: var(--wpb-err-bg, #fdeceb);
+	color: var(--wpb-err-text, #9f2a20);
+}
+
+.qcld-inbox-flag.is-unhappy {
+	background: var(--wpb-warn-bg, #fdf6e7);
+	color: var(--wpb-warn-text, #7a4a06);
+}
+
+.qcld-inbox-line.is-bot {
+	opacity: 0.85;
+	border-style: dashed;
+}
+
+/* Buttons the bot showed (start menu, a button row): a quiet line, not a bubble. */
+.qcld-inbox-line.is-menu {
+	padding: 2px 0;
+	border: 0;
+	background: transparent;
+	color: var(--wpb-muted, #6d6d68);
+	font-size: 13px;
+}
+
+.qcld-inbox-flash {
+	position: fixed;
+	right: 24px;
+	bottom: 24px;
+	z-index: 9999;
+	padding: 10px 14px;
+	border-radius: 8px;
+	background: #1d2327;
+	color: var(--wpb-on-accent, #fff);
+}
+
+.qcld-live-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.qcld-live-tile-value {
+	font-size: 24px;
+	font-weight: 600;
+}
+
+.qcld-live-tile-label {
+	color: var(--wpb-muted, #6d6d68);
+}
+.qcld-inbox-search-row{padding:8px 10px;list-style:none;border-bottom:1px solid var(--wpb-line,#eee)}.qcld-inbox-search-row[hidden]{display:none}.qcld-inbox-search{width:100%}
+
+/* LC9: sound, Back button, phones and the phone app. */
+.qcld-inbox-mute { background: none; border: 0; cursor: pointer; font-size: 16px; padding: 2px 6px; }
+.qcld-inbox-back { display: none; margin-bottom: 6px; }
+.qcld-inbox-applink { display: inline-block; margin-left: 8px; font-size: 12px; }
+@media (max-width: 782px) {
+	.qcld-inbox { display: block; height: auto; min-height: 70vh; }
+	.qcld-inbox-list { width: auto; max-width: none; border-right: 0; }
+	.qcld-inbox-chat { display: none; }
+	.qcld-inbox.is-chat-open .qcld-inbox-list { display: none; }
+	.qcld-inbox.is-chat-open .qcld-inbox-chat { display: flex; min-height: 80vh; }
+	.qcld-inbox-back { display: inline-block; }
+	.qcld-inbox-compose textarea { font-size: 16px; } /* No zoom on focus (iOS). */
+}
+/* The phone app: the Inbox fills the screen. */
+body.qcld-live-app { margin: 0; background: #f6f7f7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.qcld-live-app-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); background: var(--wpb-accent, #15803d); color: var(--wpb-on-accent, #fff); }
+.qcld-live-app-bar h1 { font-size: 17px; margin: 0; color: var(--wpb-on-accent, #fff); }
+.qcld-live-app-bar a { color: var(--wpb-on-accent, #fff); font-size: 13px; }
+.qcld-live-app .qcld-inbox { margin: 0; min-height: calc(100vh - 48px); border-radius: 0; }
+.qcld-live-app-tip { margin: 10px 14px; padding: 10px 12px; background: #fff8e5; border: 1px solid #f0c36d; border-radius: 8px; font-size: 13px; }
+
+/* Channel filter with Connect links (owner, 29 November 2026). */
+.qcld-inbox-channels {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 8px 10px;
+	border-bottom: 1px solid var(--wpb-line, #eee);
+}
+
+.qcld-inbox-channels[hidden] {
+	display: none;
+}
+
+.qcld-inbox-channel {
+	padding: 2px 10px;
+	border: 0;
+	border-radius: 14px;
+	background: var(--wpb-soft-2, #efefec);
+	color: var(--wpb-text, #1d2327);
+	font-size: 12px;
+	line-height: 20px;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.qcld-inbox-channel.is-selected {
+	background: var(--wpb-accent-soft, #e9f6ee);
+	color: var(--wpb-accent-text, #137a3a);
+	font-weight: 600;
+}
+
+.qcld-inbox-channel .qcld-inbox-count {
+	color: var(--wpb-muted, #6d6d68);
+}
+
+.qcld-inbox-connect-line {
+	flex-basis: 100%;
+	margin: 2px 0 0;
+	color: var(--wpb-muted, #6d6d68);
+	font-size: 12px;
+}
+
+.qcld-inbox-connect-line a {
+	color: var(--wpb-accent-text, #137a3a);
+}
+
+/* Lead badges (rule 8): what the chat knows about the visitor's email. */
+.qcld-inbox-who .qcld-lead-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; line-height: 18px; background: var(--wpb-soft, #f2f2ef); color: var(--wpb-muted, #6d6d68); }
+.qcld-inbox-who .qcld-lead-badge.is-valid, .qcld-inbox-who .qcld-lead-badge.is-verified { background: var(--wpb-ok-bg, #e7f6ec); color: var(--wpb-ok-text, #166534); }
+.qcld-inbox-who .qcld-lead-badge.is-risky { background: var(--wpb-err-bg, #fdf0e6); color: var(--wpb-err-text, #9a3412); }
+
+/* ==================================================================
+ * The list, drawn by the Inbox in every admin theme (owner, 17 December 2026: "make the Live chat
+ * Inbox page better"). The toolbar, the channel chips and the rows opt out of the admin theme's
+ * own reshaping and recolouring (data-wpb-sw-skip, data-qa-skip) and take the --wpb-* tokens, so
+ * they read the same in Classic, Still Water and the GRID, Light and Dark.
+ * ================================================================== */
+/* A list wide enough for the tabs on one row (phones keep one column). */
+@media (min-width: 783px) {
+	.qcld-inbox {
+		grid-template-columns: 330px minmax(0, 1fr);
+	}
+}
+.qcld-inbox .qcld-inbox-list {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.qcld-inbox .qcld-inbox-toolbar {
+	gap: 10px;
+	padding: 12px;
+}
+/* Status: a small select with its own colour dot. */
+.qcld-inbox .qcld-inbox-status select {
+	min-height: 32px;
+	padding: 0 28px 0 12px;
+	border: 1px solid var(--wpb-line-strong, #d9d9d4);
+	border-radius: 999px;
+	background-color: var(--wpb-bg, #fff);
+	color: var(--wpb-text, #161616);
+	font-size: 13px;
+}
+/* Tabs: one segmented bar that always fits; each tab its count as a small badge. */
+.qcld-inbox .qcld-inbox-toolbar .qcld-inbox-filters {
+	order: 3;
+	display: flex;
+	flex: 1 1 100%;
+	flex-wrap: wrap;
+	gap: 2px;
+	padding: 3px;
+	overflow: visible;
+	border-radius: 16px;
+	background: var(--wpb-soft, #f2f2ef);
+	box-shadow: inset 0 0 0 1px var(--wpb-line, #ebebe8);
+}
+.qcld-inbox .qcld-inbox-filter {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	padding: 4px 6px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--wpb-text-soft, #4b4b47);
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 18px;
+	white-space: nowrap;
+	box-shadow: none;
+}
+.qcld-inbox .qcld-inbox-filter:hover {
+	color: var(--wpb-text, #161616);
+	background: color-mix(in srgb, var(--wpb-bg, #fff) 60%, transparent);
+}
+.qcld-inbox .qcld-inbox-filter[aria-selected="true"],
+.qcld-inbox .qcld-inbox-filter.is-selected {
+	background: var(--wpb-bg, #fff);
+	color: var(--wpb-text, #161616);
+	font-weight: 650;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 0 0 1px var(--wpb-line, #ebebe8);
+}
+/* The GRID has no page colour (--wpb-bg is transparent): its selected tab lights in the accent. */
+.qa-scifi .qcld-inbox .qcld-inbox-filter[aria-selected="true"],
+.qa-scifi .qcld-inbox .qcld-inbox-filter.is-selected {
+	background: var(--wpb-accent-soft, rgba(56, 225, 245, .12));
+	color: var(--wpb-accent, #38e1f5);
+	box-shadow: 0 0 0 1px var(--wpb-accent, #38e1f5);
+}
+.qcld-inbox .qcld-inbox-filter:focus-visible {
+	outline: 2px solid var(--wpb-accent, #15803d);
+	outline-offset: 1px;
+}
+.qcld-inbox .qcld-inbox-filter .qcld-inbox-count {
+	min-width: 16px;
+	padding: 0 4px;
+	border-radius: 999px;
+	background: var(--wpb-soft-2, #e8e8e4);
+	color: var(--wpb-muted, #6d6d68) !important;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 16px;
+	opacity: 1;
+}
+/* Status first, the bell and "Turn on notifications" (and Pro's phone app link) beside it, the tabs under them. */
+.qcld-inbox .qcld-inbox-toolbar > * {
+	order: 2;
+}
+.qcld-inbox .qcld-inbox-status {
+	order: 1;
+}
+.qcld-inbox .qcld-inbox-mute,
+.qcld-inbox .qcld-inbox-notify {
+	order: 2;
+}
+.qcld-inbox .qcld-inbox-notify {
+	font-size: 12.5px;
+}
+.qcld-inbox .qcld-inbox-mute {
+	margin-left: auto;
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border-radius: 50%;
+	font-size: 15px;
+}
+.qcld-inbox .qcld-inbox-mute:hover {
+	background: var(--wpb-soft, #f2f2ef);
+}
+.qcld-inbox .qcld-inbox-mute[hidden],
+.qcld-inbox .qcld-inbox-notify[hidden] {
+	display: none;
+}
+/* Channels: one row of small chips; the note about other channels under them, small. */
+.qcld-inbox .qcld-inbox-channels {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--wpb-line, #ebebe8);
+}
+.qcld-inbox .qcld-inbox-channel {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 10px;
+	border: 1px solid var(--wpb-line-strong, #d9d9d4);
+	border-radius: 999px;
+	background: var(--wpb-bg, #fff);
+	color: var(--wpb-text-soft, #4b4b47);
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 18px;
+	box-shadow: none;
+	cursor: pointer;
+}
+.qcld-inbox .qcld-inbox-channel.is-selected {
+	border-color: var(--wpb-accent, #15803d);
+	background: var(--wpb-accent-soft, #e9f6ee);
+	color: var(--wpb-accent-text, #137a3a);
+}
+.qcld-inbox .qcld-inbox-connect-line {
+	flex: 1 1 100%;
+	margin: 2px 0 0;
+	color: var(--wpb-muted, #6d6d68);
+	font-size: 11.5px;
+	line-height: 1.45;
+}
+/* Rows: the visitor's initial, the name and time, the status chip with the channel, the page. */
+.qcld-inbox .qcld-inbox-items {
+	flex: 1 1 auto;
+	max-height: none;
+	min-height: 0;
+	padding: 6px;
+	list-style: none;
+}
+.qcld-inbox .qcld-inbox-item {
+	margin: 0 0 2px;
+	border: 0;
+	border-radius: 12px;
+	box-shadow: none;
+}
+.qcld-inbox .qcld-inbox-item-btn {
+	position: relative;
+	display: grid;
+	grid-template-columns: 36px minmax(0, 1fr);
+	align-items: start;
+	gap: 10px;
+	width: 100%;
+	padding: 10px 10px 10px 12px;
+	border: 0;
+	border-radius: 12px;
+	background: transparent;
+	color: var(--wpb-text, #161616);
+	text-align: left;
+	font: inherit;
+	box-shadow: none;
+	cursor: pointer;
+}
+/* is-open is also the status of an open chat, so only is-current marks the chat shown on the right. */
+.qcld-inbox .qcld-inbox-item.is-open .qcld-inbox-item-btn {
+	background: transparent;
+	box-shadow: none;
+}
+.qcld-inbox .qcld-inbox-item .qcld-inbox-item-btn:hover {
+	background: var(--wpb-soft, #f2f2ef);
+}
+.qcld-inbox .qcld-inbox-item.is-current .qcld-inbox-item-btn {
+	background: var(--wpb-accent-soft, #e9f6ee);
+}
+/* A straight bar on the row's left edge: the chat on the right (accent) or a waiting chat (amber). */
+.qcld-inbox .qcld-inbox-item.is-current .qcld-inbox-item-btn::before,
+.qcld-inbox .qcld-inbox-item.is-queued .qcld-inbox-item-btn::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 12px;
+	bottom: 12px;
+	width: 3px;
+	border-radius: 3px;
+	background: var(--wpb-accent, #15803d);
+}
+.qcld-inbox .qcld-inbox-item.is-queued:not(.is-current) .qcld-inbox-item-btn::before {
+	background: var(--wpb-warn-text, #b7791f);
+}
+.qcld-inbox .qcld-inbox-item-btn:focus-visible {
+	outline: 2px solid var(--wpb-accent, #15803d);
+	outline-offset: -2px;
+}
+/* Waiting chats: a warm edge, so they stand out without alarm red. */
+.qcld-inbox .qcld-inbox-item.is-queued {
+	box-shadow: none;
+}
+
+.qcld-inbox .qcld-inbox-av {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	background: hsl(var(--qcld-av-h, 210) 55% 88%);
+	color: hsl(var(--qcld-av-h, 210) 45% 28%);
+	font-size: 15px;
+	font-weight: 650;
+	line-height: 1;
+}
+.qcld-inbox .qcld-inbox-item-main {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+.qcld-inbox .qcld-inbox-item-top {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	min-width: 0;
+}
+.qcld-inbox .qcld-inbox-item-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 550;
+	color: var(--wpb-text, #161616);
+}
+.qcld-inbox .qcld-inbox-item.is-unread .qcld-inbox-item-name {
+	font-weight: 750;
+}
+.qcld-inbox .qcld-inbox-item.is-unread .qcld-inbox-item-top::after {
+	content: "";
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--wpb-accent, #15803d);
+	align-self: center;
+}
+.qcld-inbox .qcld-inbox-item-time {
+	flex: none;
+	color: var(--wpb-muted, #6d6d68);
+	font-size: 11.5px;
+	font-variant-numeric: tabular-nums;
+}
+.qcld-inbox .qcld-inbox-item-status {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--wpb-muted, #6d6d68);
+	font-size: 12px;
+}
+.qcld-inbox .qcld-inbox-chip {
+	flex: none;
+	padding: 0 7px;
+	border-radius: 999px;
+	background: var(--wpb-soft-2, #e8e8e4);
+	color: var(--wpb-text-soft, #4b4b47);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 17px;
+}
+.qcld-inbox .qcld-inbox-chip.is-queued {
+	background: var(--wpb-warn-bg, #fdf3dd);
+	color: var(--wpb-warn-text, #8a5a00);
+}
+.qcld-inbox .qcld-inbox-chip.is-open,
+.qcld-inbox .qcld-inbox-chip.is-assigned {
+	background: var(--wpb-ok-bg, #e7f6ec);
+	color: var(--wpb-ok-text, #166534);
+}
+.qcld-inbox .qcld-inbox-item-page {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--wpb-muted, #6d6d68);
+	font-size: 12px;
+}
+.qcld-inbox .qcld-inbox-empty {
+	padding: 20px 12px;
+	color: var(--wpb-muted, #6d6d68);
+	font-size: 13px;
+	line-height: 1.5;
+}
+/* The chat side before a chat is picked: a quiet, centred placeholder. */
+.qcld-inbox .qcld-inbox-pick {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-height: 320px;
+	height: 100%;
+	padding: 24px;
+	text-align: center;
+	color: var(--wpb-muted, #6d6d68);
+}
+.qcld-inbox .qcld-inbox-pick p {
+	margin: 0;
+	font-size: 15px;
+	color: var(--wpb-text-soft, #4b4b47);
+}
+.qcld-inbox .qcld-inbox-pick .qcld-inbox-pick-hint {
+	font-size: 12.5px;
+	color: var(--wpb-muted, #6d6d68);
+}
+.qcld-inbox .qcld-inbox-pick-icon {
+	display: grid;
+	place-items: center;
+	width: 52px;
+	height: 52px;
+	margin-bottom: 8px;
+	border-radius: 50%;
+	background: var(--wpb-accent-soft, #e9f6ee);
+	color: var(--wpb-accent, #15803d);
+}
+.qcld-inbox .qcld-inbox-pick-icon svg {
+	width: 24px;
+	height: 24px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linejoin: round;
+}

@@ -64,6 +64,14 @@ final class Session_Store {
 		if ( self::count( $session_id ) >= self::MAX_MESSAGES ) {
 			return 0;
 		}
+		if ( 'user' === $role && \QuantumCloud\Chatbot\Settings\Visitor_Language::on() ) {
+			// The visitor's language, for Chat Sessions and live chat (owner, 16 December 2026).
+			$language = \QuantumCloud\Chatbot\Settings\Locale::from_request();
+			if ( '' !== $language ) {
+				$extra['payload']             = isset( $extra['payload'] ) && is_array( $extra['payload'] ) ? $extra['payload'] : array();
+				$extra['payload']['language'] = $language;
+			}
+		}
 		$ok = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			Schema::messages_table(),
 			array(
@@ -466,6 +474,22 @@ final class Session_Store {
 	}
 
 	/**
+	 * The visitor's language in a conversation (the last one their messages carried), or ''.
+	 *
+	 * @param array $messages Messages.
+	 * @return string
+	 */
+	public static function language( array $messages ) {
+		$language = '';
+		foreach ( $messages as $message ) {
+			if ( isset( $message['role'], $message['payload']['language'] ) && 'user' === $message['role'] && is_string( $message['payload']['language'] ) ) {
+				$language = \QuantumCloud\Chatbot\Settings\Locale::sanitize( $message['payload']['language'] );
+			}
+		}
+		return $language;
+	}
+
+	/**
 	 * Legacy transcript HTML (entity-encoded, as qc_wpbot_input_validation() stored it).
 	 *
 	 * @param array[] $messages   Messages.
@@ -476,6 +500,10 @@ final class Session_Store {
 		$html = '';
 		if ( '' !== $source_url ) {
 			$html .= '<ul><li class="session_start_url"><span>Source URL: </span><a href="' . esc_url( $source_url ) . '">' . esc_html( $source_url ) . '</a></li></ul>';
+		}
+		$language = self::language( $messages );
+		if ( '' !== $language ) {
+			$html .= '<ul><li class="session_language"><span>' . esc_html__( 'Visitor language:', 'chatbot' ) . ' </span>' . esc_html( \QuantumCloud\Chatbot\Settings\Wp_Locales::english_name( $language ) ) . '</li></ul>';
 		}
 		$html .= '<ul id="wp-chatbot-messages-container" class="wp-chatbot-messages-container">';
 		foreach ( $messages as $message ) {

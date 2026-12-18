@@ -4,7 +4,7 @@
  * Plugin URI: https://www.wpbot.pro/
  * Description: ChatBot is a native WordPress ChatBot plugin to provide live chat support and lead generation
  * Donate link: https://www.wpbot.pro/
- * Version: 9.9.5
+ * Version: 9.9.6
  * @author    QuantumCloud
  * Author: ChatBot for WordPress - WPBot
  * Author URI: https://www.wpbot.pro/
@@ -99,7 +99,7 @@ if ( 'woowbot' === QCLD_WPBOT_BRAND && file_exists( __DIR__ . '/woowbot/woowbot.
 }
 
 if ( ! defined( 'QCLD_wpCHATBOT_VERSION' ) ) {
-    define('QCLD_wpCHATBOT_VERSION', '9.9.5');
+    define('QCLD_wpCHATBOT_VERSION', '9.9.6');
 }
 if ( ! defined( 'QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION' ) ) {
     define('QCLD_wpCHATBOT_REQUIRED_wpCOMMERCE_VERSION', 2.2);
@@ -192,6 +192,8 @@ require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-core.ph
 require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-asset-optimizer.php';
 // Chatbot core module (conversation engine, REST, sessions, launcher); after the early exit above, so it never runs next to WPBot Pro.
 require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-chatbot.php';
+// Live chat in WPBot Free (22 November 2026): the switch-on strip and what WPBot Pro adds.
+require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-live-chat.php';
 // Help Center (synced core module, PHP 7.4+): off until switched on from the Features page.
 if ( file_exists( QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-help-center.php' ) ) {
     require_once QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'includes/class-wpbot-free-help-center.php';
@@ -811,7 +813,7 @@ class qcld_wb_Chatbot_free
 			$is_other = ! $is_ai_settings && ! isset( $tabs[ $active_slug ] );
 			QCLD_WPBot_Free_Design::head(
 				$is_ai_settings ? __( 'AI / Settings', 'chatbot' ) : ( $is_other ? get_admin_page_title() : __( 'ChatBot', 'chatbot' ) ),
-				$is_ai_settings ? __( 'The AI that answers your chatbot and powers every other WPBot feature.', 'chatbot' ) : ( $is_other ? '' : __( 'Answers, conversations and channels of your chatbot.', 'chatbot' ) ),
+				'', // ChatBot and AI / Settings: no description; the chatbot's status line sits beside the title (owner, 17 and 18 December 2026).
 				array(
 					'items'   => $items,
 					'current' => $active_slug,
@@ -1009,7 +1011,7 @@ class qcld_wb_Chatbot_free
             wp_enqueue_style('qcld-wp-chatbot-timepicker-css');
 			wp_register_script('qcld-wp-chatbot-sweetalrt', plugins_url(basename(plugin_dir_path(__FILE__)) . '/js/sweetalrt.js', basename(__FILE__)), array(), true);
 			wp_enqueue_script('qcld-wp-chatbot-sweetalrt');
-            wp_register_script('qcld-wp-chatbot-admin-js', plugins_url(basename(plugin_dir_path(__FILE__)) . '/js/qcld-wp-chatbot-admin.js', basename(__FILE__)), array('jquery', 'jquery-ui-core','jquery-ui-sortable','jquery-ui-droppable','wp-color-picker','qcld-wp-chatbot-timepicker-js'), QCLD_wpCHATBOT_VERSION, true);
+            wp_register_script('qcld-wp-chatbot-admin-js', plugins_url(basename(plugin_dir_path(__FILE__)) . '/js/qcld-wp-chatbot-admin.js', basename(__FILE__)), array('jquery', 'jquery-ui-core','jquery-ui-sortable','jquery-ui-droppable','wp-color-picker','qcld-wp-chatbot-timepicker-js'), QCLD_wpCHATBOT_VERSION . '.' . (int) @filemtime( QCLD_wpCHATBOT_PLUGIN_DIR_PATH . 'js/qcld-wp-chatbot-admin.js' ), true);
             wp_enqueue_script('qcld-wp-chatbot-admin-js');
             if ( in_array( $_GET['page'], array( 'wpbot', 'wpbot-panel' ), true ) ) {
                 // ChatBot Settings: grouped left menu, Greeting & visitor details, Behaviour and the
@@ -1223,6 +1225,8 @@ class qcld_wb_Chatbot_free
             'sys_key_support' => get_option('qlcd_wp_chatbot_sys_key_support'),
             'sys_key_reset' => get_option('qlcd_wp_chatbot_sys_key_reset'),
             'sys_key_email' => get_option('qlcd_wp_chatbot_sys_key_email'),
+            // Live chat's trigger word, only while live chat is on (otherwise the word goes to the bot).
+            'sys_key_livechat' => ( class_exists( '\\QuantumCloud\\Chatbot\\Live\\Admin' ) && method_exists( '\\QuantumCloud\\Chatbot\\Live\\Admin', 'trigger_word' ) && \QuantumCloud\Chatbot\Live\Settings::on() ) ? \QuantumCloud\Chatbot\Live\Admin::trigger_word() : '',
             'help_welcome' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_help_welcome'))),
             'back_to_start' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_back_to_start'))),
             'help_msg' => $this->qcld_wb_chatbot_str_replace(maybe_unserialize(get_option('qlcd_wp_chatbot_help_msg'))),
@@ -1471,6 +1475,17 @@ class qcld_wb_Chatbot_free
         // Texts WPBot Pro saved per language: one language's value (owner, 4 December 2026).
         $wp_chatbot_obj = qcld_wpbot_free_locale_settings( $wp_chatbot_obj );
         wp_localize_script('qcld-wp-chatbot-front-js', 'wp_chatbot_obj', $wp_chatbot_obj);
+        // Live chat in the chat window (chatbot module, 22 November 2026): loads only while live chat is on.
+        if ( method_exists( '\\QuantumCloud\\Chatbot\\Live\\Widget', 'enqueue' ) ) {
+            \QuantumCloud\Chatbot\Live\Widget::enqueue(
+                array(
+                    'deps'         => array( 'jquery', 'qcld-wp-chatbot-plugin' ),
+                    'agent_image'  => isset( $wp_chatbot_obj['agent_image_path'] ) ? $wp_chatbot_obj['agent_image_path'] : '',
+                    'client_image' => $user_image,
+                    'bot'          => isset( $wp_chatbot_obj['agent'] ) ? $wp_chatbot_obj['agent'] : '',
+                )
+            );
+        }
         //wp_register_script('qcld-wp-chatbot-frontend', plugins_url(basename(plugin_dir_path(__FILE__)) . '/js/qcld-wp-chatbot-frontend.js', basename(__FILE__)), array('jquery','qcld-wp-chatbot-jquery-cookie'), QCLD_wpCHATBOT_VERSION, true);
         //wp_enqueue_script('qcld-wp-chatbot-frontend');
         //wp_localize_script('qcld-wp-chatbot-frontend', 'wp_chatbot_obj', $wp_chatbot_obj);
@@ -5437,12 +5452,12 @@ function qc_wp_latest_update_check(){
                     die( esc_html__( 'Security check failed', 'chatbot' ) ); 
                 } 
                 $query = sanitize_text_field(wp_unslash($_POST['qc_bot_str_query']));
-                $keyword = sanitize_text_field(wp_unslash($_POST['qc_bot_str_keyword']));
-                $intent = sanitize_text_field(wp_unslash($_POST['qc_bot_str_intent']));
+                $keyword = isset($_POST['qc_bot_str_keyword']) ? sanitize_text_field(wp_unslash($_POST['qc_bot_str_keyword'])) : '';
+                $intent = isset($_POST['qc_bot_str_intent']) ? sanitize_text_field(wp_unslash($_POST['qc_bot_str_intent'])) : '';
                 
                 $category = '';
                 
-                $response = wp_kses(wp_unslash($_POST['qc_bot_str_response']), 'post');
+                $response = isset($_POST['qc_bot_str_response']) ? wp_kses(wp_unslash($_POST['qc_bot_str_response']), 'post') : '';
                 
                 $table = $wpdb->prefix.'wpbot_response';
                 $data = array('query' => $query, 'keyword' => $keyword, 'response'=> $response, 'intent'=> $intent, 'category'=> $category);

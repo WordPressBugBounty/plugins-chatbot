@@ -2979,3 +2979,24 @@ html.qa-theme.qa-glass body:not(#qa):not(#qb) .qa-head:not(i):not(.dashicons):no
 		--qa-sub: #1b1726;
 	}
 }
+
+/* ------------------------------------------------------------------ */
+/* WordPress's Screen Options and Help tabs keep WordPress's own shape */
+/* (owner, 17 December 2026: "why is the still water theme overwriting */
+/* the WP default features? It must not happen"). The theme's colours  */
+/* stay, so the tabs still read in Dark mode; the pill, size and font  */
+/* that the theme's buttons get do not apply to them.                  */
+/* ------------------------------------------------------------------ */
+html.qa-theme body:not(#qa):not(#qb) #screen-meta-links .show-settings {
+	height: auto !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 3px 6px 3px 16px !important;
+	border-top: 0 !important;
+	border-radius: 0 0 4px 4px !important;
+	box-shadow: none !important;
+	font: 400 13px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif !important;
+	letter-spacing: normal !important;
+	text-transform: none !important;
+	transform: none !important;
+}

@@ -39,6 +39,8 @@ html.qa-theme.qa-still[data-qa-theme="light"] body.wpbot-design {
 	--wpb-sw-up-sm: -2px -2px 4px var(--wpb-sw-light), 2px 2px 5px var(--wpb-sw-dark), var(--wpb-sw-hl);
 	--wpb-sw-in: inset 2px 2px 5px var(--wpb-sw-dark), inset -2px -2px 5px var(--wpb-sw-light);
 	--wpb-sw-raised: #e9ebee;
+	/* A second menu row (a section's own tabs under the WPBot tabs) is a shade cooler (owner, 17 December 2026). */
+	--wpb-sw-row2: #dfe4ec;
 
 	--wpb-bg: #e7e9ec;
 	--wpb-soft: #e2e5e9;
@@ -105,6 +107,7 @@ html.qa-theme.qa-still[data-qa-theme="dark"] body.wpbot-design {
 	--wpb-sw-up-sm: -2px -2px 4px var(--wpb-sw-light), 2px 2px 5px var(--wpb-sw-dark), var(--wpb-sw-hl);
 	--wpb-sw-in: inset 2px 2px 5px var(--wpb-sw-dark), inset -2px -2px 5px var(--wpb-sw-light);
 	--wpb-sw-raised: #24282e;
+	--wpb-sw-row2: #2b3039;
 
 	--wpb-bg: #202328;
 	--wpb-soft: #1b1e22;
@@ -163,7 +166,7 @@ html.qa-theme.qa-still[data-qa-theme="dark"] body.wpbot-design {
 }
 
 /* Inter for the text of WPBot pages (icons, code and the live chat preview keep their fonts). */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content *:not(i):not(.dashicons):not(.dashicons-before):not(.fa):not(.fas):not(.far):not(.fab):not([class^="fa-"]):not([class*=" fa-"]):not([class*="icon"]):not(code):not(pre):not(kbd):not(samp):not(#wp-chatbot-chat-container):not(#wp-chatbot-chat-container *),
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content *:not(i):not(.dashicons):not(.dashicons-before):not(.fa):not(.fas):not(.far):not(.fab):not([class^="fa-"]):not([class*=" fa-"]):not([class*="icon"]):not(code):not(pre):not(kbd):not(samp):not(#wp-chatbot-chat-container):not(#wp-chatbot-chat-container *):where(:not(#screen-meta *, #screen-meta-links *)),
 html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band,
 html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-band *:not(svg):not(path):not(kbd),
 html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpfooter {
@@ -191,6 +194,8 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) [tabindex]:focus-visi
 
 html.qa-still body.wpbot-design .wpb-band {
 	margin: 16px 20px 0 0;
+	box-sizing: border-box;
+	max-width: var(--wpb-page-max);
 	padding: 10px 14px 10px 18px;
 	border-radius: 28px;
 	background: var(--wpb-band);
@@ -420,6 +425,7 @@ html.qa-still body.wpbot-design .qcwpbot-shell__menu {
 
 html.qa-still body.wpbot-design .wpb-subnav__item,
 html.qa-still body.wpbot-design .wpb-subnav__list .wpb-more > button,
+html.qa-still body.wpbot-design .qcwpbot-shell__menu .wpb-more > button,
 html.qa-still body.wpbot-design .qcwpbot-shell__item {
 	display: inline-flex;
 	align-items: center;
@@ -436,6 +442,7 @@ html.qa-still body.wpbot-design .qcwpbot-shell__item {
 
 html.qa-still body.wpbot-design .wpb-subnav__item:not(.is-current):hover,
 html.qa-still body.wpbot-design .wpb-subnav__list .wpb-more > button:hover,
+html.qa-still body.wpbot-design .qcwpbot-shell__menu .wpb-more > button:hover,
 html.qa-still body.wpbot-design .qcwpbot-shell__item:not(.is-active):hover {
 	border-color: var(--wpb-sw-glass-soft-edge);
 	background: var(--wpb-sw-glass-soft);
@@ -485,22 +492,22 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-panel {
 
 /* More air (owner, 7 December 2026: "space out the texts, things look too dense"): taller lines,
    roomier panels, wider gaps between panels and between tiles in a row. */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content:where(:not(#screen-meta *, #screen-meta-links *)) {
 	line-height: 1.6;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(p, .description, li) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(p, .description, li):where(:not(#screen-meta *, #screen-meta-links *)) {
 	line-height: 1.65;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(h2, h3, h4) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(h2, h3, h4):where(:not(#screen-meta *, #screen-meta-links *)) {
 	margin-bottom: 0.6em;
 	line-height: 1.3;
 }
 
 /* Roomy boxes keep the panels' side padding, so text in a row of cards lines up with the panel below. */
 html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-roomy {
-	padding: 26px 24px !important;
+	padding: 20px 18px !important;
 }
 
 html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-stack {
@@ -539,6 +546,8 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-pill {
 html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-room {
 	margin: -14px !important;
 	padding: 14px !important;
+	/* Not 100%: with the -14px margins its content then stops 28px short of the page's right edge. */
+	width: auto !important;
 }
 
 html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-chip {
@@ -556,34 +565,68 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) .wpb-sw-pill:active {
 }
 
 /* Fields and WordPress's own buttons inside WPBot pages: rounded the same way. */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], select, textarea) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], select, textarea):where(:not(#screen-meta *, #screen-meta-links *)) {
 	border-radius: 14px !important;
 }
 
+/* Every select shows one arrow: the browser's own is off (a select that kept it showed two, owner,
+   17 December 2026), and this one is drawn in the theme's text colour. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]):where(:not(#screen-meta *, #screen-meta-links *)) {
+	-webkit-appearance: none !important;
+	appearance: none !important;
+}
+
 /* Every select shows its arrow (some module styles removed WordPress's), in the theme's text colour. */
-html.qa-still[data-qa-theme="light"] body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]) {
+html.qa-still[data-qa-theme="light"] body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]):where(:not(#screen-meta *, #screen-meta-links *)) {
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231d2129' stroke-width='1.6'/%3E%3C/svg%3E") !important;
 	background-repeat: no-repeat !important;
 	background-position: right 14px center !important;
 	background-size: 12px 8px !important;
 }
 
-html.qa-still[data-qa-theme="dark"] body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]) {
+html.qa-still[data-qa-theme="dark"] body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]):where(:not(#screen-meta *, #screen-meta-links *)) {
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23e8eaed' stroke-width='1.6'/%3E%3C/svg%3E") !important;
 	background-repeat: no-repeat !important;
 	background-position: right 14px center !important;
 	background-size: 12px 8px !important;
 }
 
+/* A select is as wide as its longest choice, not the whole row (owner, 17 December 2026: "some of the
+   fields are too big"): "Px" no longer fills a 270px box. It never grows past its row. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]):not(.widefat):where(:not(#screen-meta *, #screen-meta-links *)) {
+	width: auto !important;
+	min-width: 96px;
+	max-width: 100% !important;
+}
+
+/* A select's line is one line of text: a select that inherited a page's tall line height (38px) and
+   kept its own padding stood 54px tall (owner, 17 December 2026: "some of the fields are too big"). */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(select:not([multiple]):not([size]), input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"]):where(:not(#screen-meta *, #screen-meta-links *)) {
+	box-sizing: border-box;
+	line-height: 1.3 !important;
+}
+
+/* WordPress's block-editor selects (SelectControl) draw their own frame and arrow around the select:
+   with this theme's rounded field and arrow they showed two of each (owner, 17 December 2026). The
+   select keeps this theme's; the component's frame and arrow step aside. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .components-select-control .components-input-control__backdrop:where(:not(#screen-meta *, #screen-meta-links *)) {
+	border-color: transparent !important;
+	box-shadow: none !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .components-select-control .components-input-control__suffix:where(:not(#screen-meta *, #screen-meta-links *)) {
+	display: none !important;
+}
+
 /* Inter is wider than the system font: a select's text keeps clear of its arrow and ends in "…". */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):where(:not(#screen-meta *, #screen-meta-links *)) {
 	padding-right: 34px !important;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(.button, .button-primary, .button-secondary, input[type="submit"], input[type="button"]) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(.button, .button-primary, .button-secondary, input[type="submit"], input[type="button"]):where(:not(#screen-meta *, #screen-meta-links *)) {
 	border-radius: 999px !important;
 }
 
@@ -593,7 +636,7 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(.
 
 /* An on/off tick (not a row tick in a table, not a list of many) is a switch: a pressed track with an
    edge and a raised knob that moves right and turns the accent when on. */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input):where(:not(#screen-meta *, #screen-meta-links *)) {
 	-webkit-appearance: none;
 	appearance: none;
 	position: relative;
@@ -612,7 +655,7 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input
 	transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input)::before {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input):where(:not(#screen-meta *, #screen-meta-links *))::before {
 	content: "" !important;
 	position: absolute;
 	top: 3px;
@@ -626,19 +669,19 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input
 	transition: left 0.15s ease;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input):checked {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input):checked:where(:not(#screen-meta *, #screen-meta-links *)) {
 	border-color: var(--wpb-accent) !important;
 	background: var(--wpb-sw-track-on) !important;
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 2px rgba(0, 0, 0, 0.2) !important;
 }
 
 /* On: the white glass knob moves right over the blue glass track (position and colour both tell). */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input):checked::before {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="checkbox"]:not(table input):not(.wpbot-native):not([role="switch"]):not([class*="switch"] input):not([class*="toggle"] input):checked:where(:not(#screen-meta *, #screen-meta-links *))::before {
 	left: 23px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	html.qa-still body.wpbot-design #wpbody-content input[type="checkbox"]::before {
+	html.qa-still body.wpbot-design #wpbody-content input[type="checkbox"]:where(:not(#screen-meta *, #screen-meta-links *))::before {
 		transition: none;
 	}
 }
@@ -657,15 +700,15 @@ html.qa-still body.wpbot-design .wpb-sw-stepper {
 }
 
 html.qa-still body.wpbot-design .wpb-sw-stepper button {
-	width: 44px;
-	height: 44px;
+	width: 34px;
+	height: 34px;
 	margin: 0;
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
 	background: transparent;
 	color: var(--wpb-text);
-	font: 400 20px/1 var(--wpb-font);
+	font: 400 17px/1 var(--wpb-font);
 	cursor: pointer;
 }
 
@@ -675,9 +718,9 @@ html.qa-still body.wpbot-design .wpb-sw-stepper button:disabled {
 }
 
 html.qa-still body.wpbot-design .wpb-sw-stepper output {
-	min-width: 34px;
+	min-width: 30px;
 	color: var(--wpb-text);
-	font: 300 22px/1 var(--wpb-font);
+	font: 400 16px/1 var(--wpb-font);
 	text-align: center;
 }
 
@@ -715,7 +758,7 @@ html.qa-still body.wpbot-design {
 	--wpbot-control-border: var(--wpb-line-strong);
 }
 
-html.qa-still body.wpbot-design :where(.qcwpbot-shell, #wpbody-content) {
+html.qa-still body.wpbot-design :where(.qcwpbot-shell, #wpbody-content):where(:not(#screen-meta *, #screen-meta-links *)) {
 	--wpbot-control-on: var(--wpb-accent);
 	--wpbot-control-border: var(--wpb-line-strong);
 }
@@ -804,12 +847,12 @@ html.qa-still body.wpbot-design .wpbot-switch input[type=checkbox]:checked::befo
  * headings lose their underlines and plain horizontal rules are dropped (their space stays).
  * Lines inside tables and between list rows stay; they carry the rows.
  */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(h1, h2, h3, h4):not(table *) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(h1, h2, h3, h4):not(table *):where(:not(#screen-meta *, #screen-meta-links *)) {
 	border-top-color: transparent !important;
 	border-bottom-color: transparent !important;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content hr:not(table *) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content hr:not(table *):where(:not(#screen-meta *, #screen-meta-links *)) {
 	border-color: transparent !important;
 	background: transparent !important;
 }
@@ -821,7 +864,7 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content hr:no
  * more light and a small lift; pressed, it sinks. Main actions keep the accent text, deleting the
  * danger text; everything else the page's text colour.
  */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:where(:not(#screen-meta *, #screen-meta-links *)) {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -847,50 +890,50 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-
 	cursor: pointer;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input.wpb-sw-glass.wpb-sw-glass {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input.wpb-sw-glass.wpb-sw-glass:where(:not(#screen-meta *, #screen-meta-links *)) {
 	display: inline-block;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:hover {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:hover:where(:not(#screen-meta *, #screen-meta-links *)) {
 	background: var(--wpb-sw-glass-hover) !important;
 	box-shadow: var(--wpb-sw-glass-hover-shadow) !important;
 	transform: translateY(-1px);
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:active {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:active:where(:not(#screen-meta *, #screen-meta-links *)) {
 	background: var(--wpb-sw-glass-soft) !important;
 	box-shadow: var(--wpb-sw-in) !important;
 	transform: none;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass :is(.dashicons, svg) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass :is(.dashicons, svg):where(:not(#screen-meta *, #screen-meta-links *)) {
 	color: inherit !important;
 	fill: currentColor;
 }
 
 /* The main action of a form: the accent text, bolder. */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:is(.button-primary, .is-primary, .primary, [type="submit"], .submit-button, .qcwp-btn--primary) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:is(.button-primary, .is-primary, .primary, [type="submit"], .submit-button, .qcwp-btn--primary):where(:not(#screen-meta *, #screen-meta-links *)) {
 	color: var(--wpb-accent-text) !important;
 	font-weight: 700 !important;
 }
 
 /* Deleting: the danger text. */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:is(.button-link-delete, .delete, .is-danger, .is-destructive, .danger, [class*="delete"], [class*="remove"]) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:is(.button-link-delete, .delete, .is-danger, .is-destructive, .danger, [class*="delete"], [class*="remove"]):where(:not(#screen-meta *, #screen-meta-links *)) {
 	color: var(--wpb-sw-danger) !important;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:is(:disabled, .disabled, [aria-disabled="true"]) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:is(:disabled, .disabled, [aria-disabled="true"]):where(:not(#screen-meta *, #screen-meta-links *)) {
 	opacity: 0.5;
 	transform: none;
 	cursor: default;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass {
+	html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:where(:not(#screen-meta *, #screen-meta-links *)) {
 		transition: none;
 	}
 
-	html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:hover {
+	html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:hover:where(:not(#screen-meta *, #screen-meta-links *)) {
 		transform: none;
 	}
 }
@@ -900,7 +943,7 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-
  * and text areas are frosted and set into the surface, with their 3:1 edge kept and the accent ring
  * on focus; radios are frosted circles with an accent dot.
  */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], input[type="date"], input[type="time"], input[type="datetime-local"], textarea, select):not(.wpb-sw-stepped) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], input[type="date"], input[type="time"], input[type="datetime-local"], textarea, select):not(.wpb-sw-stepped):where(:not(#screen-meta *, #screen-meta-links *)) {
 	border: 1px solid var(--wpb-line-strong) !important;
 	background-color: transparent !important;
 	box-shadow: var(--wpb-sw-field-shadow) !important;
@@ -908,30 +951,30 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(i
 	transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], input[type="date"], input[type="time"], input[type="datetime-local"], textarea) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], input[type="date"], input[type="time"], input[type="datetime-local"], textarea):where(:not(#screen-meta *, #screen-meta-links *)) {
 	background-image: var(--wpb-sw-field) !important;
 }
 
 /* Selects keep their arrow (a background image); the frost goes underneath it. */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]):where(:not(#screen-meta *, #screen-meta-links *)) {
 	background-color: color-mix(in srgb, var(--wpb-bg) 55%, white 45%) !important;
 }
 
-html.qa-still[data-qa-theme="dark"] body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]) {
+html.qa-still[data-qa-theme="dark"] body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content select:not([multiple]):not([size]):where(:not(#screen-meta *, #screen-meta-links *)) {
 	background-color: color-mix(in srgb, var(--wpb-bg) 92%, white 8%) !important;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input, textarea, select):focus {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input, textarea, select):focus:where(:not(#screen-meta *, #screen-meta-links *)) {
 	border-color: var(--wpb-accent-text) !important;
 	box-shadow: var(--wpb-sw-field-shadow), 0 0 0 3px color-mix(in srgb, var(--wpb-accent-text) 22%, transparent) !important;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input, textarea)::placeholder {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(input, textarea):where(:not(#screen-meta *, #screen-meta-links *))::placeholder {
 	color: var(--wpb-muted);
 	opacity: 0.85;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="radio"]:not(table input) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="radio"]:not(table input):where(:not(#screen-meta *, #screen-meta-links *)) {
 	-webkit-appearance: none;
 	appearance: none;
 	position: relative;
@@ -946,11 +989,11 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input
 	cursor: pointer;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="radio"]:not(table input)::before {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="radio"]:not(table input):where(:not(#screen-meta *, #screen-meta-links *))::before {
 	content: none !important;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="radio"]:not(table input):checked {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input[type="radio"]:not(table input):checked:where(:not(#screen-meta *, #screen-meta-links *)) {
 	border-color: var(--wpb-accent) !important;
 	background: radial-gradient(circle at 50% 50%, #fff 0 3px, transparent 3.5px), var(--wpb-sw-track-on) !important;
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 3px rgba(35, 70, 168, 0.3) !important;
@@ -961,7 +1004,7 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content input
  * the glass tab bar of the WPBot tabs, sized for use inside a page. The open tab is a glass pill in
  * bold, a hovered tab lighter glass; no underline.
  */
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tabbar.wpb-sw-tabbar {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tabbar.wpb-sw-tabbar:where(:not(#screen-meta *, #screen-meta-links *)) {
 	display: inline-flex !important;
 	flex-wrap: wrap;
 	align-items: center;
@@ -973,11 +1016,21 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-
 	padding: 6px !important;
 	border: 0 !important;
 	border-radius: 999px !important;
-	background: var(--wpb-sw-raised) !important;
+	background: var(--wpb-sw-row2, var(--wpb-sw-raised)) !important;
 	box-shadow: var(--wpb-sw-up) !important;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab {
+/* WordPress's filter links (.subsubsub) put a "|" between the links as text: a tab bar needs none. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tabbar.subsubsub:where(:not(#screen-meta *, #screen-meta-links *)),
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tabbar.subsubsub > li:where(:not(#screen-meta *, #screen-meta-links *)) {
+	font-size: 0 !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tabbar.subsubsub > li > *:where(:not(#screen-meta *, #screen-meta-links *)) {
+	font-size: 13px !important;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab:where(:not(#screen-meta *, #screen-meta-links *)) {
 	display: inline-flex !important;
 	align-items: center;
 	gap: 6px;
@@ -995,7 +1048,7 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-
 	transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab > a {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab > a:where(:not(#screen-meta *, #screen-meta-links *)) {
 	color: inherit !important;
 	text-decoration: none !important;
 	border: 0 !important;
@@ -1003,11 +1056,11 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-
 	background: transparent !important;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab::after {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab:where(:not(#screen-meta *, #screen-meta-links *))::after {
 	display: none !important;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab:hover {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab:hover:where(:not(#screen-meta *, #screen-meta-links *)) {
 	border-color: var(--wpb-sw-glass-soft-edge) !important;
 	background: var(--wpb-sw-glass-soft) !important;
 	color: var(--wpb-text) !important;
@@ -1016,8 +1069,8 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-
 	box-shadow: var(--wpb-sw-glass-soft-shadow) !important;
 }
 
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab:is(.is-active, .active, .current, .is-current, .selected, .is-selected, .nav-tab-active, [aria-current="page"], [aria-current="true"], [aria-selected="true"]),
-html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab:has(> :is([aria-current], .active, .is-active, .current)) {
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab:is(.is-active, .active, .current, .is-current, .selected, .is-selected, .nav-tab-active, [aria-current="page"], [aria-current="true"], [aria-selected="true"]):where(:not(#screen-meta *, #screen-meta-links *)),
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-tab.wpb-sw-tab:has(> :is([aria-current], .active, .is-active, .current)):where(:not(#screen-meta *, #screen-meta-links *)) {
 	border-color: var(--wpb-sw-glass-edge) !important;
 	background: var(--wpb-sw-glass) !important;
 	color: var(--wpb-text) !important;
@@ -1025,4 +1078,81 @@ html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-
 	-webkit-backdrop-filter: blur(12px) saturate(160%);
 	backdrop-filter: blur(12px) saturate(160%);
 	box-shadow: var(--wpb-sw-glass-shadow) !important;
+}
+
+/* A block-editor button with a long label (AI Writer's example prompts) wraps inside its column
+   instead of running past a phone's screen. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .components-button:not(.has-icon):where(:not(#screen-meta *, #screen-meta-links *)) {
+	max-width: 100%;
+	height: auto;
+	min-height: 36px;
+	white-space: normal;
+}
+
+/* "More" opens below the tab bar, not over its edge (owner, 17 December 2026: "bad alignment"): the
+   bar reaches 12px below the button, so the menu starts 8px under the bar, and the hover bridge
+   covers the whole gap so the menu stays open on the way down. */
+html.qa-still body.wpbot-design :is(.wpb-subnav__list, .qcwpbot-shell__menu) .wpb-more__menu {
+	top: calc(100% + 20px);
+}
+
+html.qa-still body.wpbot-design :is(.wpb-subnav__list, .qcwpbot-shell__menu) .wpb-more__menu::before {
+	height: 22px;
+}
+
+/* Buttons keep apart (owner, 17 December 2026: "buttons too close", "check similar issues on all
+   pages"): a row of buttons that wraps keeps a 6px gap between its lines, and WordPress's small
+   buttons and the buttons in a table row stay compact instead of taking the full pill size. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content .wpb-sw-glass.wpb-sw-glass:where(:not(#screen-meta *, #screen-meta-links *)) {
+	margin-top: 3px;
+	margin-bottom: 3px;
+}
+
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(.button-small, td .wpb-sw-glass, th .wpb-sw-glass).wpb-sw-glass.wpb-sw-glass:where(:not(#screen-meta *, #screen-meta-links *)) {
+	min-height: 32px;
+	padding: 6px 16px !important;
+	font-size: 13px !important;
+}
+
+/* Side by side, too: a button that follows another gets 6px more than the space between words (also
+   a button in a form next to another form, as in table rows). Joined button groups and tab bars stay
+   as they are. */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :not(.components-button-group, .button-group, [role="group"], [role="radiogroup"], [role="tablist"], .wpb-sw-tabbar) > .wpb-sw-glass + .wpb-sw-glass:where(:not(#screen-meta *, #screen-meta-links *)),
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content form + form > .wpb-sw-glass:first-of-type:where(:not(#screen-meta *, #screen-meta-links *)) {
+	margin-left: 6px;
+}
+
+/* The band's controls (owner, 17 December 2026: "Improve both popup and the top bar"): one height
+   (44px, the touch target size Still Water keeps), pressed like the search, evenly spaced. Every control keeps
+   its 3:1 edge (Still Water's accessibility rule). */
+html.qa-still body.wpbot-design .wpb-band__actions {
+	gap: 10px;
+}
+
+html.qa-still body.wpbot-design .wpb-band__search {
+	height: 44px;
+}
+
+html.qa-still body.wpbot-design .wpb-band .qa-pick__btn {
+	height: 44px;
+	background: var(--wpb-bg);
+	box-shadow: var(--wpb-sw-in);
+}
+
+html.qa-still body.wpbot-design .wpb-band__icon,
+html.qa-still body.wpbot-design .wpb-band__link,
+html.qa-still body.wpbot-design .wpb-band__slot > button {
+	min-width: 44px;
+	height: 44px;
+	padding: 0 12px;
+}
+
+html.qa-still body.wpbot-design .wpb-band__icon {
+	padding: 0;
+}
+
+/* A long word or address breaks inside its card instead of running past its edge (Social > Settings
+   > Links; owner, 17 December 2026: "check all pages for similar issues"). */
+html.qa-still body.wpbot-design:not(#qa):not(#qb):not(#qc) #wpbody-content :is(.wpb-sw-panel, .wpb-sw-well, .wpb-sw-roomy):where(:not(#screen-meta *, #screen-meta-links *)) {
+	overflow-wrap: break-word;
 }

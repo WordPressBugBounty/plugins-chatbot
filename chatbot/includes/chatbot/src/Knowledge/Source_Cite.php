@@ -31,6 +31,19 @@ final class Source_Cite {
 	const PATTERN = '/\[\[\s*sources?\s*:([^\]]*)\]\]/i';
 
 	/**
+	 * The marker without its double brackets, at the very end of an answer: "Sources: S1, S2",
+	 * "[sources: S2]", "(Sources: S1)", "**Sources:** S1", "sources: none". Only source ids or
+	 * "none" match, so a sentence about sources with real titles stays (wpbot.pro, 18 December
+	 * 2026: "Sources: S1, S2, S3, S4" was left in an answer above the real list).
+	 */
+	const PLAIN = '/(?:^|(?<=\s))[(\[]?\**\s*sources?\s*\**\s*:\s*\**\s*(S\d+(?:\s*,\s*S\d+)*|none)\s*\**\s*[)\]]?[\s.]*$/i';
+
+	/**
+	 * The end of a streamed piece that may still become the PLAIN marker ("Sou", "Sources: S1, S").
+	 */
+	const PLAIN_START = '/(?:^|(?<=\s))[(\[]?\**\s*s(?:o(?:u(?:r(?:c(?:e(?:s)?)?)?)?)?)?(?:\s*\**\s*:\s*\**\s*(?:S\d*(?:\s*,\s*S?\d*)*|n(?:o(?:n(?:e)?)?)?)?\s*\**\s*[)\]]?)?\s*$/i';
+
+	/**
 	 * A source id the AI wrote in its text ("[S1]", "[S1, S2]"): taken out with the space before it.
 	 */
 	const IDS = '/[ \t]*\[S\d+(?:\s*,\s*S\d+)*\]/';
@@ -100,23 +113,21 @@ final class Source_Cite {
 	 */
 	public static function strip( $text ) {
 		$ids  = null;
-		$text = preg_replace_callback(
-			self::PATTERN,
-			static function ( $m ) use ( &$ids ) {
-				if ( null === $ids ) {
-					$ids = array();
+		$take = static function ( $m ) use ( &$ids ) {
+			if ( null === $ids ) {
+				$ids = array();
+			}
+			preg_match_all( '/\d+/', (string) $m[1], $numbers );
+			foreach ( $numbers[0] as $number ) {
+				$id = 'S' . (int) $number;
+				if ( (int) $number > 0 && ! in_array( $id, $ids, true ) ) {
+					$ids[] = $id;
 				}
-				preg_match_all( '/\d+/', (string) $m[1], $numbers );
-				foreach ( $numbers[0] as $number ) {
-					$id = 'S' . (int) $number;
-					if ( (int) $number > 0 && ! in_array( $id, $ids, true ) ) {
-						$ids[] = $id;
-					}
-				}
-				return '';
-			},
-			(string) $text
-		);
+			}
+			return '';
+		};
+		$text = preg_replace_callback( self::PATTERN, $take, (string) $text );
+		$text = preg_replace_callback( self::PLAIN, $take, rtrim( (string) $text ) );
 		$text = preg_replace( self::IDS, '', (string) $text );
 		return array(
 			'text' => trim( (string) $text ),
@@ -203,6 +214,11 @@ final class Source_Cite {
 				// go with it.
 				$cut = $m[0][1];
 			}
+			if ( preg_match( self::PLAIN_START, $hold, $p, PREG_OFFSET_CAPTURE ) && '' !== trim( $p[0][0] ) ) {
+				// "Sources: S1, S…" without brackets may be the marker: held back until the answer
+				// goes on (then it is passed on) or ends (then flush() drops it).
+				$cut = min( $cut, (int) $p[0][1] );
+			}
 			$out  = substr( $hold, 0, $cut );
 			$hold = substr( $hold, $cut );
 			if ( '' !== $out ) {
@@ -210,7 +226,7 @@ final class Source_Cite {
 			}
 		};
 		$flush = static function () use ( $on_text, &$hold ) {
-			$rest = preg_replace( array( '/\[\[\s*sources?[^\]]*\]{0,2}/i', self::IDS ), '', $hold );
+			$rest = preg_replace( array( '/\[\[\s*sources?[^\]]*\]{0,2}/i', self::PLAIN, self::IDS ), '', $hold );
 			$hold = '';
 			if ( '' !== trim( (string) $rest ) ) {
 				call_user_func( $on_text, $rest );

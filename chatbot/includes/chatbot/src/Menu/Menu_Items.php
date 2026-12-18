@@ -544,6 +544,7 @@ final class Menu_Items {
 		if ( '' === $label ) {
 			$label = '' !== $saved ? $saved : ( $labels ? (string) reset( $labels ) : '' );
 		}
+		$label = self::stock_label( '' !== $id ? $id : self::builtin_for_key( isset( $item['key'] ) ? (string) $item['key'] : '' ), $label, $locale );
 		/**
 		 * A start menu item's label.
 		 *
@@ -574,6 +575,91 @@ final class Menu_Items {
 	}
 
 	/**
+	 * A built-in item's label as WPBot shipped it (English, as Free and Pro stored it), in WPBot's own
+	 * translation for another language: a visitor's language or a Language Center language (owner,
+	 * 17 December 2026: "the greeting and all the default text translations should be already
+	 * translated"). A label the owner wrote stays as it is.
+	 *
+	 * @param string $id     Built-in id ('' for none).
+	 * @param string $label  Label.
+	 * @param string $locale Locale.
+	 * @return string
+	 */
+	private static function stock_label( $id, $label, $locale ) {
+		$stock = array(
+			'faq'            => array( 'faq' ),
+			'messenger'      => array( 'chat with us on facebook messenger' ),
+			'whatsapp'       => array( 'chat with us on whatsapp' ),
+			'site_search'    => array( 'site search' ),
+			'subscription'   => array( 'email subscription' ),
+			'send_email'     => array( 'send us email', 'send us an email' ),
+			'feedback'       => array( 'leave a feedback' ),
+			'call_me'        => array( 'leave your number. we will call you back' ),
+			'str_categories' => array( 'str categories' ),
+		);
+		$plain = rtrim( self::lower( trim( (string) $label ) ), " .!\t" );
+		if ( '' === $id || ! isset( $stock[ $id ] ) || '' === (string) $locale || 'en' === \QuantumCloud\Chatbot\Settings\Locale::base( $locale )
+			|| ! in_array( $plain, $stock[ $id ], true ) ) {
+			return $label;
+		}
+		$text = \QuantumCloud\Chatbot\Settings\Visitor_Translations::with(
+			$locale,
+			static function () use ( $id ) {
+				return self::stock_text( $id );
+			}
+		);
+		return '' !== (string) $text ? (string) $text : $label;
+	}
+
+	/**
+	 * The built-in item an action key stands for (Free's menu saves Site Search as action:site_search).
+	 *
+	 * @param string $key Item key.
+	 * @return string Built-in id, or ''.
+	 */
+	private static function builtin_for_key( $key ) {
+		if ( 0 !== strpos( $key, 'action:' ) ) {
+			return '';
+		}
+		foreach ( self::builtins() as $id => $def ) {
+			if ( isset( $def['match'] ) && $key === $def['match'] ) {
+				return (string) $id;
+			}
+		}
+		return 'action:site_search' === $key ? 'site_search' : '';
+	}
+
+	/**
+	 * A built-in item's default label (translated with WordPress's functions in the current language).
+	 *
+	 * @param string $id Built-in id.
+	 * @return string
+	 */
+	private static function stock_text( $id ) {
+		switch ( $id ) {
+			case 'faq':
+				return __( 'FAQ', 'chatbot' );
+			case 'messenger':
+				return __( 'Chat with Us on Facebook Messenger', 'chatbot' );
+			case 'whatsapp':
+				return __( 'Chat with Us on WhatsApp', 'chatbot' );
+			case 'site_search':
+				return __( 'Site Search', 'chatbot' );
+			case 'subscription':
+				return __( 'Email Subscription', 'chatbot' );
+			case 'send_email':
+				return __( 'Send us email', 'chatbot' );
+			case 'feedback':
+				return __( 'Leave a Feedback', 'chatbot' );
+			case 'call_me':
+				return __( 'Leave your number. We will call you back!', 'chatbot' );
+			case 'str_categories':
+				return __( 'STR Categories', 'chatbot' );
+		}
+		return '';
+	}
+
+	/**
 	 * A text setting's variants in a language (stored as text, a list of variants, or per language).
 	 *
 	 * @param string $option Option.
@@ -581,9 +667,15 @@ final class Menu_Items {
 	 * @return string[]
 	 */
 	private static function setting_variants( $option, $locale ) {
-		$value = maybe_unserialize( get_option( $option, '' ) );
-		if ( is_array( $value ) && ! isset( $value[0] ) ) {
-			$value = isset( $value[ $locale ] ) ? $value[ $locale ] : reset( $value );
+		if ( '' !== (string) $locale && \QuantumCloud\Chatbot\Settings\String_Registry::get( $option ) ) {
+			// A registered text: the Language Center's text for this language, else WPBot's default from
+			// the translation file for that language (a visitor's own language, owner, 17 December 2026).
+			$value = \QuantumCloud\Chatbot\Settings\Strings::get( $option, $locale );
+		} else {
+			$value = maybe_unserialize( get_option( $option, '' ) );
+			if ( is_array( $value ) && ! isset( $value[0] ) ) {
+				$value = isset( $value[ $locale ] ) ? $value[ $locale ] : reset( $value );
+			}
 		}
 		$value = maybe_unserialize( $value );
 		$list  = array();

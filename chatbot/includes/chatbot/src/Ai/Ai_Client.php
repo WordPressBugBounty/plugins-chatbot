@@ -173,6 +173,16 @@ final class Ai_Client {
 			return $response;
 		}
 		$text = self::wrap( $settings, (string) $response->text );
+		if ( $response->truncated && empty( $args['json'] ) && 'chat' === ( isset( $args['feature'] ) ? (string) $args['feature'] : 'chat' ) ) {
+			// Cut at the owner's "Longest answer (tokens)": end at the last full sentence, or with "…"
+			// when the words already went to the visitor.
+			if ( $stream ) {
+				call_user_func( $on_text, '…' );
+				$text = self::wrap( $settings, rtrim( (string) $response->text ) . '…' );
+			} else {
+				$text = self::wrap( $settings, Cut_Reply::ending( (string) $response->text ) );
+			}
+		}
 		if ( $stream && '' !== $settings['append'] ) {
 			call_user_func( $on_text, "\n\n" . $settings['append'] );
 		}
@@ -575,6 +585,9 @@ final class Ai_Client {
 			$system = trim( $prompt . ( ! empty( $args['context'] ) ? "\n\n" . (string) $args['context'] : '' ) );
 			// What the AI may answer (one setting for every provider).
 			$system = Answer_Scope::apply( $system );
+			// The visitor's own language (owner, 16 December 2026): answers in it, whatever the language
+			// of the knowledge base.
+			$system .= \QuantumCloud\Chatbot\Settings\Visitor_Language::reply_rule();
 			if ( ! empty( $args['in_action'] ) ) {
 				// An AI Action is running: after the scope rules, which ask for the not-sure marker.
 				$system .= "\n\n" . Safe_Answer::action_rule();

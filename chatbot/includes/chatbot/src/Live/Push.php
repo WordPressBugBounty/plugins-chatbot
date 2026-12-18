@@ -96,17 +96,17 @@ final class Push {
 	}
 
 	/**
-	 * Visitor notifications switched on (WPBot Pro's setting; default on).
+	 * Visitor notifications switched on (off unless WPBot Pro switches them on with its setting).
 	 *
 	 * @return bool
 	 */
 	public static function visitors_on() {
 		/**
-		 * Whether visitors may ask for a browser notification when an agent replies.
+		 * Whether visitors may ask for a browser notification when an agent replies (WPBot Pro).
 		 *
-		 * @param bool $on Default true.
+		 * @param bool $on Default false.
 		 */
-		return (bool) apply_filters( 'qcld_wpbot_chat/live_visitor_push', true );
+		return (bool) apply_filters( 'qcld_wpbot_chat/live_visitor_push', false );
 	}
 
 	/**
@@ -685,11 +685,11 @@ final class Push {
 	 */
 	public static function emails_on() {
 		/**
-		 * Whether a visitor who left gets the agent's reply by email.
+		 * Whether a visitor who left gets the agent's reply by email (WPBot Pro).
 		 *
-		 * @param bool $on Default true.
+		 * @param bool $on Default false.
 		 */
-		return (bool) apply_filters( 'qcld_wpbot_chat/live_reply_email', true );
+		return (bool) apply_filters( 'qcld_wpbot_chat/live_reply_email', false );
 	}
 
 	/**

@@ -524,7 +524,7 @@ if ( ! class_exists( 'qcld_wpmistral_addons' ) ) {
 			// Knowledge base (RAG), like the other providers. Uses Mistral embeddings, or keyword matching when none are available.
 			if ( get_option( 'qcld_mistral_rag_enabled' ) == '1' && function_exists( 'Qcld_Bot_Rag' ) ) {
 				$rag_links   = array();
-				$rag_context = Qcld_Bot_Rag()->run_rag_search( $keyword ); // Free's search takes (query, top_k = 3) only.
+				$rag_context = Qcld_Bot_Rag()->run_rag_search( $keyword );
 				if ( is_string( $rag_context ) && '' !== $rag_context && 'No knowledge base found.' !== $rag_context ) {
 					$system_content .= "You are a helpful assistant.\n\nUse the following context to answer the user's question:\n\nContext:\n" . $rag_context;
 				}

@@ -132,7 +132,7 @@ final class Status_Line {
 		$html .= '</span></div>';
 		// Under the page title (owner, 13 December 2026): the line is printed above the page head and
 		// moved into it as soon as the page is read; a page without the head keeps it where it is.
-		$html .= '<script>(function(){function m(){var l=document.querySelector(".wpb-status-line[data-wpb-move]");if(!l){return;}var t=document.querySelector(".wpb-pagehead__text");if(t){t.appendChild(l);l.classList.add("is-in-head");}l.removeAttribute("data-wpb-move");}if("loading"===document.readyState){document.addEventListener("DOMContentLoaded",m);}else{m();}})();</script>';
+		$html .= '<script>(function(){function m(){var l=document.querySelector(".wpb-status-line[data-wpb-move]");if(!l){return;}var t=document.querySelector(".wpb-pagehead__text");if(t){var h=t.querySelector(".wpb-pagehead__title");if(h){h.insertAdjacentElement("afterend",l);}else{t.appendChild(l);}t.classList.add("has-status");l.classList.add("is-in-head");}l.removeAttribute("data-wpb-move");}if("loading"===document.readyState){document.addEventListener("DOMContentLoaded",m);}else{m();}})();</script>';
 		return $html . self::style();
 	}
 
@@ -172,7 +172,9 @@ final class Status_Line {
 			. '.wpb-status-line a{color:var(--wpb-accent-text,#137a3a);font-weight:600;text-decoration:none}.wpb-status-line a:hover,.wpb-status-line a:focus{text-decoration:underline}'
 			. '.wpb-status-line__side{color:var(--wpb-muted,#45453f)}'
 			. 'html.js .wpb-status-line[data-wpb-move]{display:none}'
-			. '.wpb-status-line.is-in-head{display:inline-flex;justify-content:flex-start;gap:4px 12px;margin:8px 0 0;padding:4px 12px;border-radius:999px;font-size:12.5px;line-height:1.4}'
+			. '.wpb-status-line.is-in-head{display:inline-flex;justify-content:flex-start;gap:4px 12px;margin:0;padding:4px 12px;border-radius:999px;font-size:12.5px;line-height:1.4}'
+			// To the right of the page title (owner, 17 December 2026); a description, if any, goes under both.
+			. '.wpb-pagehead__text.has-status{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}.wpb-pagehead__text.has-status>:not(.wpb-pagehead__title):not(.wpb-status-line){flex-basis:100%}.wpb-pagehead__text.has-status>.wpb-pagehead__title{margin:0}'
 			. '.wpb-status-line.is-in-head .wpb-status-line__side{padding-left:12px;border-left:1px solid var(--wpb-line,#e4e4df)}'
 			. '@media (max-width:600px){.wpb-status-line.is-in-head{display:flex;border-radius:10px}.wpb-status-line.is-in-head .wpb-status-line__side{padding-left:18px;border-left:0}}</style>';
 	}

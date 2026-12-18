@@ -360,18 +360,23 @@ final class Chat_Email_Lead {
 		$request['sent'] = true;
 		set_transient( self::key( $session ), $request, 7 * DAY_IN_SECONDS );
 
-		$email  = (string) $request['email'];
-		$name   = isset( $request['name'] ) ? (string) $request['name'] : '';
-		$row_id = self::session_row( $session );
-		$link   = admin_url( 'admin.php?page=wbcs-botsessions-page' . ( $row_id ? '&userid=' . $row_id : '' ) );
-		$rows   = array(
+		$email    = (string) $request['email'];
+		$name     = isset( $request['name'] ) ? (string) $request['name'] : '';
+		$row_id   = self::session_row( $session );
+		$link     = admin_url( 'admin.php?page=wbcs-botsessions-page' . ( $row_id ? '&userid=' . $row_id : '' ) );
+		$rows     = array(
 			__( 'Name', 'chatbot' )         => '' !== $name ? $name : '-',
 			__( 'Email', 'chatbot' )        => $email,
 			__( 'Page', 'chatbot' )         => ! empty( $request['url'] ) ? (string) $request['url'] : '-',
 			__( 'Date', 'chatbot' )         => wp_date( get_option( 'date_format', 'Y-m-d' ) . ' ' . get_option( 'time_format', 'H:i' ), isset( $request['time'] ) ? (int) $request['time'] : time() ),
 			__( 'Chat session', 'chatbot' ) => $link,
 		);
-		$body   = '<p>' . esc_html__( 'A visitor left their email address in the chat. The whole conversation is below. Reply to this email to answer them.', 'chatbot' ) . '</p><table cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-family:sans-serif;font-size:14px">';
+		$language = Session_Store::language( Session_Store::messages( $session ) );
+		if ( '' !== $language ) {
+			// The visitor's own language (owner, 16 December 2026).
+			$rows = array_slice( $rows, 0, 3, true ) + array( __( 'Language', 'chatbot' ) => \QuantumCloud\Chatbot\Settings\Wp_Locales::english_name( $language ) ) + array_slice( $rows, 3, null, true );
+		}
+		$body = '<p>' . esc_html__( 'A visitor left their email address in the chat. The whole conversation is below. Reply to this email to answer them.', 'chatbot' ) . '</p><table cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-family:sans-serif;font-size:14px">';
 		foreach ( $rows as $label => $value ) {
 			$cell  = 0 === strpos( $value, 'http' ) ? '<a href="' . esc_url( $value ) . '">' . esc_html( $value ) . '</a>' : esc_html( $value );
 			$body .= '<tr><td style="color:#555;padding-right:16px"><strong>' . esc_html( $label ) . '</strong></td><td>' . $cell . '</td></tr>';

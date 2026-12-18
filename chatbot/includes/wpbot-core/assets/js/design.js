@@ -148,10 +148,54 @@
 		more.appendChild( btn );
 		more.appendChild( menu );
 		row.appendChild( more );
+		function setOpen( open ) {
+			menu.hidden = ! open;
+			btn.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+		}
+		var hovering = false;
 		btn.addEventListener( 'click', function ( e ) {
 			e.stopPropagation();
-			menu.hidden = ! menu.hidden;
-			btn.setAttribute( 'aria-expanded', menu.hidden ? 'false' : 'true' );
+			// Opened by the pointer already: a click keeps it open instead of closing it again.
+			setOpen( hovering ? true : menu.hidden );
+		} );
+		// Dropdowns open on hover (owner, 17 December 2026), with a short delay before closing so
+		// the pointer can reach the menu. A click and the keyboard still work; a touch uses the click.
+		// Every mouse or pen pointer opens it: "(hover: hover)" only describes the primary pointer,
+		// which is touch on many touchscreen laptops, so those mice got click only (owner, 17 December 2026).
+		var closing;
+		var mouseLike = function ( e ) {
+			return ! e.pointerType || 'touch' !== e.pointerType;
+		};
+		var hoverIn = function ( e ) {
+			if ( ! mouseLike( e ) ) {
+				return;
+			}
+			hovering = true;
+			window.clearTimeout( closing );
+			setOpen( true );
+		};
+		var hoverOut = function ( e ) {
+			if ( ! mouseLike( e ) ) {
+				return;
+			}
+			hovering = false;
+			window.clearTimeout( closing );
+			closing = window.setTimeout( function () {
+				setOpen( false );
+			}, 220 );
+		};
+		if ( window.PointerEvent ) {
+			more.addEventListener( 'pointerenter', hoverIn );
+			more.addEventListener( 'pointerleave', hoverOut );
+		} else {
+			more.addEventListener( 'mouseenter', hoverIn );
+			more.addEventListener( 'mouseleave', hoverOut );
+		}
+		more.addEventListener( 'keydown', function ( e ) {
+			if ( 'Escape' === e.key && ! menu.hidden ) {
+				setOpen( false );
+				btn.focus();
+			}
 		} );
 		document.addEventListener( 'click', function ( e ) {
 			if ( ! menu.hidden && ! more.contains( e.target ) ) {

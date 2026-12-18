@@ -21,7 +21,7 @@
 
 	var root = document.documentElement;
 	// Parts never reshaped, with everything inside them.
-	var SKIP_TREE = '.wpb-band, .wpb-pagehead, .wpb-subnav, .wpb-strip-slot, .wpb-more__menu, .qa-switch, .qa-pick, #wp-chatbot-chat-container, .wp-picker-container, .CodeMirror, .mce-container, [data-qa-skip], [data-wpb-sw-skip], svg';
+	var SKIP_TREE = '#screen-meta, #screen-meta-links, .wpb-band, .wpb-pagehead, .wpb-subnav, .wpb-strip-slot, .wpb-more__menu, .qa-switch, .qa-pick, #wp-chatbot-chat-container, .wp-picker-container, .CodeMirror, .mce-container, [data-qa-skip], [data-wpb-sw-skip], svg';
 	// Elements never reshaped themselves (their content may be).
 	var SKIP_SELF = 'img, video, canvas, iframe, table, thead, tbody, tfoot, tr, td, th, input, select, textarea, option, label, ul.wpb-subnav__list, .wpb-sw-panel, .wpb-sw-well, .wpb-sw-pill, .wpb-sw-chip';
 	var KNOWN = /(^|\s)(wpb-sw-panel|wpb-sw-well|wpb-sw-pill|wpb-sw-pad|wpb-sw-chip|wpb-sw-room|wpb-sw-roomy|wpb-sw-stack|wpb-sw-row|wpb-sw-glass|wpb-sw-tabbar|wpb-sw-tab)(\s|$)/;

@@ -364,8 +364,34 @@ final class Person_Request {
 		$text     = isset( $_POST['text'] ) ? sanitize_textarea_field( wp_unslash( $_POST['text'] ) ) : '';
 		$question = isset( $_POST['question'] ) ? sanitize_textarea_field( wp_unslash( $_POST['question'] ) ) : '';
 		$action   = isset( $_POST['ai_action'] ) ? sanitize_text_field( wp_unslash( $_POST['ai_action'] ) ) : '';
+		$session  = isset( $_POST['session_id'] ) ? sanitize_text_field( wp_unslash( $_POST['session_id'] ) ) : '';
+		$name     = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+		if ( '' === $name && isset( $_COOKIE['shopper'] ) ) {
+			$name = sanitize_text_field( wp_unslash( $_COOKIE['shopper'] ) );
+		}
+		$page_url   = isset( $_POST['page_url'] ) ? esc_url_raw( wp_unslash( $_POST['page_url'] ) ) : '';
+		$page_title = isset( $_POST['page_title'] ) ? sanitize_text_field( wp_unslash( $_POST['page_title'] ) ) : '';
 		// phpcs:enable
 		$html = self::reply_for( mb_substr( $text, 0, 500 ), $action );
+		if ( '' !== $session && ( '' !== trim( $action ) ? self::asks_in_action( $text ) : self::asks( $text ) ) ) {
+			/**
+			 * A visitor asked for a person in the chat (Person_Alerts emails the team and shows the
+			 * dashboard alert).
+			 *
+			 * @param string $session Chat session.
+			 * @param array  $data    text, name, page_url, page_title.
+			 */
+			do_action(
+				'qcld_wpbot_chat/person_requested',
+				$session,
+				array(
+					'text'       => mb_substr( $text, 0, 500 ),
+					'name'       => $name,
+					'page_url'   => $page_url,
+					'page_title' => $page_title,
+				)
+			);
+		}
 		if ( '' !== $html && '' !== trim( $question ) && ! self::asks( $question ) ) {
 			// The question the bot did not help with goes to Train, as for other requests for a person.
 			/** This action is documented in src/Conversation/Steps/Ai_Step.php */

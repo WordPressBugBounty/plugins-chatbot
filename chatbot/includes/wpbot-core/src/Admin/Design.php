@@ -423,6 +423,17 @@ final class Design {
 		 */
 		$logo = (string) apply_filters( 'qcld_wpbot_core/design_logo', '' );
 		/**
+		 * The product's own mark (owner, 17 December 2026: the logo of wpbot.pro, and "the WPBOT text
+		 * should match"): drawn bare, without the logo tile, in a Light and a Dark version, with the menu
+		 * name in the wordmark's font (Michroma). Wins over the logo above. Hosts return it only for
+		 * their own brand, never for a White Label logo.
+		 *
+		 * @param array $mark array( 'light' => image address, 'dark' => image address ), or array().
+		 */
+		$mark  = (array) apply_filters( 'qcld_wpbot_core/design_brand_mark', array() );
+		$light = isset( $mark['light'] ) ? (string) $mark['light'] : '';
+		$dark  = isset( $mark['dark'] ) && '' !== (string) $mark['dark'] ? (string) $mark['dark'] : $light;
+		/**
 		 * The band's text links (Docs, Help).
 		 *
 		 * @param array[] $links Each: label, url, new_tab (bool).
@@ -439,11 +450,14 @@ final class Design {
 		 */
 		$show_tabs = $tabs && (bool) apply_filters( 'qcld_wpbot_core/design_band_tabs', false );
 		?>
-		<div class="wpb-band<?php echo $show_tabs ? '' : ' wpb-band--no-tabs'; ?>" role="banner">
+		<div class="wpb-band<?php echo $show_tabs ? '' : ' wpb-band--no-tabs'; ?><?php echo '' !== $light ? ' wpb-band--brand-mark' : ''; ?>" role="banner">
 			<div class="wpb-band__top">
 				<a class="wpb-band__brand" href="<?php echo esc_url( $home ); ?>">
-					<span class="wpb-band__mark<?php echo '' !== $logo ? ' has-logo' : ''; ?>" aria-hidden="true">
-						<?php if ( '' !== $logo ) : ?>
+					<span class="wpb-band__mark<?php echo '' !== $light ? ' is-brand-mark' : ( '' !== $logo ? ' has-logo' : '' ); ?>" aria-hidden="true">
+						<?php if ( '' !== $light ) : ?>
+							<img class="wpb-band__mark-light" src="<?php echo esc_url( $light ); ?>" alt="">
+							<img class="wpb-band__mark-dark" src="<?php echo esc_url( $dark ); ?>" alt="">
+						<?php elseif ( '' !== $logo ) : ?>
 							<img src="<?php echo esc_url( $logo ); ?>" alt="">
 						<?php else : ?>
 							<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M5 5l4.5 4.5M19 5l-4.5 4.5M5 19l4.5-4.5M19 19l-4.5-4.5"/></svg>

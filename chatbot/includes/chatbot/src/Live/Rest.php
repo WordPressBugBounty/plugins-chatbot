@@ -165,6 +165,9 @@ final class Rest {
 				'signal'       => Signal::url( (int) $conv['id'] ),
 				'status'       => (string) $conv['status'],
 				'available'    => Routing::available( (string) $conv['department'] ),
+				// "Leave a message", decided now (not at page load, and not cached with the page): shown
+				// at once when nobody can answer, and when nobody has answered in time (owner, 18 December 2026).
+				'away'         => Escalation::away_html(),
 				'last_event'   => 0,
 			)
 		);

@@ -60,7 +60,9 @@
 		}
 	}
 	function language() {
-		return D.language || document.documentElement.getAttribute( 'lang' ) || navigator.language || 'en-US';
+		// The owner's voice language, else the chat's (the visitor's own, assets/language), else the page's.
+		var chat = window.qcldWpbotLanguage ? String( window.qcldWpbotLanguage() || '' ).replace( '_', '-' ) : '';
+		return D.language || chat || document.documentElement.getAttribute( 'lang' ) || navigator.language || 'en-US';
 	}
 
 	/* ---------- text for speech (same rules as Speech_Text.php) ---------- */

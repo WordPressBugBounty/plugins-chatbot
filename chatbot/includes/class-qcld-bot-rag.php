@@ -1435,13 +1435,15 @@ if ( ! class_exists( 'Qcld_Bot_Rag' ) ) {
         return trim($text);
     }
 
-    public function run_rag_search($user_query, $top_k = 3, &$rag_links = array()) {
+    public function run_rag_search($user_query, $top_k = null, &$rag_links = array()) {
         global $wpdb;
+        // "Max Context Documents (Top K)" for every provider; a caller may still pass its own number.
+        require_once __DIR__ . '/class-qcld-rag-top-k.php';
+        $top_k = Qcld_Rag_Top_K::resolve( $top_k );
         // Chatbot rebuild (M3, as in Pro): once WPBot Core's knowledge base has taken over (migrated, or
         // nothing to migrate), search it. Posts saved with Auto Sync and "Sync now" are stored there.
         if ( class_exists( '\QuantumCloud\Chatbot\Knowledge\Kb_Bridge' ) && \QuantumCloud\Chatbot\Knowledge\Kb_Bridge::active() && function_exists( 'qcld_wpbot_core_kb_search' ) ) {
-            $k       = null === $top_k ? max( 3, (int) get_option( 'rag_top_k', 3 ) ) : (int) $top_k;
-            $results = qcld_wpbot_core_kb_search( (string) $user_query, array( 'top_k' => min( 50, max( 1, $k ) ) ) );
+            $results = qcld_wpbot_core_kb_search( (string) $user_query, array( 'top_k' => $top_k ) );
             $seen    = array();
             foreach ( $results as $result ) {
                 if ( '' !== $result['url'] && ! isset( $seen[ $result['url'] ] ) && filter_var( $result['url'], FILTER_VALIDATE_URL ) ) {
@@ -1451,9 +1453,6 @@ if ( ! class_exists( 'Qcld_Bot_Rag' ) ) {
             }
             $context = trim( \QuantumCloud\WPBotCore\Knowledge\Kb_Search::context( $results ) );
             return '' !== $context ? $context : 'No knowledge base found.';
-        }
-        if ( null === $top_k ) {
-            $top_k = 3;
         }
         $table = $wpdb->prefix . "rag_documents";
 

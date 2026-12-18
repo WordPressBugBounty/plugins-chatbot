@@ -330,6 +330,11 @@ final class Ai_Bridge {
 		$message = self::message( (array) $post );
 		$reply   = Chat::answer( $message, null, self::pipeline() );
 		self::remember( $post, $reply );
+		if ( 'live_only' === $reply->source ) {
+			// Live chat only: the message went to the team, or the live chat offer (never the bot).
+			echo wp_json_encode( self::live_only_payload( $reply ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON; the HTML is filtered with wp_kses_post().
+			exit;
+		}
 		if ( \QuantumCloud\Chatbot\Spend\Fallback::limited() && 'ai' !== $reply->source ) {
 			// AI paused by a spending limit: answer without AI, as a normal reply.
 			echo wp_json_encode( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON; the reply HTML is filtered with wp_kses_post().
@@ -377,10 +382,25 @@ final class Ai_Bridge {
 	}
 
 	/**
-	 * The JSON the widget reads.
+	 * The widget's JSON in "Live chat only": the message went to the team, or the live chat offer.
 	 *
 	 * @param Reply $reply Reply.
-	 * @return array
+	 * @return array status, message.
+	 */
+	public static function live_only_payload( Reply $reply ) {
+		$html = trim( (string) $reply->html );
+		return array(
+			'status'  => 'success',
+			'message' => '' !== $html ? wp_kses_post( $html ) : esc_html( (string) $reply->text ),
+		);
+	}
+
+	/**
+	 * The widget's JSON for a reply: the AI's answer, the site's answer (Off-grid), or the error
+	 * with the contact buttons.
+	 *
+	 * @param Reply $reply Reply.
+	 * @return array status, message (and handoff).
 	 */
 	public static function json_payload( Reply $reply ) {
 		// An AI Action reply can be only the saved form (no text): it shows the "sent" card, not the
@@ -435,7 +455,9 @@ final class Ai_Bridge {
 			},
 			self::pipeline()
 		);
-		if ( 'ai' !== $reply->source && \QuantumCloud\Chatbot\Spend\Fallback::limited() ) {
+		if ( 'live_only' === $reply->source ) {
+			Sse::json( self::chunk( self::live_only_payload( $reply )['message'] ) );
+		} elseif ( 'ai' !== $reply->source && \QuantumCloud\Chatbot\Spend\Fallback::limited() ) {
 			// AI paused by a spending limit: answer without AI, never an error.
 			Sse::json( self::chunk( wp_kses_post( \QuantumCloud\Chatbot\Spend\Fallback::answer( $message ) ) ) );
 		} elseif ( 'offgrid' === $reply->source ) {

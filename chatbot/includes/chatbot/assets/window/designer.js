@@ -206,6 +206,7 @@
 	}
 	function changed( kind ) {
 		sync();
+		fit(); // The preview follows the chat to its side.
 		if ( 'instant' === kind ) {
 			instant();
 		} else {
@@ -519,15 +520,26 @@
 			wrap.style.height = '780px';
 			return;
 		}
-		var scale = Math.min( 1, ( wrap.clientWidth || 1280 ) / 1280 );
+		// Near real size (owner, 17 December 2026: "so the preview is not zoomed in"): at least 85%; a
+		// column narrower than that shows the side of the page where the chat window sits.
+		var room = wrap.clientWidth || 1280;
+		var scale = Math.min( 1, Math.max( 0.85, room / 1280 ) );
 		frame.style.width = '1280px';
 		frame.style.height = '860px';
 		frame.style.transform = 'scale(' + scale + ')';
+		frame.style.left = ( 'left' === state.side ? 0 : Math.min( 0, Math.round( room - 1280 * scale ) ) ) + 'px';
 		wrap.style.height = Math.round( 860 * scale ) + 'px';
+	}
+	// While the designer shows, the page (its band, tabs and body together) may be wider than other
+	// WPBot pages, so the preview has room (owner, 17 December 2026).
+	function widen() {
+		document.body.classList.toggle( 'qcwd-wide', root.offsetWidth > 0 );
 	}
 	if ( window.ResizeObserver ) {
 		new ResizeObserver( fit ).observe( wrap );
+		new ResizeObserver( widen ).observe( root );
 	}
+	widen();
 	tools.addEventListener( 'change', fit );
 
 	render();

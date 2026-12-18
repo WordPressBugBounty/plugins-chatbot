@@ -57,6 +57,12 @@
 		},
 		window.qcwStrings || {}
 	);
+	// The visitor's language arrives after the window's script ran (assets/language/visitor-language.js).
+	window.qcwSetStrings = function ( strings ) {
+		if ( strings && 'object' === typeof strings ) {
+			Object.assign( T, strings );
+		}
+	};
 
 	var ICON = {
 		new: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>',
@@ -711,7 +717,9 @@
 			more.setAttribute( 'aria-expanded', 'true' );
 			var first = menu.querySelector( 'button' );
 			if ( first ) {
-				first.focus();
+				// Without scrolling the page: on iPhone Safari it moved a chat inside the page, and the menu
+				// opened off screen, so "..." seemed to stop working (ticket 6554).
+				first.focus( { preventScroll: true } );
 			}
 		}
 		function closeMenu() {
@@ -782,7 +790,7 @@
 				if ( 'Escape' === e.key ) {
 					e.stopPropagation();
 					closeMenu();
-					more.focus();
+					more.focus( { preventScroll: true } );
 				}
 			} );
 			menu.addEventListener( 'click', function ( e ) {

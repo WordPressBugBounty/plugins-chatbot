@@ -229,6 +229,21 @@
 		);
 	}
 
+	// Scripts that must finish before the chat starts (the visitor's language) push a promise into
+	// window.qcldWpbotHold; the chat opens when they are done, or after 6 s at most (the first visitor in a language may wait for a translation).
+	function holds() {
+		var list = window.qcldWpbotHold || [];
+		if ( ! list.length ) {
+			return null;
+		}
+		return Promise.race( [
+			Promise.all( list ).catch( function () {} ),
+			new Promise( function ( done ) {
+				setTimeout( done, 6000 );
+			} ),
+		] );
+	}
+
 	function load() {
 		if ( state ) {
 			return;
@@ -258,7 +273,7 @@
 					patch.undo();
 				}, 50 );
 			} );
-		} ).then( engineReady ).then( function () {
+		} ).then( engineReady ).then( holds ).then( function () {
 			state = 2;
 			glide( function () {
 				root.classList.remove( 'qcld-wpbot-lazy', 'qcld-wpbot-loading' );

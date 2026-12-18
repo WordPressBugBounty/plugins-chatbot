@@ -211,7 +211,8 @@ final class Locale {
 	/**
 	 * The page language the chat window sent with an AJAX or REST request, or ''.
 	 *
-	 * Accepted only when it is one of the site's languages (Locale::languages()).
+	 * Accepted when it is one of the site's languages (Locale::languages()), or, with "Detect the
+	 * visitor's language" on, one of the 30 languages of Visitor_Language.
 	 *
 	 * @return string
 	 */
@@ -239,6 +240,11 @@ final class Locale {
 			if ( self::base( $language ) === self::base( $sent ) && false === strpos( $sent, '_' ) ) {
 				return $language;
 			}
+		}
+		// The visitor's own language (owner, 16 December 2026): one of the 30 the chat follows,
+		// when "Detect the visitor's language" is on.
+		if ( Visitor_Language::on() ) {
+			return Visitor_Language::resolve( $sent );
 		}
 		return '';
 	}

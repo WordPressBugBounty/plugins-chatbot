@@ -1,0 +1,38 @@
+/* Live Chat pages (chatbot module). Colours from WPBot Core's design tokens, with fallbacks. */
+.qcld-live-settings .qcld-live-check { display: block; margin: 6px 0; }
+.qcld-live-settings .qcwp-card { margin: 0 0 16px; }
+/* Cards use the page width (owner, 18 December 2026: text wrapped early in 860px cards). */
+.qcld-live-main { font-weight: 600; font-size: 14px; }
+.qcld-live-help { list-style: disc; margin: 4px 0 12px 20px; color: var(--wpb-muted, #6d6d68); }
+ol.qcld-live-help { list-style: decimal; }
+.qcld-live-empty { color: var(--wpb-muted, #6d6d68); }
+
+/* Settings: section tabs above the page (WPBot Core's design), or a side list without it. */
+.qcld-live-settings-wrap.is-tabs { display: block; }
+.qcld-live-settings-wrap:not(.is-tabs) { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+.qcld-live-settings-wrap:not(.is-tabs) .qcld-live-sections nav { display: flex; flex-direction: column; gap: 2px; background: var(--wpb-bg, #fff); border: 1px solid var(--wpb-line, #ebebe8); border-radius: 10px; padding: 8px; position: sticky; top: 40px; }
+.qcld-live-section-link { display: block; padding: 8px 12px; border-radius: 8px; text-decoration: none; color: var(--wpb-text, #161616); }
+.qcld-live-section-link:hover { background: var(--wpb-soft, #f6f6f4); }
+.qcld-live-section-link.is-current { background: var(--wpb-accent, #15803d); color: var(--wpb-on-accent, #fff); font-weight: 600; }
+@media (max-width: 900px) {
+	.qcld-live-settings-wrap:not(.is-tabs) { grid-template-columns: 1fr; }
+	.qcld-live-settings-wrap:not(.is-tabs) .qcld-live-sections nav { flex-direction: row; flex-wrap: wrap; position: static; }
+}
+
+/* Head (without WPBot Core's design) and the On/Off pill. */
+.qcld-live-page-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 12px; }
+.qcld-live-page-head h1 { margin: 0; padding: 0; }
+.qcld-live-pill { background: var(--wpb-ok-bg, #e9f6ee); color: var(--wpb-ok-text, #146c35); border-radius: 20px; padding: 2px 10px; font-size: 12px; }
+.qcld-live-pill.is-off { background: var(--wpb-err-bg, #fdeceb); color: var(--wpb-err-text, #9f2a20); }
+
+/* Help. */
+
+.qcld-live-help-page h3 { margin-top: 18px; }
+.qcld-live-help-page ol li,
+.qcld-live-help-page ul li { margin-bottom: 6px; }
+.qcld-live-help-toc { columns: 2; max-width: 700px; }
+@media (max-width: 600px) { .qcld-live-help-toc { columns: 1; } }
+
+/* What another edition adds (printed by the host). */
+.qcld-live-more { margin: 16px 0; padding: 14px 16px; background: var(--wpb-soft, #f6f6f4); border-radius: var(--wpb-radius, 10px); }
+.qcld-live-more p { margin: 0 0 6px; }

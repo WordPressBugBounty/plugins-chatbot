@@ -29,7 +29,7 @@
     background: transparent;
     padding: 0;
     margin: 20px auto 40px auto;
-    max-width: 1280px;
+    max-width: var(--wpb-page-max, 1280px);
     width: 100%;
     box-sizing: border-box;
     border-radius: 0;

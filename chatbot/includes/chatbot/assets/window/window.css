@@ -2153,6 +2153,31 @@ html.qcld-wpbot-ball-left .qcw.qcw-side-left {
 .qcw.qcw-fullpage {
 	--qcw-board-h: var(--qcw-embed-h, calc(100vh - var(--wp-admin--admin-bar--height, 0px)));
 }
+/* Ticket 6554 (iPhone Safari): the visible screen, not the tallest one, so the header and the message
+   box both fit while the browser bars show. */
+@supports (height: 100dvh) {
+	.qcw.qcw-fullpage {
+		--qcw-board-h: var(--qcw-embed-h, calc(100dvh - var(--wp-admin--admin-bar--height, 0px)));
+	}
+}
+
+/* ---------- A chat inside the page (embedded, full layout, full page): ticket 6554 ---------- */
+/* The header stays at the top of the board; only the messages scroll under it. */
+.qcw.qcw-l-embedded #wp-chatbot-board-container .qcw-head,
+.qcw.qcw-l-full #wp-chatbot-board-container .qcw-head,
+.qcw.qcw-fullpage #wp-chatbot-board-container .qcw-head {
+	flex-shrink: 0;
+}
+/* At the end of the messages, a touch scroll goes on to the page (the content and footer below the
+   board). Only the floating window keeps the page still. */
+.qcw.qcw-l-embedded #wp-chatbot-board-container .qcw-body,
+.qcw.qcw-l-full #wp-chatbot-board-container .qcw-body,
+.qcw.qcw-fullpage #wp-chatbot-board-container .qcw-body,
+.qcw.qcw-l-embedded #wp-chatbot-board-container .slimScrollDiv,
+.qcw.qcw-l-full #wp-chatbot-board-container .slimScrollDiv,
+.qcw.qcw-fullpage #wp-chatbot-board-container .slimScrollDiv {
+	overscroll-behavior-y: auto !important;
+}
 body.qcld-wpbot-fullscreen-page .qcw-page-full {
 	margin: 0;
 	max-width: none;

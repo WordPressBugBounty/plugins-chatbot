@@ -46,8 +46,22 @@ final class Chat {
 			);
 		}
 
+		// Links in AI answers only to allowed domains (support ticket 6557): streamed text goes
+		// through the guard, which holds back a link until it is complete.
+		$guard = null;
+		if ( null !== $on_text && \QuantumCloud\Chatbot\Ai\Link_Guard::enabled() ) {
+			$guard   = new \QuantumCloud\Chatbot\Ai\Link_Guard_Stream( $on_text );
+			$on_text = array( $guard, 'push' );
+		}
 		$context = new Context( $on_text );
-		$reply   = $pipeline->run( $message, $context );
+		if ( $guard ) {
+			$guard->context = $context;
+		}
+		$reply = $pipeline->run( $message, $context );
+		if ( $guard ) {
+			$guard->finish();
+		}
+		$reply = \QuantumCloud\Chatbot\Ai\Link_Guard::reply( $reply, $context, $message, $guard ? $guard->removed : array() );
 
 		if ( '' !== $message->session_id ) {
 			Session_Store::add(
